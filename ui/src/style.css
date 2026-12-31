@@ -103,49 +103,6 @@ input[type='search'] {
   height: 100dvh;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--brand-gold-dark);
-}
-
-.emblem {
-  width: 44px;
-  height: 44px;
-}
-
-.top h1 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.top input {
-  flex: 1;
-  max-width: 340px;
-  margin-left: auto;
-}
-
-.icon[data-badge='true'] {
-  position: relative;
-}
-
-.icon[data-badge='true']::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--effect);
-}
-
 .update {
   display: flex;
   flex-wrap: wrap;
@@ -327,75 +284,6 @@ input[type='search'] {
   background: var(--knob);
 }
 
-.transport {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  background: var(--paper);
-}
-
-.now {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 10px;
-}
-
-.now strong {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.time {
-  color: var(--quiet);
-  font-variant-numeric: tabular-nums;
-}
-
-.now progress {
-  appearance: none;
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 4px;
-  border: 0;
-  background: var(--line);
-}
-
-.now progress::-webkit-progress-bar {
-  background: var(--line);
-}
-
-.now progress::-webkit-progress-value {
-  background: var(--music);
-}
-
-.now progress::-moz-progress-bar {
-  background: var(--music);
-}
-
-.buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.master {
-  display: grid;
-  color: var(--quiet);
-  font-size: 0.9375rem;
-}
-
-.silence {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--alert);
-  color: var(--ground);
-  font-weight: 600;
-}
-
 @media (min-width: 900px) {
   .tabs {
     display: none;
@@ -412,11 +300,6 @@ input[type='search'] {
   .panel + .panel {
     border-left: 1px solid var(--line);
   }
-
-  .transport {
-    grid-template-columns: minmax(0, 1.4fr) auto minmax(180px, 1fr) auto;
-    gap: 24px;
-  }
 }
 
 /* Shared by the game screen and the scene editor */
@@ -428,22 +311,6 @@ input[type='text'] {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--ground);
-}
-
-.views {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.views button[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-
-.library-search {
-  margin: 10px 16px;
 }
 
 .count {
@@ -483,165 +350,19 @@ summary {
   color: inherit;
 }
 
-.play {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.play > section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 8px 16px 20px;
-}
-
-.play h2,
 .editor h2 {
   font-size: 1.125rem;
   font-weight: 600;
 }
 
-.pads + h2,
-.play .empty + h2 {
-  margin-top: 8px;
-}
-
-.play .effect h2,
 .picker h2 {
   color: var(--accent);
 }
 
-.scene-group {
-  display: grid;
-  gap: 6px;
-}
-
-.scene-group h2 {
-  font-size: 0.9375rem;
-  font-weight: 400;
-  color: var(--quiet);
-}
-
-.scenes,
-.scene-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  list-style: none;
-}
-
-.scene-more {
-  column-gap: 16px;
-}
-
-.quiet {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  background: none;
-  color: var(--quiet);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pads,
-.picker ul,
-.levels {
+.picker ul {
   display: grid;
   gap: 6px;
   list-style: none;
-}
-
-.scene {
-  display: flex;
-  border-radius: 8px;
-  background: var(--paper);
-}
-
-.scene > button {
-  min-height: 48px;
-  background: none;
-}
-
-.scene > button:first-child {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 14px;
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.scene > .icon {
-  color: var(--quiet);
-}
-
-.scene[data-current='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-
-.scene[data-current='true'] > .icon {
-  color: inherit;
-}
-
-/* Everything was cut: the scene is still selected, but nothing plays. */
-.scene[data-current='true'][data-silent='true'] {
-  background: none;
-  color: var(--text);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.pads {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
-}
-
-.play .pads {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-
-.pad {
-  width: 100%;
-  height: 100%;
-  min-height: 88px;
-  padding: 8px;
-  overflow-wrap: anywhere;
-}
-
-.pad:active,
-.pad[data-playing='true'] {
-  background: var(--accent);
-  color: var(--ground);
-  font-weight: 600;
-}
-
-.level {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: 4px 4px 4px 14px;
-  border-radius: 8px;
-  background: var(--paper);
-}
-
-.level .icon {
-  background: none;
-  color: var(--quiet);
-}
-
-.level .slider {
-  grid-column: 1 / -1;
-  width: calc(100% - 10px);
-}
-
-.level span {
-  color: var(--accent);
-  overflow-wrap: anywhere;
 }
 
 .editor {
@@ -728,43 +449,18 @@ input[type='checkbox'] {
 }
 
 @media (min-width: 900px) {
-  .play {
-    display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 2.2fr) minmax(260px, 1fr);
-    overflow: hidden;
-  }
-
-  .play > .scene-bar {
-    grid-column: 1 / -1;
-    flex-flow: row wrap;
-    gap: 6px 28px;
-    max-height: 40dvh;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .scene-more {
-    flex-basis: 100%;
-  }
-
   .editor-body {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: hidden;
   }
 
-  .play > section,
   .editor-body > section {
     overflow-y: auto;
   }
 
-  .play > section:last-child,
   .editor-body > section + section {
     border-left: 1px solid var(--line);
-  }
-
-  .library-search {
-    width: 340px;
   }
 }
 
@@ -968,22 +664,6 @@ input[type='checkbox'] {
   justify-self: start;
 }
 
-@media (max-width: 480px) {
-  .emblem,
-  .top h1 {
-    display: none;
-  }
-
-  .views {
-    margin-right: auto;
-    margin-left: 0;
-  }
-
-  .top {
-    gap: 8px;
-  }
-}
-
 /* Common screen, read from across the room */
 
 .common.vg-screen {
@@ -1012,16 +692,499 @@ input[type='checkbox'] {
   width: min(46vh, 70vw);
 }
 
-.common img.common-picture {
-  flex: 1;
-  min-height: 0;
-  max-width: 100%;
-  border-radius: 12px;
-  object-fit: contain;
-}
-
 .common-black {
   height: 100dvh;
   background: #000;
   cursor: none;
+}
+
+/* Common screen during a game */
+
+.common-game.vg-screen {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 3vh 3vw;
+  height: 100dvh;
+  padding: 5vh 3vw;
+  font-size: max(18px, 2.6vh);
+  cursor: none;
+}
+
+.common-game.vg-screen .vg-name {
+  margin: 0;
+  font-size: max(32px, 7vh);
+}
+
+.vg-segments .vg-button {
+  white-space: nowrap;
+}
+
+.vg-map {
+  width: 100%;
+  border: 1px solid var(--line);
+}
+
+.vg-map img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.common-game .vg-map {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.common-game aside {
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5vh;
+  min-height: 0;
+}
+
+.common-game aside > .vg-dial {
+  width: min(34vh, 24vw);
+  margin: 0 auto;
+}
+
+.common-game aside > img {
+  height: 3vh;
+  margin: auto auto 0;
+  opacity: 0.8;
+}
+
+@media (orientation: portrait) {
+  .common-game.vg-screen {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  .common-game aside {
+    grid-area: 3 / 1;
+  }
+}
+
+/* What is drawn, but does not work yet */
+
+.soon,
+.vg fieldset:disabled {
+  color: var(--quiet);
+}
+
+.vg-dial.soon,
+.vg-counter.soon,
+.vg-result.soon,
+.malus.soon,
+.light.soon {
+  opacity: 0.4;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
+.vg-input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Screen of the game master */
+
+.storyteller {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.storyteller h2,
+.storyteller h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.storyteller #zone-title {
+  font-size: 22px;
+}
+
+.storyteller .label {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+
+.campaign-menu {
+  position: relative;
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+
+.campaign-menu .vg-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campaign-menu[data-badge='true']::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--effect);
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+}
+
+.zones > nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.vg-zone > span {
+  overflow-wrap: anywhere;
+}
+
+.zones > main {
+  min-width: 0;
+  scroll-margin-top: 130px;
+}
+
+.zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 20px 24px;
+}
+
+.zone-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.zone-head .vg-input {
+  flex: 0 1 300px;
+}
+
+.zone-columns {
+  display: grid;
+  gap: 24px 28px;
+  align-items: start;
+}
+
+.stack,
+.card,
+.card fieldset,
+.player main,
+.player fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stack-tight {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+
+.half {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.main-action {
+  min-height: 52px;
+}
+
+.scene-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 28px;
+}
+
+.scenes,
+.scene-links,
+.other-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.scene-links {
+  gap: 0 20px;
+}
+
+.other-scenes {
+  flex-basis: 100%;
+}
+
+.vg .scenario-picker {
+  width: auto;
+}
+
+.scene {
+  display: flex;
+  gap: 2px;
+}
+
+/* Everything was cut: the scene is still selected, but nothing plays. */
+.vg .scene[data-silent='true'] .vg-button[aria-pressed='true'] {
+  background: none;
+  color: var(--text);
+}
+
+.level-buttons {
+  display: flex;
+}
+
+.vg-level > span {
+  overflow-wrap: anywhere;
+}
+
+.vg .vg-level .vg-button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.master {
+  font-size: 15px;
+}
+
+.master .slider {
+  --knob: var(--text);
+}
+
+.light,
+.gauge-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stack > .vg-dial {
+  width: 170px;
+  margin: 0 auto;
+}
+
+/* The thread of the scenario: a line that links the scenes */
+.thread {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread li {
+  position: relative;
+  padding: 3px 0 3px 34px;
+}
+
+.thread li::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 11px;
+  width: 2px;
+  background: var(--line);
+}
+
+.thread li:first-child::before {
+  top: 50%;
+}
+
+.thread li:last-child::before {
+  bottom: 50%;
+}
+
+.thread li::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8px);
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--quiet);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.thread li[data-current='true']::after {
+  border-color: var(--ready);
+  background: var(--ready);
+}
+
+.character-gauges {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 8px 24px !important;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.steps strong {
+  min-width: 32px;
+  text-align: center;
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 12px;
+}
+
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 0 16px 10px;
+}
+
+.library-head .vg-input {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 1279px) {
+  .tools {
+    gap: 6px;
+  }
+
+  .tools .vg-button {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .tools svg {
+    width: 20px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .tools span {
+    display: none;
+  }
+
+  .tools .vg-button {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .storyteller .vg-tablebar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .tools {
+    flex-basis: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+}
+
+@media (min-width: 900px) {
+  .storyteller {
+    height: 100dvh;
+  }
+
+  .zones {
+    flex: 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / 290px minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .zones > nav {
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+  }
+
+  .zones > main {
+    overflow-y: auto;
+  }
+
+  .zone-columns {
+    grid-template-columns: 1fr 1.1fr;
+  }
+
+  .zone-columns.is-wide {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .library {
+    height: 100%;
+  }
+}
+
+/* Phone of a player */
+
+.player {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+}
+
+.player .vg-hero {
+  justify-content: space-between;
+}
+
+.player .vg-name {
+  margin: 0;
+}
+
+.malus {
+  display: grid;
+  justify-items: end;
+}
+
+.malus strong {
+  font-size: 20px;
+}
+
+.player main {
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
 }

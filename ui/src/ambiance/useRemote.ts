@@ -10,7 +10,6 @@ const ERROR_MS = 6000;
 /** Live link with the server: it owns the state, the screen only displays it. */
 export function useRemote() {
   const [state, setState] = useState<AppState | null>(null);
-  const [receivedAt, setReceivedAt] = useState(0);
   const [sounds, setSounds] = useState<Sound[]>([]);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [table, setTable] = useState<TableStatus | null>(null);
@@ -27,10 +26,7 @@ export function useRemote() {
     let closed = false;
     let timer: number | undefined;
 
-    connection.on('State', (next: AppState) => {
-      setState(next);
-      setReceivedAt(performance.now());
-    });
+    connection.on('State', setState);
     connection.on('Library', setSounds);
     connection.on('Scenes', setScenes);
     connection.on('Table', setTable);
@@ -92,7 +88,7 @@ export function useRemote() {
     [connection],
   );
 
-  return { state, receivedAt, sounds, scenes, table, people, connected, error, send, ask };
+  return { state, sounds, scenes, table, people, connected, error, send, ask };
 }
 
 export type Remote = ReturnType<typeof useRemote>;

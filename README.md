@@ -28,7 +28,7 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Sons de fond** : plusieurs à la fois, en boucle, avec un volume chacun.
 - **Effets** : jusqu'à 16 superposés.
 - **Scènes** : une musique, des sons de fond avec leur volume et les effets utiles,
-  lancés d'un geste. L'écran « Jouer » montre celle du scénario en cours et les
+  lancés d'un geste. La zone « Ambiance » montre celle du scénario en cours et les
   ambiances générales, pour quand la partie dérape ; les autres se déplient.
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
@@ -125,6 +125,8 @@ Les Pi déjà installés la proposent alors.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
-- `ui/src/ambiance` : la télécommande, en React.
+- `ui/src/storyteller` : l'écran du MJ, avec ses six zones. Ce qui n'existe pas encore
+  est dessiné, mais grisé.
+- `ui/src/ambiance` : le son et les scènes, en React.
 - `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
   aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.

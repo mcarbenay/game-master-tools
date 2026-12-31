@@ -24,18 +24,28 @@ export function CommonScreen({ room }: { room: RoomState }) {
   }
 
   return (
-    <main className="common vg vg-screen" onClick={fullScreen}>
-      {scene ? (
-        <>
-          <h1 className="vg-name">{scene.title}</h1>
-          {scene.image && <img key={scene.image} className="common-picture" src={scene.image} alt="" />}
-        </>
-      ) : (
-        <>
-          <img className="common-logo" src="/viginti.svg" alt="Viginti" />
-          {playing && <h1 className="vg-name">{playing}</h1>}
-        </>
-      )}
+    <main className="common-game vg vg-screen" onClick={fullScreen}>
+      <h1 className="vg-name">{scene?.title ?? (playing || 'Viginti')}</h1>
+      <div className="vg-map">
+        {scene?.image ? <img key={scene.image} src={scene.image} alt="" /> : <div className="vg-grid" />}
+      </div>
+      {/* Timer, counters and rolls: their places, until they exist. */}
+      <aside aria-hidden="true">
+        <div className="vg-dial soon">
+          <strong>0:00</strong>
+        </div>
+        <div className="vg-counter soon">
+          <span>Compteurs</span>
+          <strong>0</strong>
+        </div>
+        <div className="vg-result soon">
+          <div className="vg-dial">
+            <strong>0</strong>
+          </div>
+          <span>Derniers jets</span>
+        </div>
+        <img src="/viginti.svg" alt="" />
+      </aside>
     </main>
   );
 }

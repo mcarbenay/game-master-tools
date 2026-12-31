@@ -11,10 +11,17 @@ const strokes = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   screen: 'M3 5h18v11H3zM9 20h6M12 16v4',
   add: 'M12 5v14M5 12h14',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  rules:
+    'M12 5.3C9.3 3.3 5.3 3.3 2.7 4v16c2.7-.7 6.7-.7 9.3 1.3c2.7-2 6.7-2 9.3-1.3V4c-2.7-.7-6.7-.7-9.3 1.3zM12 5.3v16',
+  timer: 'M12 6.7v6.6l4 2.7M12 2.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19',
+  die: 'M12 2l9 11-9 9-9-9zM12 2L8 14.5l4 2.5 4-2.5z',
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
 };
 
-export function Icon({ name }: { name: keyof typeof paths | keyof typeof strokes }) {
+export type IconName = keyof typeof paths | keyof typeof strokes;
+
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
       {name in paths ? (

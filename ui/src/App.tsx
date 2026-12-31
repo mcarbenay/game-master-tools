@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { AmbianceScreen } from './ambiance/AmbianceScreen';
 import { useRemote } from './ambiance/useRemote';
 import { acceptInvitation } from './people/api';
 import { CommonScreen } from './people/CommonScreen';
@@ -9,6 +8,7 @@ import { useRoom } from './people/useRoom';
 import { WelcomeScreen } from './people/WelcomeScreen';
 import { HomeScreen } from './table/HomeScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
+import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { useUpdates } from './updates/useUpdates';
 
 const isCommonScreen = location.pathname.startsWith('/ecran');
@@ -47,6 +47,10 @@ function GameMasterApp({ room }: { room: RoomState }) {
   // Leaving a game, from any screen, brings everyone home.
   const playing = active !== null;
   useEffect(() => setSettings(false), [playing]);
+  // Each page starts at its top, whatever the scrolling of the one before.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [settings, playing]);
 
   if (!state || !table) return <p className="waiting">Connexion à la table…</p>;
   if (settings) {
@@ -65,7 +69,7 @@ function GameMasterApp({ room }: { room: RoomState }) {
   const campaign = table.campaigns.find((c) => c.id === campaignId) ?? null;
   // Another game starts with fresh screens.
   return (
-    <AmbianceScreen
+    <StorytellerScreen
       key={`${campaignId} ${sessionId}`}
       remote={remote}
       state={state}

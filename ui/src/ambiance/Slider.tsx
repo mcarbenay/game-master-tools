@@ -42,7 +42,7 @@ export function Slider({ label, value, onChange }: Props) {
   return (
     <input
       type="range"
-      className="slider"
+      className="slider vg-slider"
       min={0}
       max={100}
       value={percent}

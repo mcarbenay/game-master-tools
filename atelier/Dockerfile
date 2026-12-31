@@ -1,8 +1,11 @@
 FROM node:24-alpine AS ui
-WORKDIR /src
+# Aussi profond que atelier/ui, pour que les chemins vers design-system soient les mêmes.
+WORKDIR /atelier/ui
 COPY ui/package.json ui/package-lock.json ./
 RUN npm ci
 COPY ui/ ./
+# Commun avec la table, en dehors de ce dossier : --build-context design=design-system
+COPY --from=design . /design-system/
 RUN npm run build -- --outDir /wwwroot
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server

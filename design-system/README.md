@@ -32,5 +32,5 @@ import '../../../design-system/index.css'; // depuis atelier/ui/src/main.tsx, av
 
 Le dossier est en dehors de `atelier/`, donc deux réglages sont à prévoir :
 
-- **Vite, en développement :** `server: { fs: { allow: ['..', '../../design-system'] } }`, sinon les polices sont refusées.
+- **Vite, en développement :** `server: { fs: { allow: ['.', '../../design-system'] } }`, sinon les polices sont refusées.
 - **Docker :** l'image ne voit que `atelier/`. Ajoute `--build-context design=design-system` à la commande `docker build` et `COPY --from=design . /design-system/` avant `npm run build`. Pense aussi à `design-system/**` dans les `paths` du workflow.

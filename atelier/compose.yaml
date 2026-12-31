@@ -3,7 +3,7 @@ name: viginti
 
 services:
   atelier:
-    image: ghcr.io/mcarbenay/viginti-atelier:latest
+    image: ghcr.io/viginti-app/viginti-atelier:latest
     restart: unless-stopped
     # À adapter : le compte qui peut écrire dans le dossier de la bibliothèque.
     user: "1000:1000"

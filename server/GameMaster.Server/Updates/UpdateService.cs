@@ -28,7 +28,7 @@ public sealed class UpdateService(
     IHostApplicationLifetime lifetime,
     ILogger<UpdateService> logger) : BackgroundService
 {
-    private const string LatestRelease = "https://api.github.com/repos/mcarbenay/game-master-tools/releases/latest";
+    private const string LatestRelease = "https://api.github.com/repos/viginti-app/game-master-tools/releases/latest";
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(12);
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan StalledDownload = TimeSpan.FromSeconds(60);

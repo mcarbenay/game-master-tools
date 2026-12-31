@@ -153,6 +153,35 @@ input[type='search'] {
   color: var(--text);
 }
 
+.icon[data-badge='true'] {
+  position: relative;
+}
+
+.icon[data-badge='true']::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--effect);
+}
+
+.update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+
+.update progress {
+  width: 200px;
+  accent-color: var(--effect);
+}
+
 .notice {
   padding: 8px 16px;
   background: #4a2a31;

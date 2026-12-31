@@ -32,7 +32,15 @@ tar xzf game-master-tools-pi64.tar.gz
 ./game-master-tools/installer.sh
 ```
 
-La même commande sert aux mises à jour : les sons, les scènes et les réglages sont conservés.
+## Mettre à jour
+
+Quand une nouvelle version existe, un point apparaît sur le bouton des réglages de
+la télécommande. « Mettre à jour » la télécharge, la vérifie et redémarre le
+service ; le son s'arrête pendant ce temps. Si elle ne répond pas, le Pi remet
+l'ancienne. Rien ne s'installe tout seul, et sans Internet tout continue de marcher.
+
+L'archive ci-dessus peut aussi se réinstaller à la main. Dans tous les cas, les
+sons, les scènes et les réglages sont conservés.
 
 | Pour | Commande |
 |---|---|
@@ -81,11 +89,17 @@ Il faut .NET 10 et Node 22.
 dotnet run --project server/GameMaster.Server -- --donnees ./donnees
 npm --prefix ui install && npm --prefix ui run dev     # http://localhost:5173
 dotnet test
-deploy/publier-pi.sh                                   # archive pour le Pi
+deploy/publier-pi.sh 0.3.0                             # archive pour le Pi
 ```
+
+Pour publier une version, pousser une étiquette comme `v0.3.0` : GitHub lance les
+tests, essaie l'installation sur une machine ARM et met l'archive en téléchargement.
+Les Pi déjà installés la proposent alors.
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
+- `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
+  prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/ambiance` : la télécommande, en React.
 - `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
   aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.

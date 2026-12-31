@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Remote;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Updates;
 
 // The static files sit next to the program, wherever it is launched from.
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -25,13 +26,17 @@ builder.Services.AddSingleton<AudioService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<AudioService>());
 builder.Services.AddSingleton<StateBroadcaster>();
 builder.Services.AddHostedService(services => services.GetRequiredService<StateBroadcaster>());
+builder.Services.AddSingleton<UpdateService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<UpdateService>());
+builder.Services.ConfigureHttpJsonOptions(options => AppJson.Configure(options.SerializerOptions));
 builder.Services.AddSignalR().AddJsonProtocol(options => AppJson.Configure(options.PayloadSerializerOptions));
 
 WebApplication app = builder.Build();
 app.Logger.LogInformation("Données : {Directory}", app.Services.GetRequiredService<SettingsStore>().DataDirectory);
 app.Services.GetRequiredService<SoundLibrary>().Start();
 
-app.UseWhen(context => context.Request.Path.StartsWithSegments("/ambiance/direct"), branch => branch.Use(async (context, next) =>
+app.UseWhen(context => context.Request.Path.StartsWithSegments("/ambiance/direct")
+    || context.Request.Path.StartsWithSegments(UpdateEndpoints.Path), branch => branch.Use(async (context, next) =>
 {
     if (SameOrigin.IsAllowed(context.Request))
         await next(context);
@@ -41,6 +46,7 @@ app.UseWhen(context => context.Request.Path.StartsWithSegments("/ambiance/direct
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapHub<RemoteHub>("/ambiance/direct");
+app.MapUpdates();
 app.MapGet("/sante", () => Results.Text("ok"));
 app.Run();
 

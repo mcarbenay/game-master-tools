@@ -22,14 +22,18 @@ systemctl --user stop "$nom" 2>/dev/null || true
 
 mkdir -p "$(dirname "$cible")" "$(dirname "$service")"
 rm -rf "$cible"
-cp -r "$source_dir/application" "$cible"
+version="$(cat "$source_dir/application/version")"
+mkdir -p "$cible/versions"
+cp -r "$source_dir/application" "$cible/versions/$version"
+cp "$source_dir/lancer.sh" "$cible/"
+echo "$version" > "$cible/actuelle"
 
 cat > "$service" <<UNIT
 [Unit]
 Description=Outils de maître de jeu
 
 [Service]
-ExecStart="$cible/game-master-tools"
+ExecStart="$cible/lancer.sh"
 Restart=on-failure
 RestartSec=3
 
@@ -48,7 +52,7 @@ systemctl --user restart "$nom"
 
 for _ in $(seq 20); do
   if curl -fs http://localhost:5080/sante >/dev/null 2>&1; then
-    echo "C'est prêt."
+    echo "C'est prêt, en version $version."
     echo "  Télécommande : http://$(hostname).local:5080 ou http://$(hostname -I | awk '{print $1}'):5080"
     echo "  Tes sons     : $HOME/$nom/sons (musiques, ambiances, effets)"
     exit 0

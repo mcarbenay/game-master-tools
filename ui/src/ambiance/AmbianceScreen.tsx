@@ -7,11 +7,14 @@ import { Transport } from './Transport';
 import { matches } from './search';
 import type { Category, Scene } from './types';
 import { useRemote } from './useRemote';
+import { UpdatePanel } from '../updates/UpdatePanel';
+import { useUpdates } from '../updates/useUpdates';
 
 const DEFAULT_OUTPUT = '';
 
 export function AmbianceScreen() {
   const { state, receivedAt, sounds, scenes, connected, error, send } = useRemote();
+  const updates = useUpdates();
   const [view, setView] = useState<'play' | 'sounds'>('play');
   const [scene, setScene] = useState<Scene | null>(null);
   const [tab, setTab] = useState<Category>('music');
@@ -41,7 +44,8 @@ export function AmbianceScreen() {
           <button
             type="button"
             className="icon"
-            aria-label="Réglages"
+            aria-label={updates.status?.available ? 'Réglages, mise à jour disponible' : 'Réglages'}
+            data-badge={Boolean(updates.status?.available)}
             aria-pressed={editing}
             onClick={() => setEditing(!editing)}
           >
@@ -70,6 +74,7 @@ export function AmbianceScreen() {
           <button type="button" onClick={() => void send('Rescan')}>
             Relire les dossiers
           </button>
+          <UpdatePanel {...updates} />
         </div>
       )}
 

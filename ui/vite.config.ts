@@ -4,5 +4,10 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   build: { outDir: '../server/GameMaster.Server/wwwroot', emptyOutDir: true },
-  server: { proxy: { '/ambiance/direct': { target: 'http://localhost:5080', ws: true } } },
+  server: {
+    proxy: {
+      '/ambiance/direct': { target: 'http://localhost:5080', ws: true },
+      '/mise-a-jour': 'http://localhost:5080',
+    },
+  },
 });

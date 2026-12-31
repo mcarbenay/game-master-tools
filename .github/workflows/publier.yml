@@ -1,0 +1,43 @@
+name: Publier une version
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    # La même famille de processeur que le Raspberry Pi, pour lancer vraiment l'application.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: deploy/publier-pi.sh "${GITHUB_REF_NAME#v}"
+      - run: dotnet test
+      - name: Essayer l'installation
+        run: |
+          essai="$(mktemp -d)"
+          tar xzf publication/game-master-tools-pi64.tar.gz -C "$essai"
+          cd "$essai/game-master-tools"
+          version="$(cat application/version)"
+          mkdir versions && mv application "versions/$version" && echo "$version" > actuelle
+          ./lancer.sh --donnees "$essai/donnees" > "$essai/journal" 2>&1 &
+          for _ in $(seq 30); do
+            curl -fs http://localhost:5080/mise-a-jour | grep -F "\"current\":\"$version\"" && exit 0
+            sleep 1
+          done
+          cat "$essai/journal"
+          exit 1
+      - name: Mettre en téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" publication/game-master-tools-pi64.tar.gz
+          --verify-tag --title "Version ${GITHUB_REF_NAME#v}" --generate-notes

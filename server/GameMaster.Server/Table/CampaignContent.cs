@@ -18,7 +18,8 @@ public sealed partial record CampaignContent(
     IReadOnlyList<CampaignContent.Session> Sessions,
     IReadOnlyList<CampaignContent.Scene> Scenes,
     IReadOnlyList<CampaignContent.Ambiance> Ambiances,
-    IReadOnlyList<CampaignContent.Media> Medias)
+    IReadOnlyList<CampaignContent.Media> Medias,
+    IReadOnlyList<CampaignContent.LoreEntry>? Lore = null)
 {
     public const string FileName = "campagne.json";
     private const int KnownFormat = 1;
@@ -32,11 +33,25 @@ public sealed partial record CampaignContent(
 
     public sealed record Header(string Id, string Name, string Game);
 
-    public sealed record Session(string Id, string Name, double Position);
+    /// <param name="Truth">What is really going on. Markdown, for the game master alone, like the other texts.</param>
+    public sealed record Session(
+        string Id, string Name, double Position, string Truth = "", string KnownToPlayers = "", string Intention = "");
 
     /// <param name="SessionId">Null for a generic step, offered in every session.</param>
     /// <param name="ImageId">The picture shown on the common screen.</param>
-    public sealed record Scene(string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position);
+    /// <param name="Text">Markdown. The entries it links to count among those of the scene.</param>
+    /// <param name="Reminders">What must not be forgotten, one per line.</param>
+    /// <param name="LoreIds">Useful entries that the text does not mention.</param>
+    public sealed record Scene(
+        string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position,
+        string Text = "", string Reminders = "", IReadOnlyList<string>? LoreIds = null);
+
+    /// <param name="Type">"pnj", "lieu", "groupe" or "secret".</param>
+    /// <param name="Text">Markdown. A link to another entry is written <c>[@Name](fiche:id)</c>.</param>
+    /// <param name="KnownToPlayers">They may see its name, never its texts.</param>
+    /// <param name="Rolls">Useful rolls, one per line.</param>
+    public sealed record LoreEntry(
+        string Id, string Type, string Name, string Text = "", bool KnownToPlayers = false, string Acting = "", string Rolls = "");
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
     public sealed record Ambiance(

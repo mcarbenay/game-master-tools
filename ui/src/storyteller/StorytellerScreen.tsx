@@ -9,7 +9,9 @@ import { AmbianceZone } from './AmbianceZone';
 import { MapZone } from './MapZone';
 import { SoundLibrary } from './SoundLibrary';
 import { StoryZone } from './StoryZone';
-import { ActionsZone, CharactersZone, UniverseZone } from './UpcomingZones';
+import { UniverseZone } from './UniverseZone';
+import { ActionsZone, CharactersZone } from './UpcomingZones';
+import { useCampaignTexts } from './useCampaignTexts';
 import { useStory } from './useStory';
 
 const upcomingTools: { icon: IconName; label: string }[] = [
@@ -45,6 +47,8 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
   const [editing, setEditing] = useState(false);
   const [edited, setEdited] = useState<Scene | null>(null);
   const story = useStory(state, scenes);
+  const texts = useCampaignTexts(campaign, connected, state.sceneId ?? story.current?.id, story.current?.id);
+  const [entryId, setEntryId] = useState<string | null>(null);
   const content = useRef<HTMLElement>(null);
 
   const { output, music } = state;
@@ -61,6 +65,11 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
     setLibrary(false);
     // On a phone, the zone opens under the summaries.
     requestAnimationFrame(() => content.current?.scrollIntoView({ block: 'start' }));
+  };
+
+  const openEntry = (id: string) => {
+    setEntryId(id);
+    open('universe');
   };
 
   if (edited) {
@@ -162,7 +171,12 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               ? `Scène ${story.scenes.indexOf(story.current) + 1} sur ${story.scenes.length}`
               : story.scenes.length > 0 && 'Pas encore commencé',
           )}
-          {summary('universe', 'Univers et PNJ', soon)}
+          {summary(
+            'universe',
+            'Univers et PNJ',
+            campaign ? texts.summary : 'Aucune campagne',
+            texts.content?.session?.name,
+          )}
           {summary(
             'ambiance',
             'Ambiance',
@@ -179,8 +193,10 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           {summary('map', 'Table virtuelle', room.scene?.title ?? name, shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
-          {zone === 'story' && <StoryZone story={story} send={send} />}
-          {zone === 'universe' && <UniverseZone />}
+          {zone === 'story' && <StoryZone story={story} texts={texts} onEntry={openEntry} send={send} />}
+          {zone === 'universe' && (
+            <UniverseZone texts={texts} playing={campaign !== null} selectedId={entryId} onSelect={setEntryId} />
+          )}
           {zone === 'ambiance' &&
             (library ? (
               <SoundLibrary

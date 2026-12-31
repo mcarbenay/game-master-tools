@@ -1,13 +1,24 @@
 import { useState } from 'react';
 import type { Scene } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import { EntryChips } from './EntryChips';
+import { Markdown } from './Markdown';
 import { ScenarioPicker } from './ScenarioPicker';
+import { linesOf, type CampaignTextsView } from './useCampaignTexts';
 import type { Story } from './useStory';
 
-export function StoryZone({ story, send }: { story: Story; send: Send }) {
+interface Props {
+  story: Story;
+  texts: CampaignTextsView;
+  onEntry: (id: string) => void;
+  send: Send;
+}
+
+export function StoryZone({ story, texts, onEntry, send }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { current, scenes, generic, scenario } = story;
   const selected = scenes.find((s) => s.id === selectedId) ?? scenes.find((s) => s === current) ?? scenes[0];
+  const written = texts.content?.scenes.find((s) => s.id === selected?.id);
   const stateOf = (scene: Scene) => (scene === current ? 'En cours' : `Scène ${scenes.indexOf(scene) + 1}`);
 
   return (
@@ -77,8 +88,28 @@ export function StoryZone({ story, send }: { story: Story; send: Send }) {
               <h3>{selected.name}</h3>
               <p className={selected === current ? 'vg-ready' : 'vg-quiet'}>{stateOf(selected)}</p>
             </div>
+            {texts.problem && <p className="notice">{texts.problem}</p>}
+            {written && (
+              <>
+                {written.text.trim() ? (
+                  <Markdown text={written.text} lore={texts.lore} onEntry={onEntry} />
+                ) : (
+                  <p className="vg-quiet">Rien d’écrit pour cette scène.</p>
+                )}
+                {written.reminders.trim() && (
+                  <div className="stack-tight">
+                    <h4 className="label">À ne pas oublier</h4>
+                    <ul className="plain-list">
+                      {linesOf(written.reminders).map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <EntryChips entries={texts.entriesOf(written)} onEntry={onEntry} />
+              </>
+            )}
             <fieldset disabled>
-              <p>Le texte de la scène, ses PNJ et les éléments à placer.</p>
               <label className="vg-field">
                 Ce qui a changé
                 <textarea className="vg-input" rows={3} placeholder="Morts, promesses, dégâts, fausses pistes" />

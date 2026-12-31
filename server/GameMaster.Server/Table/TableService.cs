@@ -53,6 +53,10 @@ public sealed class TableService(
         }
     }
 
+    /// <summary>The texts of the campaign being played. Empty when the table plays on its own.</summary>
+    public Story Story =>
+        settings.Read(s => s.Active) is { CampaignId: { } id } active ? Story.Of(Require(id), active.SessionId) : Story.None;
+
     /// <summary>To call before anything plays: a table that restarts finds its game again.</summary>
     public async Task StartAsync()
     {

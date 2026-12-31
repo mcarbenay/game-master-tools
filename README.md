@@ -33,6 +33,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
   en joue une au hasard.
+- **Scénario, univers et PNJ** : l'écran du MJ montre le texte et les rappels de la
+  scène, le scénario de la session, les PNJ de la scène avec « Comment le jouer » et
+  leurs jets utiles, et une recherche dans tout l'univers. Le Pi ne donne ces textes
+  qu'au MJ.
 - Un volume par catégorie, un volume général et un bouton « Tout couper ».
 - Le choix de la sortie audio. Si elle est débranchée, le son passe sur une
   autre, puis revient quand elle est rebranchée.

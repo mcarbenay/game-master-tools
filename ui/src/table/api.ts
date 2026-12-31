@@ -1,4 +1,4 @@
-import type { InstallResult, WorkshopCampaign } from './types';
+import type { CampaignTexts, InstallResult, WorkshopCampaign } from './types';
 
 /** Throws an error whose message can be shown. */
 async function call<T>(path: string, options?: RequestInit): Promise<T> {
@@ -16,6 +16,9 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const installFile = (file: File) => call<InstallResult>('/campagnes', { method: 'POST', body: file });
+
+/** For the game master alone. */
+export const readTexts = () => call<CampaignTexts>('/recit');
 
 export const listWorkshop = () => call<WorkshopCampaign[]>('/atelier');
 

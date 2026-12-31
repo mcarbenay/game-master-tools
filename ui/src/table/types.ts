@@ -15,6 +15,43 @@ export interface InstalledCampaign {
   lastSessionId: string | null;
 }
 
+/** What was written in the workshop. The texts are in Markdown. */
+export interface CampaignTexts {
+  session: SessionTexts | null;
+  /** Those of the session, then the generic steps. */
+  scenes: SceneTexts[];
+  lore: LoreEntry[];
+}
+
+export interface SessionTexts {
+  id: string;
+  name: string;
+  truth: string;
+  knownToPlayers: string;
+  intention: string;
+}
+
+export interface SceneTexts {
+  id: string;
+  name: string;
+  sessionId: string | null;
+  text: string;
+  /** One per line. */
+  reminders: string;
+  loreIds: string[] | null;
+}
+
+export interface LoreEntry {
+  id: string;
+  type: 'pnj' | 'lieu' | 'groupe' | 'secret';
+  name: string;
+  text: string;
+  knownToPlayers: boolean;
+  acting: string;
+  /** One per line. */
+  rolls: string;
+}
+
 export interface WorkshopCampaign {
   id: string;
   name: string;

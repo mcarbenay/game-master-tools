@@ -17,8 +17,12 @@ de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry
   recherche, partagés par toutes les campagnes.
 - **Images et sons** d'une campagne : choisis dans la bibliothèque ou déposés sur la page.
 - **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
+- **Sessions** : le scénario expliqué au conteur, puis les scènes, en fil ou en plan
+  de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
+  illustration, et signale ce qui lui manque.
+- **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
-À venir : cartes, sessions et scènes, export et envoi vers la table.
+À venir : cartes, export et envoi vers la table.
 
 ## Installer avec Dockge ou Komodo
 

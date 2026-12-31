@@ -1,4 +1,4 @@
-import { collectionAt, type Ambiance, type Campaign, type LoreEntry, type Media, type Versioned } from './api';
+import { collectionAt, type Ambiance, type Campaign, type LoreEntry, type Media, type Scene, type Session, type Versioned } from './api';
 import { DocumentStore } from './documentStore';
 
 export const campaigns = new DocumentStore<Campaign>(collectionAt('/api/campagnes'));
@@ -22,11 +22,15 @@ function perCampaign<T extends Versioned>(name: string) {
 
 const lore = perCampaign<LoreEntry>('fiches');
 const ambiances = perCampaign<Ambiance>('ambiances');
+const sessions = perCampaign<Session>('sessions');
+const scenes = perCampaign<Scene>('scenes');
 
 export const loreOf = lore.of;
 export const ambiancesOf = ambiances.of;
+export const sessionsOf = sessions.of;
+export const scenesOf = scenes.of;
 
-const refreshed = () => [campaigns, ...lore.all(), ...ambiances.all()];
+const refreshed = () => [campaigns, ...lore.all(), ...ambiances.all(), ...sessions.all(), ...scenes.all()];
 const all = () => [...refreshed(), medias];
 
 export const refreshAll = () => refreshed().forEach((store) => void store.refresh());

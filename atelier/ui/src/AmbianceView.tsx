@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'wouter';
-import { fileAddress, type Ambiance, type Media, type MediaKind } from './api';
+import { fileAddress, type Ambiance, type Media, type MediaKind, type Scene } from './api';
 import { soundsOf } from './ambianceSounds';
 import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
+import { SceneLinks } from './SceneLinks';
 import type { CampaignMedias } from './useCampaignMedias';
 
 interface Props {
   root: string;
   store: DocumentStore<Ambiance>;
   medias: CampaignMedias;
+  scenes: Scene[];
 }
 
-export function AmbianceView({ root, store, medias }: Props) {
+export function AmbianceView({ root, store, medias, scenes }: Props) {
   const { entries } = useStore(store);
   const [search] = useSearchParams();
   const [, navigate] = useLocation();
@@ -66,7 +68,8 @@ export function AmbianceView({ root, store, medias }: Props) {
           entry={opened}
           store={store}
           medias={medias.entries.map((entry) => entry.document)}
-          mediaPage={`${root}/medias`}
+          scenes={scenes.filter((scene) => scene.ambianceId === opened.document.id)}
+          root={root}
           isNew={opened.document.id === justCreated}
         />
       )}
@@ -84,11 +87,13 @@ interface SheetProps {
   entry: Entry<Ambiance>;
   store: DocumentStore<Ambiance>;
   medias: Media[];
-  mediaPage: string;
+  /** The scenes that use this ambiance. */
+  scenes: Scene[];
+  root: string;
   isNew: boolean;
 }
 
-function AmbianceSheet({ entry, store, medias, mediaPage, isNew }: SheetProps) {
+function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps) {
   const { document } = entry;
   const { music, backgrounds, effectIds, light } = document;
   const [failed, attempt] = useAttempt();
@@ -113,7 +118,7 @@ function AmbianceSheet({ entry, store, medias, mediaPage, isNew }: SheetProps) {
   const none = (what: string) => (
     <span className="quiet">
       Aucun {what} dans la campagne.{' '}
-      <Link href={mediaPage} className="text-link">
+      <Link href={`${root}/medias`} className="text-link">
         En ajouter
       </Link>
     </span>
@@ -264,6 +269,7 @@ function AmbianceSheet({ entry, store, medias, mediaPage, isNew }: SheetProps) {
         />
         Ambiance générale, proposée au conteur dans toutes les scènes
       </label>
+      <SceneLinks scenes={scenes} root={root} />
       <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
         Supprimer l’ambiance
       </button>

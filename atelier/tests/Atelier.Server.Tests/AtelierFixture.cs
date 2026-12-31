@@ -10,7 +10,7 @@ namespace Atelier.Server.Tests;
 /// <summary>The real application on a real MongoDB, started once for all the tests.</summary>
 public sealed class AtelierFixture : IAsyncLifetime
 {
-    private readonly MongoDbContainer _mongo = new MongoDbBuilder("mongo:8.0").Build();
+    private readonly MongoDbContainer _mongo = new MongoDbBuilder("mongo:4.4").Build();
     private WebApplicationFactory<Program>? _application;
 
     private readonly DirectoryInfo _data = Directory.CreateTempSubdirectory("atelier-");

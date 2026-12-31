@@ -31,8 +31,9 @@ lignes marquées « À adapter », puis la démarrer.
 L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
 et prend quelques minutes.
 
-- Le processeur doit avoir les instructions AVX, exigées par MongoDB. Pour vérifier :
-  `grep -c avx /proc/cpuinfo` doit donner autre chose que 0.
+- MongoDB est en 4.4, la dernière version qui tourne sans les instructions AVX. Elle ne
+  reçoit plus de correctifs : garder l'atelier sur le réseau local, sans ouvrir le port
+  de la base.
 - Il n'y a ni compte ni mot de passe : ne pas ouvrir le port sur Internet.
 
 Pour mettre à jour, dans le dossier de la pile :
@@ -69,7 +70,7 @@ La seconde commande remplace tout le contenu de l'atelier par celui de la sauveg
 Il faut .NET 10, Node 22 ou plus récent, et Docker.
 
 ```sh
-docker run -d --name atelier-mongo -p 127.0.0.1:27017:27017 mongo:8.0
+docker run -d --name atelier-mongo -p 127.0.0.1:27017:27017 mongo:4.4
 dotnet run --project server/Atelier.Server
 npm --prefix ui install && npm --prefix ui run dev
 ```

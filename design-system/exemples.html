@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr" data-theme="atelier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Composants de Viginti</title>
+<link rel="stylesheet" href="index.css">
+<style>
+body{margin:0;padding:24px;font-family:var(--font-sans);color:var(--text);background:var(--ground)}
+h2{margin:32px 0 8px}
+.pane{padding:20px;display:flex;flex-direction:column;gap:12px}
+.where{margin:0;font-size:14px;color:var(--quiet)}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+</style>
+</head>
+<body>
+<h1>Composants de Viginti</h1>
+
+<h2>BrandBar</h2>
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="vg-bar"><img class="vg-bar-ring" src="../atelier/ui/public/cadran.svg" alt=""><strong class="vg-brand"><img class="vg-emblem" src="../atelier/ui/public/embleme.svg" alt=""><img class="vg-wordmark" src="../atelier/ui/public/viginti.svg" alt="Viginti"><span style="font-weight:400">Atelier</span></strong><span class="vg-bar-problem">Pas enregistré : il manque un nom</span></div></section>
+
+<h2>Button</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="line">
+<button type="button" class="vg-button" >Nouvelle fiche</button>
+<button type="button" class="vg-button is-primary" >Créer la campagne</button>
+<button type="button" class="vg-button is-danger" >Supprimer la session</button>
+<button type="button" class="vg-button" disabled>Monter</button></div>
+<div class="line">
+<button type="button" class="vg-button" aria-pressed=true>Église de Saint-Aubin</button>
+<button type="button" class="vg-button" >Nouvelle carte</button>
+<button type="button" class="vg-button is-icon" aria-label="Nouvelle session" ><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="line">
+<button type="button" class="vg-button" >Note</button>
+<button type="button" class="vg-button is-primary" >Jouer la scène</button>
+<button type="button" class="vg-button is-danger" >Supprimer</button>
+<button type="button" class="vg-button" disabled>Reprendre</button></div>
+<div class="line">
+<button type="button" class="vg-button is-icon" aria-label="Mettre en pause" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+<button type="button" class="vg-button is-icon" aria-label="Répéter" aria-pressed=true><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
+<button type="button" class="vg-button is-stop" ><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg>Tout couper</button>
+<button type="button" class="vg-link">Autres scènes du scénario</button></div></section></div>
+
+<h2>Chip</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<p>Dans la crypte, <a class="vg-chip" href="#" onclick="return false">Le curé Anselme</a> cache l’acte de vente. <span class="vg-chip is-missing">Berthe</span> l’a vu.</p></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<p>Dans la crypte, <a class="vg-chip" href="#" onclick="return false">Le curé Anselme</a> cache l’acte de vente. <span class="vg-chip is-missing">Berthe</span> l’a vu.</p></section></div>
+
+<h2>CommonScreen</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-screen">
+<p class="vg-name" style="margin-bottom:20px">La crypte</p>
+<div class="two" style="grid-template-columns:repeat(3,1fr);gap:20px">
+<div class="vg-counter"><span>Jours restants</span><strong>7</strong></div>
+<div class="vg-result is-good">
+<div class="vg-dial" style="--fill:100%;"><strong>14</strong></div>
+<div>Berthe, Baratin<br><strong class="vg-verdict">Réussi</strong></div></div>
+<div class="vg-result is-disaster">
+<div class="vg-dial" style="--fill:100%;"><strong>0</strong></div>
+<div>Aldric, Magie<br><strong class="vg-verdict">Désastre</strong></div></div></div></div></section>
+
+<h2>Dial</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="line" style="gap:28px">
+<div class="vg-dial" style="--fill:75%;"><strong>4:32</strong></div>
+<div class="vg-dial" style="--fill:20%;--tone:var(--alert)"><strong>0:48</strong></div>
+<div class="vg-dial" style="--fill:100%;--tone:var(--ready);width:128px"><strong>14</strong></div></div></section>
+
+<h2>DropZone</h2>
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="vg-drop">
+<button type="button" class="vg-button" >Ajouter des fichiers</button><span class="vg-quiet">ou dépose-les ici</span></div>
+<div class="vg-drop is-over">
+<button type="button" class="vg-button" >Ajouter des fichiers</button><span class="vg-quiet">ou dépose-les ici</span></div></section>
+
+<h2>Field</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<label class="vg-field">Nom<input class="vg-input" value="Le curé Anselme"></label>
+<div class="two">
+<label class="vg-field">Type<select class="vg-input"><option>PNJ</option><option>Lieu</option><option>Groupe</option><option>Secret</option></select></label>
+<label class="vg-field">Jets utiles<input class="vg-input" placeholder="Baratin +3"></label></div>
+<label class="vg-check"><input type="checkbox" checked>Connu des joueurs</label></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<label class="vg-field">Ce qui a changé<input class="vg-input" placeholder="Morts, promesses, fausses pistes"></label>
+<div class="two">
+<label class="vg-field">Ambiance<select class="vg-input"><option>Taverne</option><option>Bagarre</option><option>Mystère</option></select></label>
+<label class="vg-field">Carte<select class="vg-input"><option>Aucune</option><option>Église de Saint-Aubin</option></select></label></div>
+<label class="vg-check"><input type="checkbox" checked>Parler de la cloche</label></section></div>
+
+<h2>Gauge</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="two" style="grid-template-columns:repeat(3,1fr)">
+<div class="vg-gauge">
+<div class="vg-gauge-head"><span>Santé mentale</span><strong class="">sur 99</strong></div>
+<div class="vg-gauge-row">
+<button type="button" class="vg-step" aria-label="Retirer 1">−</button><strong>62</strong>
+<button type="button" class="vg-step" aria-label="Ajouter 1">+</button></div></div>
+<div class="vg-gauge">
+<div class="vg-gauge-head"><span>Fatigue</span><strong class="vg-warn">Las, −1</strong></div>
+<div class="vg-gauge-row">
+<button type="button" class="vg-degree" aria-pressed="false">0</button>
+<button type="button" class="vg-degree" aria-pressed="false">0</button>
+<button type="button" class="vg-degree" aria-pressed="true">−1</button>
+<button type="button" class="vg-degree" aria-pressed="false">−3</button>
+<button type="button" class="vg-degree" aria-pressed="false">−5</button></div></div>
+<div class="vg-gauge">
+<div class="vg-gauge-head"><span>Physique</span><strong class="vg-alert">4 sur 10</strong></div>
+<div class="vg-gauge-row">
+<button type="button" class="vg-step" aria-label="Retirer 1">−</button><span class="vg-boxes" aria-hidden="true"><i class="is-full"></i><i class="is-full"></i><i class="is-full"></i><i class="is-full"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+<button type="button" class="vg-step" aria-label="Ajouter 1">+</button></div></div></div></section>
+
+<h2>Hero</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div style="max-width:390px">
+<header class="vg-hero">
+<div style="flex:1">
+<p class="vg-name">Berthe la Rousse</p>
+<p class="vg-quiet">Compagnon, Ars Magica</p></div>
+<div style="text-align:right">
+<p class="vg-quiet">Malus</p><strong class="vg-warn" style="font-size:22px">−1</strong></div></header></div></section>
+
+<h2>Icon</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="line" style="gap:18px"><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 4C7 2.5 4 2.5 2 3v12c2-.5 5-.5 7 1c2-1.5 5-1.5 7-1V3c-2-.5-5-.5-7 1zM9 4v12"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8z"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 5v5l3 2M9 2a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 1l7 9-7 7-7-7zM9 1l-3 10 3 2 3-2z"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M2 3h14v9H2zM6 16h6"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14"/></svg><svg class="vg-icon" viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg><svg class="vg-icon" viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></div></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="line" style="gap:18px"><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 4C7 2.5 4 2.5 2 3v12c2-.5 5-.5 7 1c2-1.5 5-1.5 7-1V3c-2-.5-5-.5-7 1zM9 4v12"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8z"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 5v5l3 2M9 2a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 1l7 9-7 7-7-7zM9 1l-3 10 3 2 3-2z"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M2 3h14v9H2zM6 16h6"/></svg><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14"/></svg><svg class="vg-icon" viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg><svg class="vg-icon" viewBox="0 0 16 16" style="width:16px;height:16px" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></div></section></div>
+
+<h2>List</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="vg-list">
+<button type="button" class="vg-item" aria-current=true><strong>Le curé Anselme</strong><span class="vg-quiet">PNJ</span></button>
+<button type="button" class="vg-item"><strong>La crypte</strong><span class="vg-ready">Prête</span></button>
+<button type="button" class="vg-item"><strong>La nef</strong><span class="vg-warn">Manque : texte, ambiance</span></button></div></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-list">
+<button type="button" class="vg-item" aria-current=true><strong>Le curé Anselme</strong><span class="vg-quiet">PNJ</span></button>
+<button type="button" class="vg-item"><strong>La crypte</strong><span class="vg-ready">Jouée</span></button>
+<button type="button" class="vg-item"><strong>Chez le bailli</strong><span class="vg-warn">Improvisée</span></button></div></section></div>
+
+<h2>Map</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="vg-map">
+<div class="vg-room is-visible" style="left:6.25%;top:40.00%;width:50.00%;height:50.00%"><strong>Nef</strong><br>Visible</div>
+<div class="vg-room" style="left:56.25%;top:20.00%;width:37.50%;height:70.00%"><strong>Chœur</strong><br>Cachée</div>
+<div class="vg-grid"></div>
+<div class="vg-pawn is-players" style="left:19%;top:64%">Be</div>
+<div class="vg-pawn" style="left:69%;top:54%">Cu</div></div></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-map">
+<div class="vg-room is-visible" style="left:6.25%;top:40.00%;width:50.00%;height:50.00%"><strong>Nef</strong><br>Visible</div>
+<div class="vg-room" style="left:56.25%;top:20.00%;width:37.50%;height:70.00%"><strong>Chœur</strong><br>Cachée</div>
+<div class="vg-grid"></div>
+<div class="vg-pawn is-players" style="left:19%;top:64%">Be</div>
+<div class="vg-pawn" style="left:69%;top:54%">Cu</div></div></section></div>
+
+<h2>Notice</h2>
+<div class="duo">
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div class="vg-notice" role="alert">
+<p>Cette page a été modifiée ailleurs pendant que tu écrivais. Quelle version garder ?</p>
+<button type="button" class="vg-button" >Garder la mienne</button>
+<button type="button" class="vg-button" >Prendre l’autre</button></div></section>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-notice" role="alert"><span class="vg-notice-mark" aria-hidden="true">!</span>
+<div class="vg-notice-text"><strong>La table ne répond plus</strong><br>Le son continue de jouer.</div>
+<div class="vg-group">
+<button type="button" class="vg-button is-primary" >Réessayer</button></div></div>
+<div class="vg-notice" role="alert"><span class="vg-notice-mark" aria-hidden="true">!</span>
+<div class="vg-notice-text"><strong>Berthe a perdu la connexion</strong><br>Sa fiche est gardée.</div>
+<div class="vg-group">
+<button type="button" class="vg-button" >Ignorer</button>
+<button type="button" class="vg-button is-primary" >Montrer le code</button></div></div></section></div>
+
+<h2>Pad</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-pads vg-sound-effect">
+<button type="button" class="vg-pad" data-playing="false">Porte qui grince</button>
+<button type="button" class="vg-pad" data-playing="true">Tonnerre</button>
+<button type="button" class="vg-pad" data-playing="false">Cloche</button>
+<button type="button" class="vg-pad" data-playing="false">Verre brisé</button></div></section>
+
+<h2>Rail</h2>
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<nav class="vg-rail" aria-label="Exemple"><a href="#" onclick="return false"><span>Présentation</span></a><h2>Univers</h2><a href="#" onclick="return false" aria-current=page><span>Toutes les fiches</span><span class=vg-quiet>4</span></a><a href="#" onclick="return false"><span>Lieux</span><span class=vg-quiet>1</span></a><a href="#" onclick="return false"><span>PNJ</span><span class=vg-quiet>1</span></a><h2>Médias</h2><a href="#" onclick="return false"><span>Images et sons</span><span class=vg-quiet>3</span></a><a href="#" onclick="return false"><span>Bibliothèque commune</span></a></nav></section>
+
+<h2>Roll</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="two">
+<div class="vg-ask"><span>Le conteur demande<br><strong>Perception + Vigilance</strong></span>
+<button type="button" class="vg-button" >Lancer</button></div>
+<button type="button" class="vg-roll"><span>Baratin<br><span class="vg-quiet">Communication +2, Baratin 3</span></span><strong>+5</strong></button></div></section>
+
+<h2>Segments</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="two">
+<div class="vg-segments" role="group" aria-label="Forme du scénario">
+<button type="button" class="vg-button" aria-pressed=true>Fil</button>
+<button type="button" class="vg-button" >Plan</button></div>
+<div class="vg-segments" role="group" aria-label="Écran des joueurs">
+<button type="button" class="vg-button" aria-pressed=true>Carte</button>
+<button type="button" class="vg-button" >Illustration</button>
+<button type="button" class="vg-button" >Noir</button></div></div></section>
+
+<h2>SoundLevel</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="two">
+<div class="vg-level vg-sound-music"><span>Le chat noir</span>
+<button type="button" class="vg-button is-icon" aria-label="Arrêter Le chat noir" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg></button><input class="vg-slider" type="range" value="85" style="--fill:85%" aria-label="Volume : Le chat noir" oninput="this.style.setProperty('--fill',this.value+'%')"></div>
+<div class="vg-level vg-sound-ambience"><span>Pluie battante</span>
+<button type="button" class="vg-button is-icon" aria-label="Arrêter Pluie battante" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg></button><input class="vg-slider" type="range" value="45" style="--fill:45%" aria-label="Volume : Pluie battante" oninput="this.style.setProperty('--fill',this.value+'%')"></div></div></section>
+
+<h2>TableBar</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<header class="vg-tablebar"><img class="vg-emblem" src="../atelier/ui/public/embleme.svg" alt="Viginti"><span class="vg-name">La cloche muette</span>
+<button type="button" class="vg-button" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>Pause</button>
+<button type="button" class="vg-button" ><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 4C7 2.5 4 2.5 2 3v12c2-.5 5-.5 7 1c2-1.5 5-1.5 7-1V3c-2-.5-5-.5-7 1zM9 4v12"/></svg>Règles</button>
+<button type="button" class="vg-button" ><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8z"/></svg>Note</button>
+<button type="button" class="vg-button" ><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 5v5l3 2M9 2a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15"/></svg>Minuteur</button>
+<button type="button" class="vg-button" ><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M9 1l7 9-7 7-7-7zM9 1l-3 10 3 2 3-2z"/></svg>Jet secret</button>
+<button type="button" class="vg-button" ><svg class="vg-icon" viewBox="0 0 18 18" style="width:18px;height:18px" aria-hidden="true"><path d="M2 3h14v9H2zM6 16h6"/></svg>Écran noir</button>
+<button type="button" class="vg-button is-stop" ><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg>Tout couper</button></header></section>
+
+<h2>Toast</h2>
+<section class="vg pane" data-theme="atelier">
+<p class="where">Atelier</p>
+<div>
+<div class="vg-toast" role="status"><span>Supprimé : La nef</span>
+<button type="button" class="vg-button" >Annuler la suppression</button>
+<button type="button" class="vg-button" >Fermer</button></div></div></section>
+
+<h2>Transport</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="vg-transport">
+<div class="vg-now"><strong>Le chat noir</strong><span>0:42 / 3:20</span><progress value="42" max="200" aria-label="Avancement"></progress></div>
+<div class="vg-group">
+<button type="button" class="vg-button is-icon" aria-label="Mettre en pause" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+<button type="button" class="vg-button is-icon" aria-label="Arrêter" ><svg class="vg-icon is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5h11v11h-11z"/></svg></button>
+<button type="button" class="vg-button is-icon" aria-label="Répéter" aria-pressed=true><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button></div>
+<label class="vg-quiet">Volume général<input class="vg-slider" type="range" value="80" style="--fill:80%" oninput="this.style.setProperty('--fill',this.value+'%')"></label>
+<button type="button" class="vg-button is-stop" ><svg class="vg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg>Tout couper</button></div></section>
+
+<h2>Zone</h2>
+<section class="vg pane" data-theme="table">
+<p class="where">Table</p>
+<div class="two" style="grid-template-columns:repeat(3,1fr)">
+<button type="button" class="vg-zone" aria-expanded="true"><strong>Scénario</strong><span><span>La crypte</span><span class="vg-quiet"></span></span><span><span><span class="vg-quiet">Scène 2 sur 5</span></span><span class="vg-quiet"></span></span></button>
+<button type="button" class="vg-zone" aria-expanded="false"><strong>Personnages</strong><span><span>Berthe</span><span class="vg-ready">Indemne</span></span><span><span>Aldric</span><span class="vg-alert">1 blessure</span></span></button>
+<button type="button" class="vg-zone" aria-expanded="false"><strong>Actions</strong><span><span><span class="vg-warn">Baratin demandé à Berthe</span></span><span class="vg-quiet"></span></span><span><span>Aldric, Magie</span><span class="vg-ready">14</span></span></button></div></section>
+</body>
+</html>

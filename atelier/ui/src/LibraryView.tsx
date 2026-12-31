@@ -56,7 +56,7 @@ export function LibraryView({ campaign }: { campaign: CampaignMedias }) {
           <h1>Bibliothèque commune</h1>
           <div className="row">
             <LibraryStatusLine status={status} />
-            <button onClick={() => attempt(readFolder)} disabled={status?.state === 'lecture'}>
+            <button onClick={() => attempt(readFolder)} disabled={status?.state === 'reading'}>
               Relire le dossier
             </button>
           </div>
@@ -129,7 +129,7 @@ function useLibraryStatus(onRead: () => void): [LibraryStatus | null, () => Prom
       const current = await library.status().catch(() => null);
       if (stopped) return;
       setStatus(current);
-      const reading = current?.state === 'lecture';
+      const reading = current?.state === 'reading';
       if (wasReading && !reading) read.current();
       wasReading = reading;
       if (reading || !current) timer = setTimeout(look, STATUS_DELAY);
@@ -152,15 +152,15 @@ function useLibraryStatus(onRead: () => void): [LibraryStatus | null, () => Prom
 
 function LibraryStatusLine({ status }: { status: LibraryStatus | null }) {
   if (!status) return null;
-  if (status.state === 'lecture') {
+  if (status.state === 'reading') {
     return (
       <span role="status" className="quiet">
         {status.total ? `Lecture du dossier : ${status.done} sur ${status.total}` : 'Lecture du dossier…'}
       </span>
     );
   }
-  if (status.state === 'introuvable') return <span role="alert">Dossier vide ou introuvable. Le NAS est-il allumé ?</span>;
-  if (status.state === 'erreur') return <span role="alert">La lecture du dossier a échoué.</span>;
+  if (status.state === 'missing') return <span role="alert">Dossier vide ou introuvable. Le NAS est-il allumé ?</span>;
+  if (status.state === 'failed') return <span role="alert">La lecture du dossier a échoué.</span>;
   if (status.unreadable) return <span role="alert">{status.unreadable} éléments illisibles, ignorés</span>;
   return null;
 }

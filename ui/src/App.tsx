@@ -11,11 +11,11 @@ import { SettingsScreen } from './settings/SettingsScreen';
 import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { useUpdates } from './updates/useUpdates';
 
-const isCommonScreen = location.pathname.startsWith('/ecran');
+const isCommonScreen = location.pathname.startsWith('/screen');
 
 export function App() {
   const { room, me, reconnect } = useRoom();
-  const [invitation] = useState(() => new URLSearchParams(location.search).get('mj'));
+  const [invitation] = useState(() => new URLSearchParams(location.search).get('invite'));
   const [accepting, setAccepting] = useState(invitation !== null);
   const [problem, setProblem] = useState('');
 

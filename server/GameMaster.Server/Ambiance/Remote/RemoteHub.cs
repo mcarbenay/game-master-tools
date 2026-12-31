@@ -40,7 +40,7 @@ public sealed class RemoteHub(
     StateBroadcaster broadcaster,
     ILogger<RemoteHub> logger) : Hub<IRemoteClient>
 {
-    public const string Path = "/ambiance/direct";
+    public const string Path = "/ambiance/live";
 
     public override async Task OnConnectedAsync()
     {
@@ -97,7 +97,7 @@ public sealed class RemoteHub(
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 
     /// <summary>The address to show as a QR code, to add a device to the game master.</summary>
-    public string InviteDevice() => $"{room.JoinAddress}?mj={people.Invite().Code}";
+    public string InviteDevice() => $"{room.JoinAddress}?invite={people.Invite().Code}";
 
     private static Task Do(Action action)
     {

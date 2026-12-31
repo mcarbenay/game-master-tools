@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'wouter';
 import type { LoreEntry, LoreType, Scene } from './api';
 import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
-import { LORE_TYPES, loreTypes } from './labels';
+import { LORE_SLUGS, LORE_TYPES, loreTypes } from './labels';
 import { loreIdsOf } from './scenario';
 import { SceneLinks } from './SceneLinks';
 import { TextEditor } from './TextEditor';
@@ -27,7 +27,7 @@ export function LoreView({ root, store, scenes, type }: Props) {
   const [justCreated, setJustCreated] = useState('');
   const [failed, attempt] = useAttempt();
 
-  const addressOf = (id: string) => `${root}/univers?${new URLSearchParams({ ...(type && { type }), fiche: id })}`;
+  const addressOf = (id: string) => `${root}/lore?${new URLSearchParams({ ...(type && { type: LORE_SLUGS[type] }), entry: id })}`;
   const inType = entries
     .filter(({ document }) => !type || document.type === type)
     .sort((a, b) => byName.compare(a.document.name, b.document.name));
@@ -37,7 +37,7 @@ export function LoreView({ root, store, scenes, type }: Props) {
     return words.every((word) => content.includes(word));
   });
 
-  const opened = entries.find((entry) => entry.document.id === search.get('fiche'));
+  const opened = entries.find((entry) => entry.document.id === search.get('entry'));
   const first = inType[0]?.document.id;
   // The address always names the open entry: renaming it may move it in the list.
   useEffect(() => {
@@ -109,7 +109,7 @@ interface SheetProps {
 }
 
 function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
-  const addressOf = (id: string) => `${root}/univers?fiche=${id}`;
+  const addressOf = (id: string) => `${root}/lore?entry=${id}`;
   const { document } = entry;
   const [, navigate] = useLocation();
   const [failed, attempt] = useAttempt();

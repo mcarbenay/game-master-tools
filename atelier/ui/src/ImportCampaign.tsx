@@ -25,7 +25,7 @@ export function ImportCampaign() {
   const accept = async (id: string, asCopy: boolean) => {
     const { campaignId } = await exchange.accept(id, asCopy);
     // A whole new page: what this one remembers of the replaced campaign is out of date.
-    window.location.assign(`/campagnes/${campaignId}/univers`);
+    window.location.assign(`/campaigns/${campaignId}/lore`);
   };
 
   const receive = (file: File) =>

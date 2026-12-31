@@ -17,7 +17,7 @@ export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
   return (
     <div className="home vg">
       <header className="vg-tablebar">
-        <img className="vg-emblem" src="/embleme.svg" alt="" />
+        <img className="vg-emblem" src="/emblem.svg" alt="" />
         <span className="vg-name">Viginti</span>
         <button type="button" className="vg-button" onClick={onSettings}>
           {updateReady ? 'Réglages : mise à jour disponible' : 'Réglages'}

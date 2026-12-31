@@ -21,7 +21,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
     if (!name.trim()) return;
     attempt(async () => {
       const campaign = await campaigns.create({ name, game });
-      navigate(`/campagnes/${campaign.id}/univers`);
+      navigate(`/campaigns/${campaign.id}/lore`);
     });
   };
 
@@ -45,7 +45,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
         <ul className="cards">
           {sorted.map((campaign) => (
             <li key={campaign.id}>
-              <Link href={`/campagnes/${campaign.id}/univers`} className="card">
+              <Link href={`/campaigns/${campaign.id}/lore`} className="card">
                 <strong>{campaign.name}</strong>
                 <span className="quiet">
                   {GAMES[campaign.game]}, créée ou modifiée le {lastChange.format(new Date(campaign.updatedAt))}

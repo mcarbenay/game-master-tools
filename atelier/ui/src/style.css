@@ -164,7 +164,7 @@ label > * {
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/cadran.svg') 64% bottom / 1200px 68px no-repeat;
+  background: url('/dial.svg') 64% bottom / 1200px 68px no-repeat;
   opacity: 0.55;
   mask: linear-gradient(90deg, transparent 400px, #000 55%, #000 72%, transparent 88%);
 }

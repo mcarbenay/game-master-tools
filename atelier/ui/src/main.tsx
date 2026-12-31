@@ -28,10 +28,10 @@ function App() {
       <Route path="/">
         <HomePage campaigns={campaigns} />
       </Route>
-      <Route path="/campagnes/:id/:section">
+      <Route path="/campaigns/:id/:section">
         {({ id, section }) => <CampaignPage key={id} id={id} section={section} />}
       </Route>
-      <Route path="/campagnes/:id">{({ id }) => <Redirect to={`/campagnes/${id}/univers`} replace />}</Route>
+      <Route path="/campaigns/:id">{({ id }) => <Redirect to={`/campaigns/${id}/lore`} replace />}</Route>
       <Route>
         <Redirect to="/" replace />
       </Route>

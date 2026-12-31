@@ -35,7 +35,7 @@ jobs:
           docker network create essai
           docker run -d --name mongo --network essai mongo:4.4
           docker run -d --name atelier --network essai -p 5090:8080 -e Mongo__Connection=mongodb://mongo:27017 "$IMAGE:latest"
-          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:5090/sante \
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:5090/health \
             || { docker logs atelier; exit 1; }
       - name: Publier
         if: github.ref == 'refs/heads/main'

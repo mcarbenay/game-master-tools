@@ -118,7 +118,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
   const none = (what: string) => (
     <span className="quiet">
       Aucun {what} dans la campagne.{' '}
-      <Link href={`${root}/medias`} className="text-link">
+      <Link href={`${root}/media`} className="text-link">
         En ajouter
       </Link>
     </span>

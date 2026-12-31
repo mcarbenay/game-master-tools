@@ -1,3 +1,4 @@
+using GameMaster.Server;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Remote;
@@ -45,6 +46,8 @@ app.Services.GetRequiredService<SoundLibrary>().Start();
 await app.Services.GetRequiredService<TableService>().StartAsync();
 app.Services.GetRequiredService<Room>(); // It follows the scenes from the start.
 
+app.UseOldAddresses();
+
 // The commands belong to the game master. The accounts and the common screen are for everyone in the house.
 string[] forGameMaster = [RemoteHub.Path, UpdateEndpoints.Path, TableEndpoints.Path];
 string[] forEveryone = [PeopleEndpoints.Path, RoomHub.Path];
@@ -66,8 +69,8 @@ app.MapHub<RoomHub>(RoomHub.Path);
 app.MapPeople();
 app.MapUpdates();
 app.MapTable();
-app.MapFallbackToFile("/ecran", "index.html");
-app.MapGet("/sante", () => Results.Text("ok"));
+app.MapFallbackToFile("/screen", "index.html");
+app.MapGet("/health", () => Results.Text("ok"));
 app.Run();
 
 public partial class Program;

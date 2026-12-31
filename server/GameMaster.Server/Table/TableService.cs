@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
@@ -120,7 +121,9 @@ public sealed class TableService(
         using CancellationTokenSource timeout = new(AnswerTimeout);
         try
         {
-            return await _http.GetFromJsonAsync<List<WorkshopCampaign>>(WorkshopAddress(""), timeout.Token) ?? [];
+            using HttpResponseMessage response = await AskWorkshopAsync("", timeout.Token);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<List<WorkshopCampaign>>(timeout.Token) ?? [];
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)
         {
@@ -136,8 +139,7 @@ public sealed class TableService(
             throw new CampaignException("Cette campagne n'existe pas.");
         return InstallAsync(name, async (target, stalled) =>
         {
-            using HttpResponseMessage response = await _http.GetAsync(
-                WorkshopAddress($"/{campaignId}/export"), HttpCompletionOption.ResponseHeadersRead, stalled.Token);
+            using HttpResponseMessage response = await AskWorkshopAsync($"/{campaignId}/export", stalled.Token);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType != "application/zip")
                 throw new CampaignException("L'atelier ne sait pas envoyer cette campagne. Il faut peut-être le mettre à jour.");
             await using Stream content = await response.Content.ReadAsStreamAsync(stalled.Token);
@@ -245,10 +247,19 @@ public sealed class TableService(
         return (scene.Name, File.Exists(path) ? path : null);
     }
 
-    private string WorkshopAddress(string path) =>
-        settings.Read(s => s.Workshop) is { } workshop
-            ? $"{workshop}/api/campagnes{path}"
-            : throw new CampaignException("Indique d'abord l'adresse de l'atelier.");
+    private async Task<HttpResponseMessage> AskWorkshopAsync(string path, CancellationToken cancellation)
+    {
+        string workshop = settings.Read(s => s.Workshop)
+            ?? throw new CampaignException("Indique d'abord l'adresse de l'atelier.");
+        HttpResponseMessage response = await GetAsync("campaigns");
+        if (response.StatusCode != HttpStatusCode.NotFound)
+            return response;
+        response.Dispose();
+        return await GetAsync("campagnes"); // A workshop not updated since its addresses were in French.
+
+        Task<HttpResponseMessage> GetAsync(string list) =>
+            _http.GetAsync($"{workshop}/api/{list}{path}", HttpCompletionOption.ResponseHeadersRead, cancellation);
+    }
 
     private void Report(Installing? progress)
     {

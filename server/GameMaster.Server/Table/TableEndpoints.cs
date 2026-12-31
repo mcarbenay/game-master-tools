@@ -12,15 +12,15 @@ public static class TableEndpoints
         RouteGroupBuilder group = app.MapGroup(Path);
 
         // A .campagne file as the raw body, from a screen or from the workshop.
-        group.MapPost("/campagnes", (HttpRequest request, TableService table, CancellationToken cancellation) =>
+        group.MapPost("/campaigns", (HttpRequest request, TableService table, CancellationToken cancellation) =>
             ExplainAsync(() => table.InstallAsync(request.Body, cancellation)))
             .WithMetadata(new DisableRequestSizeLimitAttribute());
 
         // Under this path, only the game master gets an answer.
-        group.MapGet("/recit", (TableService table) => table.Story);
+        group.MapGet("/story", (TableService table) => table.Story);
 
-        group.MapGet("/atelier", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
-        group.MapPost("/atelier/{id}", (string id, string name, TableService table) =>
+        group.MapGet("/workshop", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
+        group.MapPost("/workshop/{id}", (string id, string name, TableService table) =>
             ExplainAsync(() => table.InstallFromWorkshopAsync(id, name)));
     }
 

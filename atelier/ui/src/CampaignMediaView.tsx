@@ -43,7 +43,7 @@ export function CampaignMediaView({ root, medias, ambiances, scenes, maps }: Pro
         {medias.entries.length === 0 ? (
           <p>
             Aucun fichier pour l’instant. Ajoutes-en ici, ou choisis-en dans la{' '}
-            <Link href={`${root}/bibliotheque`} className="text-link">
+            <Link href={`${root}/library`} className="text-link">
               bibliothèque commune
             </Link>
             .

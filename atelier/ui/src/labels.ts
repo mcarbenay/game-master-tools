@@ -15,7 +15,9 @@ export const LORE_TYPES: Record<LoreType, { one: string; many: string }> = {
 };
 
 export const loreTypes = Object.keys(LORE_TYPES) as LoreType[];
-export const isLoreType = (value: string | null): value is LoreType => value !== null && value in LORE_TYPES;
+
+/** How a type is written in the address of the page. */
+export const LORE_SLUGS: Record<LoreType, string> = { lieu: 'place', pnj: 'npc', groupe: 'group', secret: 'secret' };
 
 export const MEDIA_KINDS: Record<MediaKind, { one: string; many: string }> = {
   image: { one: 'Image', many: 'Images' },

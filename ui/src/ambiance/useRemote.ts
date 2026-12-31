@@ -18,7 +18,7 @@ export function useRemote() {
   const [error, setError] = useState<string | null>(null);
 
   const connection = useMemo(
-    () => new HubConnectionBuilder().withUrl('/ambiance/direct').configureLogging(LogLevel.None).build(),
+    () => new HubConnectionBuilder().withUrl('/ambiance/live').configureLogging(LogLevel.None).build(),
     [],
   );
 

@@ -13,7 +13,7 @@ public static class LoreEndpoints
 {
     public static void MapLore(this IEndpointRouteBuilder routes)
     {
-        RouteGroupBuilder group = routes.MapCampaignCollection("fiches", database => database.Lore);
+        RouteGroupBuilder group = routes.MapCampaignCollection("lore", database => database.Lore);
 
         group.MapPost("/", async (string campaignId, NewLoreEntry input, AtelierDatabase database, CancellationToken cancellation) =>
         {
@@ -21,7 +21,7 @@ public static class LoreEndpoints
                 return Results.BadRequest(refusal);
             LoreEntry entry = new() { CampaignId = campaignId, Type = input.Type, Name = input.Name.Trim() };
             await database.Lore.InsertAsync(entry, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/fiches/{entry.Id}", entry);
+            return Results.Created($"/api/campaigns/{campaignId}/lore/{entry.Id}", entry);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, LoreEntryChanges input, AtelierDatabase database, CancellationToken cancellation) =>

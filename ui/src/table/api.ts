@@ -15,12 +15,12 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export const installFile = (file: File) => call<InstallResult>('/campagnes', { method: 'POST', body: file });
+export const installFile = (file: File) => call<InstallResult>('/campaigns', { method: 'POST', body: file });
 
 /** For the game master alone. */
-export const readTexts = () => call<CampaignTexts>('/recit');
+export const readTexts = () => call<CampaignTexts>('/story');
 
-export const listWorkshop = () => call<WorkshopCampaign[]>('/atelier');
+export const listWorkshop = () => call<WorkshopCampaign[]>('/workshop');
 
 export const installFromWorkshop = ({ id, name }: WorkshopCampaign) =>
-  call<InstallResult>(`/atelier/${id}?name=${encodeURIComponent(name)}`, { method: 'POST' });
+  call<InstallResult>(`/workshop/${id}?name=${encodeURIComponent(name)}`, { method: 'POST' });

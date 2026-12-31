@@ -16,7 +16,7 @@ public static class ExchangeEndpoints
 {
     public static void MapExchange(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/api/campagnes/{id}/export", async (
+        routes.MapGet("/api/campaigns/{id}/export", async (
             string id, HttpContext http, AtelierDatabase database, MediaCatalog catalog, CampaignExporter exporter, CancellationToken cancellation) =>
         {
             if (await CampaignContent.ReadAsync(database, catalog, id, cancellation) is not { } content)

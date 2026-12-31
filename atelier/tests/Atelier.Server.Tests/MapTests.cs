@@ -15,8 +15,8 @@ public sealed class MapTests(AtelierFixture atelier) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         HttpResponseMessage campaign = await _client.PostAsJsonAsync(
-            "/api/campagnes", new { name = "La cloche muette", game = "ars-magica" }, Cancellation);
-        _maps = $"/api/campagnes/{(await campaign.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!["id"]}/cartes";
+            "/api/campaigns", new { name = "La cloche muette", game = "ars-magica" }, Cancellation);
+        _maps = $"/api/campaigns/{(await campaign.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!["id"]}/maps";
         HttpResponseMessage created = await _client.PostAsJsonAsync(_maps, new { name = "Crypte" }, Cancellation);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         _map = (await created.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!;

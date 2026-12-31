@@ -7,11 +7,11 @@ export default defineConfig({
   server: {
     fs: { allow: ['.', '../design-system'] },
     proxy: {
-      '/ambiance/direct': { target: 'http://localhost:5080', ws: true },
-      '/salle': { target: 'http://localhost:5080', ws: true },
-      '/comptes': 'http://localhost:5080',
+      '/ambiance/live': { target: 'http://localhost:5080', ws: true },
+      '/room': { target: 'http://localhost:5080', ws: true },
+      '/accounts': 'http://localhost:5080',
       '/table': 'http://localhost:5080',
-      '/mise-a-jour': 'http://localhost:5080',
+      '/updates': 'http://localhost:5080',
     },
   },
 });

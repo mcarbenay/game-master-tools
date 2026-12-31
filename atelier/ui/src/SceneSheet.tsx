@@ -39,7 +39,7 @@ export function SceneSheet({ root, entry, content }: Props) {
   const remove = () =>
     attempt(async () => {
       await scenes.store.remove(document.id);
-      navigate(session ? `${root}/session?session=${session.id}` : `${root}/etapes`);
+      navigate(session ? `${root}/session?session=${session.id}` : `${root}/steps`);
     });
 
   return (
@@ -67,7 +67,7 @@ export function SceneSheet({ root, entry, content }: Props) {
         initialText={document.text}
         lore={lore.documents}
         onChange={(text) => edit({ text })}
-        onOpen={(id) => navigate(`${root}/univers?fiche=${id}`)}
+        onOpen={(id) => navigate(`${root}/lore?entry=${id}`)}
       />
       <label>
         À ne pas oublier, un par ligne
@@ -78,7 +78,7 @@ export function SceneSheet({ root, entry, content }: Props) {
         <h2>Fiches utiles ici</h2>
         {used.map((item) => (
           <span key={item.id} className="chip">
-            <Link href={`${root}/univers?fiche=${item.id}`}>{item.name}</Link>
+            <Link href={`${root}/lore?entry=${item.id}`}>{item.name}</Link>
             {!mentioned.has(item.id) && (
               <button
                 onClick={() => edit({ loreIds: document.loreIds.filter((id) => id !== item.id) })}
@@ -173,7 +173,7 @@ export function SceneSheet({ root, entry, content }: Props) {
         </Link>
       )}
       {document.mapId && maps.documents.some((map) => map.id === document.mapId) && (
-        <Link className="text-link start" href={`${root}/cartes?carte=${document.mapId}`}>
+        <Link className="text-link start" href={`${root}/maps?map=${document.mapId}`}>
           Préparer cette carte
         </Link>
       )}

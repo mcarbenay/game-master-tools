@@ -41,7 +41,7 @@ jobs:
           mkdir versions && mv application "versions/$version" && echo "$version" > actuelle
           ./lancer.sh --donnees "$essai/donnees" > "$essai/journal" 2>&1 &
           for _ in $(seq 30); do
-            curl -fs http://localhost:5080/comptes/moi | grep -F '"person":null' && grep -qF "$version" actuelle && exit 0
+            curl -fs http://localhost:5080/accounts/me | grep -F '"person":null' && grep -qF "$version" actuelle && exit 0
             sleep 1
           done
           cat "$essai/journal"

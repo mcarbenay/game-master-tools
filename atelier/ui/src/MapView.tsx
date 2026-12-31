@@ -11,9 +11,9 @@ export function MapView({ root, content }: { root: string; content: CampaignCont
   const [justCreated, setJustCreated] = useState('');
   const [failed, attempt] = useAttempt();
 
-  const addressOf = (id: string) => `${root}/cartes?carte=${id}`;
+  const addressOf = (id: string) => `${root}/maps?map=${id}`;
   const sorted = [...maps.documents].sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
-  const opened = maps.entries.find((entry) => entry.document.id === search.get('carte'));
+  const opened = maps.entries.find((entry) => entry.document.id === search.get('map'));
   const first = sorted[0]?.id;
   // The address always names the open map: renaming it may move it in the list.
   useEffect(() => {

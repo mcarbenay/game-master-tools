@@ -54,7 +54,7 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
         initialText={document.text}
         lore={lore}
         onChange={(text) => edit({ text })}
-        onOpen={(id) => navigate(`${root}/univers?fiche=${id}`)}
+        onOpen={(id) => navigate(`${root}/lore?entry=${id}`)}
       />
       <ExportCampaign campaign={document} medias={medias.entries.map((entry) => entry.document)} />
       {confirming ? (

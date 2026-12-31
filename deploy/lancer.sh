@@ -10,7 +10,7 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
 base="$PWD"
-sante=http://localhost:5080/sante
+sante=http://localhost:5080/health
 redemarrer=75     # Même valeur que Installation.RestartExitCode.
 delai=90
 pid=

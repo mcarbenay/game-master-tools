@@ -30,7 +30,7 @@ public static partial class AmbianceEndpoints
                 return Results.BadRequest(refusal);
             Ambiance ambiance = new() { CampaignId = campaignId, Name = input.Name.Trim() };
             await database.Ambiances.InsertAsync(ambiance, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/ambiances/{ambiance.Id}", ambiance);
+            return Results.Created($"/api/campaigns/{campaignId}/ambiances/{ambiance.Id}", ambiance);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, AmbianceChanges input, AtelierDatabase database, CancellationToken cancellation) =>

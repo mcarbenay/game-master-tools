@@ -16,8 +16,8 @@ export interface UpdateStatus {
 const IDLE_INTERVAL = 60_000;
 const BUSY_INTERVAL = 1_000;
 
-async function call(action: '' | '/chercher' | '/installer'): Promise<UpdateStatus> {
-  const response = await fetch(`/mise-a-jour${action}`, { method: action ? 'POST' : 'GET' });
+async function call(action: '' | '/check' | '/install'): Promise<UpdateStatus> {
+  const response = await fetch(`/updates${action}`, { method: action ? 'POST' : 'GET' });
   if (!response.ok) throw new Error(response.statusText);
   return (await response.json()) as UpdateStatus;
 }
@@ -34,7 +34,7 @@ export function useUpdates() {
   }, []);
 
   const run = useCallback(
-    async (action: '' | '/chercher' | '/installer') => {
+    async (action: '' | '/check' | '/install') => {
       try {
         receive(await call(action));
       } catch {
@@ -51,8 +51,8 @@ export function useUpdates() {
     return () => clearInterval(timer);
   }, [run, busy]);
 
-  const check = useCallback(() => run('/chercher'), [run]);
-  const install = useCallback(() => run('/installer'), [run]);
+  const check = useCallback(() => run('/check'), [run]);
+  const install = useCallback(() => run('/install'), [run]);
   return { status, check, install };
 }
 

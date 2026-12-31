@@ -5,17 +5,17 @@ namespace Atelier.Server.Library;
 [JsonConverter(typeof(JsonStringEnumConverter<LibraryState>))]
 public enum LibraryState
 {
-    [JsonStringEnumMemberName("lecture")]
+    [JsonStringEnumMemberName("reading")]
     Reading,
 
-    [JsonStringEnumMemberName("a-jour")]
+    [JsonStringEnumMemberName("ready")]
     UpToDate,
 
     /// <summary>The folder is missing or empty while files were known: the NAS is probably off.</summary>
-    [JsonStringEnumMemberName("introuvable")]
+    [JsonStringEnumMemberName("missing")]
     Unreachable,
 
-    [JsonStringEnumMemberName("erreur")]
+    [JsonStringEnumMemberName("failed")]
     Failed,
 }
 

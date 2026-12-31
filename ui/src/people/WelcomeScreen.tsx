@@ -36,7 +36,7 @@ export function WelcomeScreen({ room, problem, onArrived }: Props) {
 
   return (
     <main className="welcome vg">
-      <img src="/embleme.svg" alt="Viginti" />
+      <img src="/emblem.svg" alt="Viginti" />
       <h1>{asGameMaster ? "Cette table n'a pas encore de MJ" : 'Qui es-tu ?'}</h1>
       {asGameMaster && (
         <p className="vg-quiet">Le MJ lance les parties et pilote le son. Les joueurs arrivent ensuite.</p>

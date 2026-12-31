@@ -15,7 +15,7 @@ réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagne
 
 ## Écran partagé, MJ et joueurs
 
-`http://<adresse du Pi>:5080/ecran` s'ouvre sur la télé. Au repos, il affiche un QR code :
+`http://<adresse du Pi>:5080/screen` s'ouvre sur la télé. Au repos, il affiche un QR code :
 le premier appareil qui le scanne devient le MJ, les suivants sont des joueurs. En partie,
 il montre le titre et l'illustration de la scène, et le MJ peut rappeler le QR code ou
 passer l'écran au noir. Le MJ ajoute ses autres tablettes et passe la main depuis ses réglages.

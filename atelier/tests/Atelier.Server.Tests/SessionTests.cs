@@ -13,8 +13,8 @@ public sealed class SessionTests(AtelierFixture atelier) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        JsonNode campaign = await CreateAsync("/api/campagnes", new { name = "La cloche muette", game = "ars-magica" });
-        _campaign = $"/api/campagnes/{campaign["id"]}";
+        JsonNode campaign = await CreateAsync("/api/campaigns", new { name = "La cloche muette", game = "ars-magica" });
+        _campaign = $"/api/campaigns/{campaign["id"]}";
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

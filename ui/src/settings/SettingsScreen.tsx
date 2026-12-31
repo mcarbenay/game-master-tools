@@ -36,7 +36,7 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
   return (
     <div className="home vg">
       <header className="vg-tablebar">
-        <img className="vg-emblem" src="/embleme.svg" alt="" />
+        <img className="vg-emblem" src="/emblem.svg" alt="" />
         <h1 className="vg-name">Réglages</h1>
         <button type="button" className="vg-button is-primary" onClick={onClose}>
           {playing ? 'Revenir au jeu' : "Revenir à l'accueil"}

@@ -35,7 +35,7 @@ app.MapAmbiances();
 app.MapSessions();
 app.MapMaps();
 app.MapExchange();
-app.MapGet("/sante", async (AtelierDatabase database, CancellationToken cancellation) =>
+app.MapGet("/health", async (AtelierDatabase database, CancellationToken cancellation) =>
 {
     await database.PingAsync(cancellation);
     return Results.Text("ok");

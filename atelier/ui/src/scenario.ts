@@ -56,7 +56,7 @@ export function missingIn(scene: Scene, ambianceIds: Set<string>, imageIds: Set<
 }
 
 export const sceneAddress = (root: string, scene: Scene) =>
-  scene.sessionId ? `${root}/session?session=${scene.sessionId}&scene=${scene.id}` : `${root}/etapes?scene=${scene.id}`;
+  scene.sessionId ? `${root}/session?session=${scene.sessionId}&scene=${scene.id}` : `${root}/steps?scene=${scene.id}`;
 
 const days = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
 

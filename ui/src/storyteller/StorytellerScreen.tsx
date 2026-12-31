@@ -107,7 +107,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           onClick={onSettings}
         >
           <Icon name="menu" />
-          <img className="vg-emblem" src="/embleme.svg" alt="" />
+          <img className="vg-emblem" src="/emblem.svg" alt="" />
           <span className="vg-name">{name}</span>
         </button>
         <div className="tools">

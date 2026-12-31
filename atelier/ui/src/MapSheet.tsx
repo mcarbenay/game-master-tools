@@ -119,7 +119,7 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
             </select>
           </label>
           {images.length === 0 && (
-            <Link href={`${root}/medias`} className="text-link start">
+            <Link href={`${root}/media`} className="text-link start">
               Ajouter des images à la campagne
             </Link>
           )}

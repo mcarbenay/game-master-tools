@@ -23,7 +23,7 @@ public static class MapEndpoints
 
     public static void MapMaps(this IEndpointRouteBuilder routes)
     {
-        RouteGroupBuilder group = routes.MapCampaignCollection("cartes", database => database.Maps);
+        RouteGroupBuilder group = routes.MapCampaignCollection("maps", database => database.Maps);
 
         group.MapPost("/", async (string campaignId, NewMap input, AtelierDatabase database, CancellationToken cancellation) =>
         {
@@ -31,7 +31,7 @@ public static class MapEndpoints
                 return Results.BadRequest(refusal);
             GameMap map = new() { CampaignId = campaignId, Name = input.Name.Trim() };
             await database.Maps.InsertAsync(map, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/cartes/{map.Id}", map);
+            return Results.Created($"/api/campaigns/{campaignId}/maps/{map.Id}", map);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, MapChanges input, AtelierDatabase database, CancellationToken cancellation) =>

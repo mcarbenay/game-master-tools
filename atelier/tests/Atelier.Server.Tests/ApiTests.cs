@@ -76,7 +76,7 @@ public sealed class ApiTests(AtelierFixture atelier)
         Assert.Empty(await ListAsync(entries));
         Assert.Equal(HttpStatusCode.NotFound, (await SaveAsync(entries, entry)).StatusCode);
 
-        JsonNode restored = await ReadAsync(await _client.PutAsync($"{address}/restauration", null, Cancellation));
+        JsonNode restored = await ReadAsync(await _client.PutAsync($"{address}/restore", null, Cancellation));
         Assert.Equal(HttpStatusCode.OK, (await SaveAsync(entries, restored)).StatusCode);
         Assert.Single(await ListAsync(entries));
     }
@@ -98,12 +98,12 @@ public sealed class ApiTests(AtelierFixture atelier)
     {
         string entries = await NewCampaignAsync();
         await CreateAsync(entries, new { type = "lieu", name = "Auberge" });
-        string campaign = entries.Replace("/fiches", "");
+        string campaign = entries.Replace("/lore", "");
 
         await _client.DeleteAsync(campaign, Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(entries, Cancellation)).StatusCode);
 
-        await _client.PutAsync($"{campaign}/restauration", null, Cancellation);
+        await _client.PutAsync($"{campaign}/restore", null, Cancellation);
         Assert.Single(await ListAsync(entries));
     }
 
@@ -127,8 +127,8 @@ public sealed class ApiTests(AtelierFixture atelier)
     /// <returns>The address of the entries of a new campaign.</returns>
     private async Task<string> NewCampaignAsync()
     {
-        JsonNode campaign = await CreateAsync("/api/campagnes", new { name = "La cloche muette", game = "ars-magica" });
-        return $"/api/campagnes/{campaign["id"]}/fiches";
+        JsonNode campaign = await CreateAsync("/api/campaigns", new { name = "La cloche muette", game = "ars-magica" });
+        return $"/api/campaigns/{campaign["id"]}/lore";
     }
 
     private async Task<JsonNode> CreateAsync(string address, object body)

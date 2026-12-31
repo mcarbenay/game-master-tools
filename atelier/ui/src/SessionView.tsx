@@ -20,7 +20,7 @@ export function SessionView({ root, content }: Props) {
   const [search] = useSearchParams();
   const { sessions, scenes } = content;
   const entry = sessions.entries.find((other) => other.document.id === search.get('session'));
-  if (!entry) return <Redirect to={`${root}/univers`} replace />;
+  if (!entry) return <Redirect to={`${root}/lore`} replace />;
 
   const { document } = entry;
   const edit = (changes: Partial<Session>) => sessions.store.edit(document.id, changes);
@@ -83,7 +83,7 @@ function StorySheet({ root, entry, content }: Props & { entry: Entry<Session> })
   const remove = () =>
     attempt(async () => {
       await sessions.store.remove(document.id);
-      navigate(`${root}/univers`);
+      navigate(`${root}/lore`);
     });
 
   return (
@@ -95,7 +95,7 @@ function StorySheet({ root, entry, content }: Props & { entry: Entry<Session> })
         initialText={document.truth}
         lore={lore.documents}
         onChange={(truth) => edit({ truth })}
-        onOpen={(id) => navigate(`${root}/univers?fiche=${id}`)}
+        onOpen={(id) => navigate(`${root}/lore?entry=${id}`)}
       />
       <label>
         Ce que les joueurs savent en arrivant
@@ -114,7 +114,7 @@ function StorySheet({ root, entry, content }: Props & { entry: Entry<Session> })
         <h2>Fiches de cette session</h2>
         {used.length === 0 && <span className="quiet">Aucune pour l’instant. Cite-les avec @ ici ou dans les scènes.</span>}
         {used.map((item) => (
-          <Link key={item.id} href={`${root}/univers?fiche=${item.id}`}>
+          <Link key={item.id} href={`${root}/lore?entry=${item.id}`}>
             {item.name}
           </Link>
         ))}

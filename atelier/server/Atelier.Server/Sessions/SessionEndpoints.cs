@@ -49,7 +49,7 @@ public static class SessionEndpoints
                 return Results.BadRequest(refusal);
             Session session = new() { CampaignId = campaignId, Name = input.Name.Trim(), Position = input.Position };
             await database.Sessions.InsertAsync(session, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/sessions/{session.Id}", session);
+            return Results.Created($"/api/campaigns/{campaignId}/sessions/{session.Id}", session);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, SessionChanges input, AtelierDatabase database, CancellationToken cancellation) =>
@@ -83,7 +83,7 @@ public static class SessionEndpoints
                 Position = input.Position,
             };
             await database.Scenes.InsertAsync(scene, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/scenes/{scene.Id}", scene);
+            return Results.Created($"/api/campaigns/{campaignId}/scenes/{scene.Id}", scene);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, SceneChanges input, AtelierDatabase database, CancellationToken cancellation) =>

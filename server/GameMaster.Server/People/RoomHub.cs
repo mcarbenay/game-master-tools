@@ -36,7 +36,7 @@ public interface IRoomClient
 /// <summary>Live link of the common screen and of the players.</summary>
 public sealed class RoomHub(Room room) : Hub<IRoomClient>
 {
-    public const string Path = "/salle/direct";
+    public const string Path = "/room/live";
 
     public override async Task OnConnectedAsync()
     {

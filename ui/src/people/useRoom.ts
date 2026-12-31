@@ -17,7 +17,7 @@ export function useRoom() {
   useEffect(() => {
     let closed = false;
     let timer: number | undefined;
-    const connection = new HubConnectionBuilder().withUrl('/salle/direct').configureLogging(LogLevel.None).build();
+    const connection = new HubConnectionBuilder().withUrl('/room/live').configureLogging(LogLevel.None).build();
 
     connection.on('Room', (next: RoomState) => {
       version.current ??= next.version;

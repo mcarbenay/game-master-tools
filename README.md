@@ -92,7 +92,7 @@ Monter d'abord le partage sur le Pi, arrêter le service, puis compléter
 
 `copyBeforePlaying` copie chaque fichier sur le Pi avant de le jouer, pour qu'une
 coupure du réseau n'arrête pas le son. Les ajouts sur un partage ne sont pas
-toujours détectés : utiliser « Relire les dossiers » dans les réglages.
+toujours détectés : utiliser « Relire les dossiers de sons » dans les réglages.
 
 ## Sécurité
 

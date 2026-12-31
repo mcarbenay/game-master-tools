@@ -14,7 +14,7 @@ interface Props {
 }
 
 export function SceneList({ root, content, sessionId, openedId }: Props) {
-  const { scenes, ambiances, medias } = content;
+  const { scenes, ambiances, maps, medias } = content;
   const [, navigate] = useLocation();
   const [name, setName] = useState('');
   const [overId, setOverId] = useState<string | null>(null);
@@ -23,6 +23,7 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
   const own = inOrder(scenes.documents.filter((scene) => scene.sessionId === sessionId));
   const ambianceIds = new Set(ambiances.documents.map((ambiance) => ambiance.id));
   const imageIds = new Set(medias.entries.map((entry) => entry.document.id));
+  const mapIds = new Set(maps.documents.map((map) => map.id));
   const move = (id: string, index: number) => moveScene(scenes.store, scenes.documents, id, sessionId, index);
   const what = sessionId ? 'scène' : 'étape';
 
@@ -37,7 +38,7 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
   };
 
   const stateOf = (scene: Scene) => {
-    const missing = missingIn(scene, ambianceIds, imageIds);
+    const missing = missingIn(scene, ambianceIds, imageIds, mapIds);
     return missing.length > 0 ? (
       <span className="warn">Manque : {missing.join(', ')}</span>
     ) : (

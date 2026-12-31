@@ -62,9 +62,42 @@ export interface Scene extends Versioned {
   reminders: string;
   ambianceId: string | null;
   imageId: string | null;
+  mapId: string | null;
   loreIds: string[];
   nextIds: string[];
   position: number;
+}
+
+/** From 0 to 1 across the map, so that nothing moves over the picture when the grid changes. */
+export interface MapPoint {
+  x: number;
+  y: number;
+}
+
+export interface MapRoom extends MapPoint {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  /** Whether the players see it from the start. */
+  visible: boolean;
+}
+
+/** Its point is the top left corner of its cell. */
+export interface MapToken extends MapPoint {
+  id: string;
+  name: string;
+}
+
+export interface GameMap extends Versioned {
+  campaignId: string;
+  /** Null for a plain plan. */
+  imageId: string | null;
+  columns: number;
+  rows: number;
+  rooms: MapRoom[];
+  start: MapPoint;
+  tokens: MapToken[];
 }
 
 export interface LibraryStatus {

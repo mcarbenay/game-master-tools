@@ -71,12 +71,13 @@ export function SessionRail({ root, content, openedId }: Props) {
   );
 }
 
-function useSessionState({ scenes, ambiances, medias }: CampaignContent) {
+function useSessionState({ scenes, ambiances, maps, medias }: CampaignContent) {
   const ambianceIds = new Set(ambiances.documents.map((ambiance) => ambiance.id));
   const imageIds = new Set(medias.entries.map((entry) => entry.document.id));
+  const mapIds = new Set(maps.documents.map((map) => map.id));
   return (sessionId: string) => {
     const own = scenes.documents.filter((scene) => scene.sessionId === sessionId);
-    const unfinished = own.filter((scene) => missingIn(scene, ambianceIds, imageIds).length > 0).length;
+    const unfinished = own.filter((scene) => missingIn(scene, ambianceIds, imageIds, mapIds).length > 0).length;
     if (own.length === 0) return { label: 'Aucune scène', tone: 'quiet' };
     if (unfinished > 0) return { label: `${unfinished} scène${unfinished > 1 ? 's' : ''} à compléter`, tone: 'warn' };
     return { label: 'Prête', tone: 'ready' };

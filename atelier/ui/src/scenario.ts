@@ -47,11 +47,11 @@ export function moveScene(store: DocumentStore<Scene>, scenes: Scene[], id: stri
 export const loreIdsOf = (scene: Scene) => new Set([...mentionedIds(scene.text), ...scene.loreIds]);
 
 /** What is still to be prepared, among what exists in the campaign. */
-export function missingIn(scene: Scene, ambianceIds: Set<string>, imageIds: Set<string>) {
+export function missingIn(scene: Scene, ambianceIds: Set<string>, imageIds: Set<string>, mapIds: Set<string>) {
   return [
     !scene.text.trim() && 'texte',
     !(scene.ambianceId && ambianceIds.has(scene.ambianceId)) && 'ambiance',
-    !(scene.imageId && imageIds.has(scene.imageId)) && 'illustration',
+    !(scene.imageId && imageIds.has(scene.imageId)) && !(scene.mapId && mapIds.has(scene.mapId)) && 'illustration ou carte',
   ].filter((part) => part !== false);
 }
 

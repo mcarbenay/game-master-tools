@@ -20,17 +20,18 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
 - **Sessions** : le scénario expliqué au conteur, puis les scènes, en fil ou en plan
   de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
-  illustration, et signale ce qui lui manque.
+  illustration ou carte, et signale ce qui lui manque.
+- **Cartes** : une image ou un plan simple, découpé en pièces que l'écran commun dévoilera
+  une à une, avec le départ des joueurs et les pions à placer.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
-À venir : cartes, export et envoi vers la table.
+À venir : export et envoi vers la table.
 
 ## Installer avec Komodo
 
 Créer une pile `viginti` avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
 lignes marquées « À adapter », puis la démarrer.
-L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
-et prend quelques minutes.
+L'atelier est sur `http://<serveur>:5090`.
 
 - MongoDB est en 4.4, la dernière version qui tourne sans les instructions AVX. Elle ne
   reçoit plus de correctifs : garder l'atelier sur le réseau local, sans ouvrir le port
@@ -40,8 +41,11 @@ et prend quelques minutes.
 Pour mettre à jour, dans le dossier de la pile :
 
 ```sh
-docker compose build --pull && docker compose up -d
+docker compose pull && docker compose up -d
 ```
+
+GitHub publie l'image `ghcr.io/mcarbenay/viginti-atelier` à chaque changement de
+`main`. Pour revenir en arrière, remplacer `latest` par l'identifiant complet d'un commit.
 
 ## Ranger la bibliothèque
 

@@ -16,7 +16,7 @@ interface Props {
 /** Give it a key made of the id and the epoch, like every page with a text. */
 export function SceneSheet({ root, entry, content }: Props) {
   const { document } = entry;
-  const { lore, ambiances, sessions, scenes, medias } = content;
+  const { lore, ambiances, maps, sessions, scenes, medias } = content;
   const [, navigate] = useLocation();
   const [failed, attempt] = useAttempt();
   const edit = (changes: Partial<Scene>) => scenes.store.edit(document.id, changes);
@@ -155,10 +155,26 @@ export function SceneSheet({ root, entry, content }: Props) {
             ))}
           </select>
         </label>
+        <label className="grow">
+          Carte pour l’écran commun
+          <select value={document.mapId ?? ''} onChange={(event) => edit({ mapId: event.target.value || null })}>
+            <option value="">Aucune</option>
+            {byName(maps.documents).map((map) => (
+              <option key={map.id} value={map.id}>
+                {map.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {document.ambianceId && ambiances.documents.some((ambiance) => ambiance.id === document.ambianceId) && (
         <Link className="text-link start" href={`${root}/ambiances?ambiance=${document.ambianceId}`}>
           Régler cette ambiance
+        </Link>
+      )}
+      {document.mapId && maps.documents.some((map) => map.id === document.mapId) && (
+        <Link className="text-link start" href={`${root}/cartes?carte=${document.mapId}`}>
+          Préparer cette carte
         </Link>
       )}
       {image?.path && <img className="picture" src={thumbnailAddress(image.id)} alt={image.name} />}

@@ -2,6 +2,7 @@ using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Library;
 using Atelier.Server.Lore;
+using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
@@ -27,6 +28,7 @@ public sealed class AtelierDatabase
         Ambiances = new(_database.GetCollection<Ambiance>("ambiances"));
         Sessions = new(_database.GetCollection<Session>("sessions"));
         Scenes = new(_database.GetCollection<Scene>("scenes"));
+        Maps = new(_database.GetCollection<GameMap>("maps"));
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
@@ -42,6 +44,8 @@ public sealed class AtelierDatabase
 
     public VersionedCollection<Scene> Scenes { get; }
 
+    public VersionedCollection<GameMap> Maps { get; }
+
     public VersionedCollection<Media> Medias { get; }
 
     /// <summary>The same documents as <see cref="Medias"/>, for the searches and the reading of the folder.</summary>
@@ -55,6 +59,7 @@ public sealed class AtelierDatabase
         await IndexByCampaignAsync<Ambiance>("ambiances");
         await IndexByCampaignAsync<Session>("sessions");
         await IndexByCampaignAsync<Scene>("scenes");
+        await IndexByCampaignAsync<GameMap>("maps");
     }
 
     public Task PingAsync(CancellationToken cancellation) =>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import type { Campaign, GameSystem } from './api';
+import { Brand } from './Brand';
 import { useStore, type DocumentStore } from './documentStore';
 import { SaveStatusLine, UndoRemoval, useAttempt } from './feedback';
 import { GAMES } from './labels';
@@ -28,7 +29,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
   return (
     <>
       <header className="top">
-        <strong>Viginti · Atelier</strong>
+        <Brand />
         <SaveStatusLine entries={entries} />
       </header>
       <main className="home">

@@ -1,0 +1,27 @@
+# À coller tel quel dans Dockge ou Komodo.
+name: atelier
+
+services:
+  atelier:
+    build: https://github.com/mcarbenay/game-master-tools.git#main:atelier
+    restart: unless-stopped
+    ports:
+      - "5090:8080"
+    environment:
+      Mongo__Connection: mongodb://mongo:27017
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    volumes:
+      # Sur le disque du serveur, pas sur le NAS.
+      - ./donnees/mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s

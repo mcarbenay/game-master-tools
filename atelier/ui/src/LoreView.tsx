@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'wouter';
+import type { LoreEntry, LoreType } from './api';
+import { useStore, type DocumentStore, type Entry } from './documentStore';
+import { SaveProblem, useAttempt } from './feedback';
+import { LORE_TYPES, loreTypes } from './labels';
+import { TextEditor } from './TextEditor';
+import { mentionedIds, plain, searchable } from './text';
+
+interface Props {
+  root: string;
+  store: DocumentStore<LoreEntry>;
+  /** Null shows every type. */
+  type: LoreType | null;
+}
+
+const byName = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+
+export function LoreView({ root, store, type }: Props) {
+  const { entries } = useStore(store);
+  const [search] = useSearchParams();
+  const [, navigate] = useLocation();
+  const [query, setQuery] = useState('');
+  const [justCreated, setJustCreated] = useState('');
+  const [failed, attempt] = useAttempt();
+
+  const addressOf = (id: string) => `${root}/univers?${new URLSearchParams({ ...(type && { type }), fiche: id })}`;
+  const inType = entries
+    .filter(({ document }) => !type || document.type === type)
+    .sort((a, b) => byName.compare(a.document.name, b.document.name));
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const visible = inType.filter(({ document }) => {
+    const content = `${plain(document.name)} ${searchable(document.text)} ${plain(document.acting)} ${plain(document.rolls)}`;
+    return words.every((word) => content.includes(word));
+  });
+
+  const opened = entries.find((entry) => entry.document.id === search.get('fiche'));
+  const first = inType[0]?.document.id;
+  // The address always names the open entry: renaming it may move it in the list.
+  useEffect(() => {
+    if (!opened && first) navigate(addressOf(first), { replace: true });
+  });
+
+  const create = () =>
+    attempt(async () => {
+      const entry = await store.create({ type: type ?? 'lieu', name: 'Nouvelle fiche' });
+      setQuery('');
+      setJustCreated(entry.id);
+      navigate(addressOf(entry.id));
+    });
+
+  return (
+    <main className="columns">
+      <section className="list" aria-label="Fiches">
+        <div className="row spread">
+          <h1>{type ? LORE_TYPES[type].many : 'Toutes les fiches'}</h1>
+          <button onClick={create}>Nouvelle fiche</button>
+        </div>
+        {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          aria-label="Chercher dans les fiches"
+          placeholder="Chercher"
+        />
+        {inType.length === 0 && <p className="quiet">Aucune fiche pour l’instant.</p>}
+        {inType.length > 0 && visible.length === 0 && <p className="quiet">Rien trouvé. Essaie un autre mot.</p>}
+        <ul>
+          {visible.map(({ document }) => (
+            <li key={document.id}>
+              <Link href={addressOf(document.id)} aria-current={document === opened?.document ? 'true' : undefined}>
+                <strong>{document.name.trim() || 'Sans nom'}</strong>
+                <span className="quiet">
+                  {LORE_TYPES[document.type].one}
+                  {document.knownToPlayers && ', connu des joueurs'}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {opened && (
+        <EntrySheet
+          key={`${opened.document.id}:${opened.epoch}`}
+          entry={opened}
+          all={entries.map((entry) => entry.document)}
+          store={store}
+          isNew={opened.document.id === justCreated}
+          addressOf={(id) => `${root}/univers?fiche=${id}`}
+        />
+      )}
+    </main>
+  );
+}
+
+interface SheetProps {
+  entry: Entry<LoreEntry>;
+  all: LoreEntry[];
+  store: DocumentStore<LoreEntry>;
+  isNew: boolean;
+  addressOf: (id: string) => string;
+}
+
+function EntrySheet({ entry, all, store, isNew, addressOf }: SheetProps) {
+  const { document } = entry;
+  const [, navigate] = useLocation();
+  const [failed, attempt] = useAttempt();
+  const nameField = useRef<HTMLInputElement>(null);
+  const edit = (changes: Partial<LoreEntry>) => store.edit(document.id, changes);
+  const citedIn = all.filter((other) => other.id !== document.id && mentionedIds(other.text).has(document.id));
+
+  useEffect(() => {
+    if (isNew) nameField.current?.select();
+  }, [isNew]);
+
+  return (
+    <section className="sheet" aria-label="Fiche ouverte">
+      <SaveProblem store={store} entry={entry} />
+      <div className="row">
+        <label className="grow">
+          Nom
+          <input
+            ref={nameField}
+            value={document.name}
+            maxLength={200}
+            onChange={(event) => edit({ name: event.target.value })}
+          />
+        </label>
+        <label>
+          Type
+          <select value={document.type} onChange={(event) => edit({ type: event.target.value as LoreType })}>
+            {loreTypes.map((type) => (
+              <option key={type} value={type}>
+                {LORE_TYPES[type].one}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <TextEditor
+        label="Texte"
+        initialText={document.text}
+        lore={all}
+        onChange={(text) => edit({ text })}
+        onOpen={(id) => navigate(addressOf(id))}
+      />
+      {document.type === 'pnj' && (
+        <>
+          <label>
+            Comment le jouer
+            <textarea
+              rows={2}
+              value={document.acting}
+              placeholder="Voix, gestes, manies"
+              onChange={(event) => edit({ acting: event.target.value })}
+            />
+          </label>
+          <label>
+            Jets utiles, un par ligne
+            <textarea
+              rows={3}
+              value={document.rolls}
+              placeholder="Baratin +3"
+              onChange={(event) => edit({ rolls: event.target.value })}
+            />
+          </label>
+        </>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={document.knownToPlayers}
+          onChange={(event) => edit({ knownToPlayers: event.target.checked })}
+        />
+        Connu des joueurs. Ils voient le nom, jamais ces textes.
+      </label>
+      <div className="cited">
+        <h2>Citée dans</h2>
+        {citedIn.length === 0 && <span className="quiet">Aucune autre fiche</span>}
+        {citedIn.map((other) => (
+          <Link key={other.id} href={addressOf(other.id)}>
+            {other.name}
+          </Link>
+        ))}
+      </div>
+      <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
+        Supprimer la fiche
+      </button>
+      {failed && <p role="alert">Le serveur ne répond pas. La fiche est toujours là.</p>}
+    </section>
+  );
+}

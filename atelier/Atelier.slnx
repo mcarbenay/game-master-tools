@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/Atelier.Server/Atelier.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Atelier.Server.Tests/Atelier.Server.Tests.csproj" />
+  </Folder>
+</Solution>

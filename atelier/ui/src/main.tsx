@@ -13,7 +13,7 @@ function App() {
   useEffect(() => {
     refreshAll();
     const beforeLeaving = (event: BeforeUnloadEvent) => {
-      flushAll();
+      void flushAll();
       if (hasUnsavedWork() || isUploading()) event.preventDefault();
     };
     window.addEventListener('focus', refreshAll);

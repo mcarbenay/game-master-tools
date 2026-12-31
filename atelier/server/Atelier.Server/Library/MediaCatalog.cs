@@ -72,6 +72,26 @@ public sealed class MediaCatalog(AtelierDatabase database)
         return media.Path is null ? await MoveAsync(media, file.Path, cancellation) : media;
     }
 
+    /// <summary>Descriptions that come from another workshop. Those already known here stay as they are.</summary>
+    public async Task DescribeAsync(IEnumerable<Media> medias, CancellationToken cancellation)
+    {
+        List<Media> incoming = [.. medias];
+        HashSet<string> known = [.. (await GetAsync(incoming.Select(media => media.Id), cancellation)).Select(media => media.Id)];
+        foreach (Media media in incoming.Where(media => !known.Contains(media.Id)))
+        {
+            Media description = new()
+            {
+                Id = media.Id,
+                Name = media.Name,
+                Kind = media.Kind,
+                Tags = media.Tags,
+                Size = media.Size,
+                SearchText = Media.BuildSearchText(media.Name, media.Tags, null),
+            };
+            await _medias.InsertOneAsync(description, cancellationToken: cancellation);
+        }
+    }
+
     public Task ForgetFilesAsync(IReadOnlyCollection<string> paths, CancellationToken cancellation) =>
         _files.DeleteManyAsync(Builders<MediaFile>.Filter.In(file => file.Path, paths), cancellation);
 

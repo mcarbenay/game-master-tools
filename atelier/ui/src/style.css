@@ -266,6 +266,13 @@ label > * {
   min-height: 40px;
 }
 
+.exchange {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
 .workshop {
   flex: 1;
   min-height: 0;

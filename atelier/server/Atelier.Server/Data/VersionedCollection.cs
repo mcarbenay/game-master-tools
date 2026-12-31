@@ -35,6 +35,34 @@ public sealed class VersionedCollection<T>(IMongoCollection<T> collection)
     public Task InsertAsync(T document, CancellationToken cancellation) =>
         collection.InsertOneAsync(document, cancellationToken: cancellation);
 
+    /// <summary>
+    /// Makes these documents the only live ones of the scope. Their versions grow past the ones they replace,
+    /// so that a page still open on the old content cannot save over the new one.
+    /// </summary>
+    public async Task ReplaceAllAsync(FilterDefinition<T> scope, IReadOnlyCollection<T> documents, CancellationToken cancellation)
+    {
+        await PutAsync(scope, documents, cancellation);
+        FilterDefinition<T> others = scope & Live & Filter.Nin(document => document.Id, documents.Select(document => document.Id));
+        await collection.UpdateManyAsync(
+            others, Stamp(Builders<T>.Update.Set(document => document.DeletedAt, DateTime.UtcNow)), cancellationToken: cancellation);
+    }
+
+    /// <summary>Adds documents, or replaces those of the scope that have the same id, deleted ones included.</summary>
+    public async Task PutAsync(FilterDefinition<T> scope, IReadOnlyCollection<T> documents, CancellationToken cancellation)
+    {
+        if (documents.Count == 0)
+            return;
+        Dictionary<string, int> versions = (await collection
+            .Find(scope & Filter.In(document => document.Id, documents.Select(document => document.Id)))
+            .Project(document => new { document.Id, document.Version })
+            .ToListAsync(cancellation)).ToDictionary(known => known.Id, known => known.Version);
+        foreach (T document in documents)
+            document.Version = Math.Max(document.Version, versions.GetValueOrDefault(document.Id)) + 1;
+        await collection.BulkWriteAsync(
+            documents.Select(document => new ReplaceOneModel<T>(scope & WithId(document.Id), document) { IsUpsert = true }),
+            cancellationToken: cancellation);
+    }
+
     public async Task<SaveResult<T>> UpdateAsync(
         FilterDefinition<T> scope, string id, int version, UpdateDefinition<T> changes, CancellationToken cancellation)
     {

@@ -1,6 +1,7 @@
 using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
+using Atelier.Server.Exchange;
 using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
@@ -12,6 +13,8 @@ builder.Services.AddSingleton<MediaCatalog>();
 builder.Services.AddSingleton<LibraryFolder>();
 builder.Services.AddSingleton<Thumbnails>();
 builder.Services.AddSingleton<LibraryReader>();
+builder.Services.AddSingleton<CampaignExporter>();
+builder.Services.AddSingleton<CampaignImporter>();
 builder.Services.AddHostedService(services => services.GetRequiredService<LibraryReader>());
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -31,6 +34,7 @@ app.MapCampaignMedias();
 app.MapAmbiances();
 app.MapSessions();
 app.MapMaps();
+app.MapExchange();
 app.MapGet("/sante", async (AtelierDatabase database, CancellationToken cancellation) =>
 {
     await database.PingAsync(cancellation);

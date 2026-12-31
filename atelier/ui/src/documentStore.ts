@@ -99,8 +99,8 @@ export class DocumentStore<T extends Versioned> {
   }
 
   /** Sends right away everything that is still waiting. */
-  flush() {
-    for (const id of [...this.timers.keys()]) void this.save(id);
+  async flush() {
+    await Promise.all([...new Set([...this.timers.keys(), ...this.saves.keys()])].map((id) => this.save(id)));
   }
 
   async remove(id: string) {

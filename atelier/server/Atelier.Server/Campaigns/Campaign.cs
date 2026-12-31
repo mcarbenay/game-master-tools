@@ -21,7 +21,7 @@ public enum GameSystem
 
 public sealed class Campaign : VersionedDocument
 {
-    public required string Name { get; init; }
+    public required string Name { get; set; }
 
     public required GameSystem Game { get; init; }
 

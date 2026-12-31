@@ -162,6 +162,25 @@ export const library = {
     send<Media>('PUT', `/api/medias/fichiers/${encodeURIComponent(file.name)}?type=${kind}`, file),
 };
 
+/** A campaign file received by the server, which waits for a decision. */
+export interface WaitingImport {
+  id: string;
+  name: string;
+  exportedAt: string;
+  sessions: number;
+  lore: number;
+  medias: number;
+  /** The campaign already here that would be replaced, if any. */
+  existing: Campaign | null;
+}
+
+export const exchange = {
+  exportAddress: (campaignId: string) => `/api/campagnes/${campaignId}/export`,
+  receive: (file: File) => send<WaitingImport>('POST', '/api/imports', file),
+  accept: (id: string, asCopy: boolean) => send<{ campaignId: string }>('PUT', `/api/imports/${id}`, { asCopy }),
+  cancel: (id: string) => send('DELETE', `/api/imports/${id}`),
+};
+
 export const campaignMedias = {
   list: (campaignId: string) => send<Media[]>('GET', `/api/campagnes/${campaignId}/medias`),
   add: (campaignId: string, id: string) => send('PUT', `/api/campagnes/${campaignId}/medias/${id}`),

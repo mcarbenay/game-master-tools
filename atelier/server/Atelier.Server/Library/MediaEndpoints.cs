@@ -68,7 +68,7 @@ public static class MediaEndpoints
         string fileName, string? type, HttpRequest request, LibraryFolder folder, MediaCatalog catalog,
         ILogger<LibraryFolder> logger, CancellationToken cancellation)
     {
-        string name = CleanFileName(fileName);
+        string name = FileConventions.CleanFileName(fileName);
         bool image = FileConventions.IsImage(name);
         if (!image && !FileConventions.IsSound(name))
             return Results.BadRequest("Ce format n’est pas pris en charge.");
@@ -109,17 +109,6 @@ public static class MediaEndpoints
         http.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
         http.Response.Headers.XContentTypeOptions = "nosniff";
         return Results.File(path, contentType, enableRangeProcessing: true);
-    }
-
-    /// <summary>Removes folders and what Windows shares refuse in a name.</summary>
-    private static string CleanFileName(string name)
-    {
-        // The address keeps an encoded slash as it is.
-        char[] cleaned = [.. name.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase).Split('/', '\\')[^1].Select(c => c < ' ' || "<>:\"|?*".Contains(c) ? '-' : c)];
-        string result = new string(cleaned).TrimStart('.', ' ');
-        string extension = Path.GetExtension(result);
-        string stem = Path.GetFileNameWithoutExtension(result).Trim();
-        return (stem.Length == 0 ? "sans nom" : stem.Length > 80 ? stem[..80].TrimEnd() : stem) + extension;
     }
 
     private static MediaKind? ParseKind(string? type) => type switch

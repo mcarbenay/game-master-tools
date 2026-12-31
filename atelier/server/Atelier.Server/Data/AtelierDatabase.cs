@@ -1,0 +1,72 @@
+using Atelier.Server.Ambiances;
+using Atelier.Server.Campaigns;
+using Atelier.Server.Library;
+using Atelier.Server.Lore;
+using Atelier.Server.Maps;
+using Atelier.Server.Sessions;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Conventions;
+using MongoDB.Driver;
+
+namespace Atelier.Server.Data;
+
+public sealed class AtelierDatabase
+{
+    private readonly IMongoDatabase _database;
+
+    static AtelierDatabase() =>
+        ConventionRegistry.Register(
+            "atelier",
+            new ConventionPack { new CamelCaseElementNameConvention(), new EnumRepresentationConvention(BsonType.String) },
+            type => type.Namespace?.StartsWith("Atelier.", StringComparison.Ordinal) == true);
+
+    public AtelierDatabase(IConfiguration configuration)
+    {
+        _database = new MongoClient(configuration["Mongo:Connection"]).GetDatabase(configuration["Mongo:Database"]);
+        Campaigns = new(_database.GetCollection<Campaign>("campaigns"));
+        Lore = new(_database.GetCollection<LoreEntry>("lore"));
+        Ambiances = new(_database.GetCollection<Ambiance>("ambiances"));
+        Sessions = new(_database.GetCollection<Session>("sessions"));
+        Scenes = new(_database.GetCollection<Scene>("scenes"));
+        Maps = new(_database.GetCollection<GameMap>("maps"));
+        MediaDocuments = _database.GetCollection<Media>("medias");
+        MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
+        Medias = new(MediaDocuments);
+    }
+
+    public VersionedCollection<Campaign> Campaigns { get; }
+
+    public VersionedCollection<LoreEntry> Lore { get; }
+
+    public VersionedCollection<Ambiance> Ambiances { get; }
+
+    public VersionedCollection<Session> Sessions { get; }
+
+    public VersionedCollection<Scene> Scenes { get; }
+
+    public VersionedCollection<GameMap> Maps { get; }
+
+    public VersionedCollection<Media> Medias { get; }
+
+    /// <summary>The same documents as <see cref="Medias"/>, for the searches and the reading of the folder.</summary>
+    public IMongoCollection<Media> MediaDocuments { get; }
+
+    public IMongoCollection<MediaFile> MediaFiles { get; }
+
+    public async Task CreateIndexesAsync()
+    {
+        await IndexByCampaignAsync<LoreEntry>("lore");
+        await IndexByCampaignAsync<Ambiance>("ambiances");
+        await IndexByCampaignAsync<Session>("sessions");
+        await IndexByCampaignAsync<Scene>("scenes");
+        await IndexByCampaignAsync<GameMap>("maps");
+    }
+
+    public Task PingAsync(CancellationToken cancellation) =>
+        _database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellation);
+
+    private Task IndexByCampaignAsync<T>(string collection)
+        where T : CampaignDocument =>
+        _database.GetCollection<T>(collection).Indexes.CreateOneAsync(
+            new CreateIndexModel<T>(Builders<T>.IndexKeys.Ascending(document => document.CampaignId)));
+}

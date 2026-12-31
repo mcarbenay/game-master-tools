@@ -1,0 +1,188 @@
+export interface Versioned {
+  id: string;
+  version: number;
+  name: string;
+  updatedAt: string;
+}
+
+export type GameSystem = 'ars-magica' | 'cthulhu' | 'shadowrun' | 'autre';
+
+export interface Campaign extends Versioned {
+  game: GameSystem;
+  text: string;
+}
+
+export type LoreType = 'lieu' | 'pnj' | 'groupe' | 'secret';
+
+export interface LoreEntry extends Versioned {
+  campaignId: string;
+  type: LoreType;
+  text: string;
+  knownToPlayers: boolean;
+  acting: string;
+  rolls: string;
+}
+
+export type MediaKind = 'image' | 'musique' | 'fond' | 'effet';
+
+export interface Media extends Versioned {
+  kind: MediaKind;
+  tags: string[];
+  /** Null when the file is no longer in the library. */
+  path: string | null;
+  size: number;
+}
+
+export interface Ambiance extends Versioned {
+  campaignId: string;
+  music: { mode: 'garder' | 'silence' | 'jouer'; mediaId: string | null; volume: number };
+  backgrounds: { mediaId: string; volume: number }[];
+  effectIds: string[];
+  light: { color: string; power: number } | null;
+  general: boolean;
+}
+
+export interface Session extends Versioned {
+  campaignId: string;
+  /** As 2027-01-09. */
+  date: string | null;
+  /** A thread of scenes, or a map where the players choose their way. */
+  shape: 'fil' | 'plan';
+  truth: string;
+  knownToPlayers: string;
+  intention: string;
+  position: number;
+}
+
+export interface Scene extends Versioned {
+  campaignId: string;
+  /** Null for a generic step, offered in every session. */
+  sessionId: string | null;
+  text: string;
+  reminders: string;
+  ambianceId: string | null;
+  imageId: string | null;
+  mapId: string | null;
+  loreIds: string[];
+  nextIds: string[];
+  position: number;
+}
+
+/** From 0 to 1 across the map, so that nothing moves over the picture when the grid changes. */
+export interface MapPoint {
+  x: number;
+  y: number;
+}
+
+export interface MapRoom extends MapPoint {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  /** Whether the players see it from the start. */
+  visible: boolean;
+}
+
+/** Its point is the top left corner of its cell. */
+export interface MapToken extends MapPoint {
+  id: string;
+  name: string;
+}
+
+export interface GameMap extends Versioned {
+  campaignId: string;
+  /** Null for a plain plan. */
+  imageId: string | null;
+  columns: number;
+  rows: number;
+  rooms: MapRoom[];
+  start: MapPoint;
+  tokens: MapToken[];
+}
+
+export interface LibraryStatus {
+  state: 'lecture' | 'a-jour' | 'introuvable' | 'erreur';
+  done: number;
+  total: number;
+  unreadable: number;
+}
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(`HTTP ${status}`);
+  }
+}
+
+async function send<T>(method: string, address: string, body?: object): Promise<T> {
+  const isFile = body instanceof Blob;
+  const answer = await fetch(address, {
+    method,
+    headers: body && !isFile ? { 'Content-Type': 'application/json' } : undefined,
+    body: isFile ? body : body && JSON.stringify(body),
+  });
+  const text = await answer.text();
+  const isJson = answer.headers.get('Content-Type')?.includes('json');
+  const content: unknown = isJson && text ? JSON.parse(text) : text;
+  if (!answer.ok) throw new HttpError(answer.status, content);
+  return content as T;
+}
+
+/** The server side of a collection of documents that are edited in place. */
+export interface Collection<T extends Versioned> {
+  list(): Promise<T[]>;
+  create(body: object): Promise<T>;
+  save(document: T): Promise<T>;
+  remove(id: string): Promise<unknown>;
+  restore(id: string): Promise<T>;
+}
+
+export const collectionAt = <T extends Versioned>(address: string): Collection<T> => ({
+  list: () => send('GET', address),
+  create: (body) => send('POST', address, body),
+  save: (document) => send('PUT', `${address}/${document.id}`, document),
+  remove: (id) => send('DELETE', `${address}/${id}`),
+  restore: (id) => send('PUT', `${address}/${id}/restauration`),
+});
+
+export const fileAddress = (id: string) => `/api/medias/${id}/fichier`;
+export const thumbnailAddress = (id: string) => `/api/medias/${id}/vignette`;
+
+export const library = {
+  search: (query: string, kind: MediaKind | null, skip: number) =>
+    send<{ total: number; items: Media[] }>(
+      'GET',
+      `/api/medias?${new URLSearchParams({ recherche: query, type: kind ?? '', depuis: String(skip) })}`,
+    ),
+  status: () => send<LibraryStatus>('GET', '/api/medias/etat'),
+  readFolder: () => send('PUT', '/api/medias/lecture'),
+  upload: (file: File, kind: MediaKind) =>
+    send<Media>('PUT', `/api/medias/fichiers/${encodeURIComponent(file.name)}?type=${kind}`, file),
+};
+
+/** A campaign file received by the server, which waits for a decision. */
+export interface WaitingImport {
+  id: string;
+  name: string;
+  exportedAt: string;
+  sessions: number;
+  lore: number;
+  medias: number;
+  /** The campaign already here that would be replaced, if any. */
+  existing: Campaign | null;
+}
+
+export const exchange = {
+  exportAddress: (campaignId: string) => `/api/campagnes/${campaignId}/export`,
+  receive: (file: File) => send<WaitingImport>('POST', '/api/imports', file),
+  accept: (id: string, asCopy: boolean) => send<{ campaignId: string }>('PUT', `/api/imports/${id}`, { asCopy }),
+  cancel: (id: string) => send('DELETE', `/api/imports/${id}`),
+};
+
+export const campaignMedias = {
+  list: (campaignId: string) => send<Media[]>('GET', `/api/campagnes/${campaignId}/medias`),
+  add: (campaignId: string, id: string) => send('PUT', `/api/campagnes/${campaignId}/medias/${id}`),
+  remove: (campaignId: string, id: string) => send('DELETE', `/api/campagnes/${campaignId}/medias/${id}`),
+};

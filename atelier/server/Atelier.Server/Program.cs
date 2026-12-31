@@ -1,0 +1,47 @@
+using Atelier.Server.Ambiances;
+using Atelier.Server.Campaigns;
+using Atelier.Server.Data;
+using Atelier.Server.Exchange;
+using Atelier.Server.Library;
+using Atelier.Server.Lore;
+using Atelier.Server.Maps;
+using Atelier.Server.Sessions;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<AtelierDatabase>();
+builder.Services.AddSingleton<MediaCatalog>();
+builder.Services.AddSingleton<LibraryFolder>();
+builder.Services.AddSingleton<Thumbnails>();
+builder.Services.AddSingleton<LibraryReader>();
+builder.Services.AddSingleton<CampaignExporter>();
+builder.Services.AddSingleton<CampaignImporter>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LibraryReader>());
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.RespectNullableAnnotations = true;
+    options.SerializerOptions.RespectRequiredConstructorParameters = true;
+});
+
+WebApplication app = builder.Build();
+await app.Services.GetRequiredService<AtelierDatabase>().CreateIndexesAsync();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapCampaigns();
+app.MapLore();
+app.MapMedias();
+app.MapCampaignMedias();
+app.MapAmbiances();
+app.MapSessions();
+app.MapMaps();
+app.MapExchange();
+app.MapGet("/sante", async (AtelierDatabase database, CancellationToken cancellation) =>
+{
+    await database.PingAsync(cancellation);
+    return Results.Text("ok");
+});
+app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallbackToFile("index.html");
+app.Run();
+
+public partial class Program;

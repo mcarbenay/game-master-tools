@@ -349,7 +349,7 @@ a.vg-chip:hover { text-decoration: underline; }
   padding: 8px 14px;
   border-bottom: 2px solid;
   border-image: linear-gradient(90deg, var(--brand-gold), var(--brand-gold-dark) 45%, var(--line) 80%) 1;
-  background: linear-gradient(90deg, #2f2d75, #222150 320px, var(--ground) 85%);
+  background: linear-gradient(90deg, #2f2d75, #222150 min(320px, 45%), var(--ground) 85%);
 }
 .vg-tablebar .vg-emblem { width: 44px; height: 44px; margin-right: 4px; }
 .vg-tablebar .vg-name { margin-right: auto; font-size: 20px; }

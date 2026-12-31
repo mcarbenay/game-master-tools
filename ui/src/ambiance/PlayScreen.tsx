@@ -141,7 +141,7 @@ export function PlayScreen({ state, scenes, sounds, editing, inCampaign, send, o
             {current?.locked
               ? "Cette scène n'a pas d'effet. Tu peux en ajouter dans l'atelier, ou chercher ci-dessous."
               : current
-                ? "Cette scène n'a pas encore d'effet. Ouvre les réglages, puis modifie-la pour en ajouter."
+                ? "Cette scène n'a pas encore d'effet. Touche le crayon, en haut, pour en ajouter."
                 : 'Lance une scène pour voir ses effets.'}
           </p>
         )}
@@ -149,7 +149,7 @@ export function PlayScreen({ state, scenes, sounds, editing, inCampaign, send, o
         {favorites.length > 0 ? (
           effectPads(favorites)
         ) : (
-          <p className="empty">Dans « Sons », ouvre les réglages et marque tes effets favoris : ils resteront ici.</p>
+          <p className="empty">Dans « Sons », touche le crayon et marque tes effets favoris : ils resteront ici.</p>
         )}
         <h2 id="all-effects">Tous les effets</h2>
         <input

@@ -8,6 +8,7 @@ import type { RoomState } from './people/types';
 import { useRoom } from './people/useRoom';
 import { WelcomeScreen } from './people/WelcomeScreen';
 import { HomeScreen } from './table/HomeScreen';
+import { SettingsScreen } from './settings/SettingsScreen';
 import { useUpdates } from './updates/useUpdates';
 
 const isCommonScreen = location.pathname.startsWith('/ecran');
@@ -40,10 +41,27 @@ function GameMasterApp({ room }: { room: RoomState }) {
   const updates = useUpdates();
   const { state, table } = remote;
 
-  if (!state || !table) return <p className="waiting">Connexion à la table…</p>;
-  if (!table.active) return <HomeScreen table={table} remote={remote} updates={updates} room={room} />;
+  const [settings, setSettings] = useState(false);
+  const active = table?.active ?? null;
 
-  const { campaignId, sessionId } = table.active;
+  // Leaving a game, from any screen, brings everyone home.
+  const playing = active !== null;
+  useEffect(() => setSettings(false), [playing]);
+
+  if (!state || !table) return <p className="waiting">Connexion à la table…</p>;
+  if (settings) {
+    return (
+      <SettingsScreen remote={remote} state={state} updates={updates} room={room} onClose={() => setSettings(false)} />
+    );
+  }
+
+  const openSettings = () => setSettings(true);
+  const updateReady = Boolean(updates.status?.available);
+  if (!active) {
+    return <HomeScreen table={table} remote={remote} updateReady={updateReady} onSettings={openSettings} />;
+  }
+
+  const { campaignId, sessionId } = active;
   const campaign = table.campaigns.find((c) => c.id === campaignId) ?? null;
   // Another game starts with fresh screens.
   return (
@@ -52,7 +70,8 @@ function GameMasterApp({ room }: { room: RoomState }) {
       remote={remote}
       state={state}
       campaign={campaign}
-      updates={updates}
+      updateReady={updateReady}
+      onSettings={openSettings}
       room={room}
     />
   );

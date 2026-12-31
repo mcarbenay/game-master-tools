@@ -8,31 +8,26 @@ import { matches } from './search';
 import type { InstalledCampaign } from '../table/types';
 import type { AppState, Category, Scene } from './types';
 import type { Remote } from './useRemote';
-import { UpdatePanel } from '../updates/UpdatePanel';
-import { RoomPanel } from '../people/RoomPanel';
 import type { RoomState } from '../people/types';
-import type { Updates } from '../updates/useUpdates';
-
-const DEFAULT_OUTPUT = '';
 
 interface Props {
   remote: Remote;
   state: AppState;
   /** The campaign being played, or null with the sounds of the table alone. */
   campaign: InstalledCampaign | null;
-  updates: Updates;
+  updateReady: boolean;
+  onSettings: () => void;
   room: RoomState;
 }
 
-export function AmbianceScreen({ remote, state, campaign, updates, room }: Props) {
+export function AmbianceScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
   const { receivedAt, sounds, scenes, connected, error, send } = remote;
   const [view, setView] = useState<'play' | 'sounds'>('play');
   const [scene, setScene] = useState<Scene | null>(null);
   const [tab, setTab] = useState<Category>('music');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const blackScreen = room.screen === 'black';
 
   const visible = sounds.filter((s) => matches(s, search));
   const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))];
@@ -56,67 +51,34 @@ export function AmbianceScreen({ remote, state, campaign, updates, room }: Props
           <button
             type="button"
             className="icon"
-            aria-label="Écran partagé et joueurs"
-            aria-pressed={sharing}
-            onClick={() => setSharing(!sharing)}
+            aria-label="Écran partagé au noir"
+            title="Écran partagé au noir"
+            aria-pressed={blackScreen}
+            onClick={() => void send('SetScreen', blackScreen ? 'scene' : 'black')}
           >
             <Icon name="screen" />
           </button>
           <button
             type="button"
             className="icon"
-            aria-label={updates.status?.available ? 'Réglages, mise à jour disponible' : 'Réglages'}
-            data-badge={Boolean(updates.status?.available)}
+            aria-label="Modifier les scènes et les sons"
+            title="Modifier les scènes et les sons"
             aria-pressed={editing}
             onClick={() => setEditing(!editing)}
+          >
+            <Icon name="edit" />
+          </button>
+          <button
+            type="button"
+            className="icon"
+            aria-label={updateReady ? 'Réglages, mise à jour disponible' : 'Réglages'}
+            title="Réglages"
+            data-badge={updateReady}
+            onClick={onSettings}
           >
             <Icon name="settings" />
           </button>
         </header>
-      )}
-
-      {sharing && !scene && (
-        <div className="sharing vg">
-          <RoomPanel room={room} remote={remote} />
-        </div>
-      )}
-
-      {editing && !scene && (
-        <div className="settings">
-          <label>
-            Sortie audio
-            <select
-              value={output.selected ?? DEFAULT_OUTPUT}
-              onChange={(event) => void send('SelectOutput', event.target.value || null)}
-            >
-              <option value={DEFAULT_OUTPUT}>Celle du système</option>
-              {missing && <option value={output.selected!}>{output.selected} (débranchée)</option>}
-              {output.available.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => void send('Rescan')}>
-            Relire les dossiers
-          </button>
-          {leaving ? (
-            <>
-              <button type="button" className="danger" onClick={() => void send('CloseGame')}>
-                Couper le son et revenir à l'accueil
-              </button>
-              <button type="button" className="quiet" onClick={() => setLeaving(false)}>
-                Annuler
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => setLeaving(true)}>
-              Quitter la partie
-            </button>
-          )}
-          <UpdatePanel {...updates} />
-        </div>
       )}
 
       <div role="status" className="notices">

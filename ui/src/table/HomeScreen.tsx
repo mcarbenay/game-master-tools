@@ -1,8 +1,4 @@
 import type { Remote } from '../ambiance/useRemote';
-import { UpdatePanel } from '../updates/UpdatePanel';
-import { RoomPanel } from '../people/RoomPanel';
-import type { RoomState } from '../people/types';
-import type { Updates } from '../updates/useUpdates';
 import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
 import type { TableStatus } from './types';
@@ -10,12 +6,12 @@ import type { TableStatus } from './types';
 interface Props {
   table: TableStatus;
   remote: Remote;
-  updates: Updates;
-  room: RoomState;
+  updateReady: boolean;
+  onSettings: () => void;
 }
 
 /** What every screen shows while nothing is being played. */
-export function HomeScreen({ table, remote, updates, room }: Props) {
+export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
   const { send, connected, error } = remote;
 
   return (
@@ -23,6 +19,9 @@ export function HomeScreen({ table, remote, updates, room }: Props) {
       <header className="vg-tablebar">
         <img className="vg-emblem" src="/embleme.svg" alt="" />
         <span className="vg-name">Viginti</span>
+        <button type="button" className="vg-button" onClick={onSettings}>
+          {updateReady ? 'Réglages : mise à jour disponible' : 'Réglages'}
+        </button>
       </header>
       <main>
         <h1>À quoi joue-t-on ?</h1>
@@ -55,10 +54,6 @@ export function HomeScreen({ table, remote, updates, room }: Props) {
 
         <div className="home-games">
           <InstallPanel table={table} send={send} />
-          <section aria-labelledby="room">
-            <h2 id="room">Écran partagé et joueurs</h2>
-            <RoomPanel room={room} remote={remote} />
-          </section>
           <section aria-labelledby="later">
             <h2 id="later">Autres jeux</h2>
             <div className="home-later">
@@ -70,10 +65,6 @@ export function HomeScreen({ table, remote, updates, room }: Props) {
             </div>
           </section>
         </div>
-
-        <footer>
-          <UpdatePanel {...updates} />
-        </footer>
       </main>
     </div>
   );

@@ -1,5 +1,5 @@
 :root {
-  --ground: #f3f4f9;
+  --ground: #f4f3fa;
   --paper: #ffffff;
   --line: #dde1ec;
   --field: #8b92a8;
@@ -8,6 +8,7 @@
   --accent: #453da8;
   --soft: #e9e7fb;
   --alert: #8a2c1c;
+  --bronze: #c98130;
   font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   line-height: 1.4;
   color: var(--text);
@@ -152,20 +153,60 @@ label > * {
 }
 
 .top {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
-  padding: 4px 20px;
-  background: var(--text);
+  height: 64px;
+  padding: 0 24px;
+  border-bottom: 3px solid;
+  border-image: linear-gradient(90deg, #fff0c4, #f7c56a 20%, var(--bronze) 60%, #7a4217) 1;
+  background:
+    radial-gradient(ellipse 620px 130px at 64% 100%, #4a41ad, transparent),
+    linear-gradient(90deg, #2f2880, #1f1b52 340px, #191d2b);
   color: #ffffff;
+}
+
+/* The ring of the logo, seen from close. */
+.top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/cadran.svg') 64% bottom / 1200px 68px no-repeat;
+  opacity: 0.55;
+  mask: linear-gradient(90deg, transparent 400px, #000 55%, #000 72%, transparent 88%);
+}
+
+.top > * {
+  position: relative;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+}
+
+/* A medallion that hangs below the bar. */
+.brand .emblem {
+  width: 92px;
+  height: 92px;
+  margin-bottom: -36px;
+  filter: drop-shadow(0 3px 6px rgb(18 20 42 / 45%));
+}
+
+.brand .wordmark {
+  height: 24px;
+}
+
+.brand span {
+  padding-left: 16px;
+  border-left: 1px solid rgb(247 197 106 / 50%);
+  color: #d3d6f0;
+  font-size: 1.0625rem;
+  font-weight: 400;
 }
 
 .top :focus-visible {
@@ -239,6 +280,8 @@ label > * {
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
+  /* Unlike a padding, a border keeps the medallion clear when the menu scrolls. */
+  border-top: 34px solid var(--paper);
   border-right: 1px solid var(--line);
   background: var(--paper);
 }
@@ -263,6 +306,11 @@ label > * {
 .rail a:hover,
 .rail a[aria-current] {
   background: var(--soft);
+}
+
+.rail a[aria-current] {
+  box-shadow: inset 3px 0 var(--bronze);
+  font-weight: 600;
 }
 
 .columns {

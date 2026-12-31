@@ -1,8 +1,9 @@
 export function Brand() {
   return (
     <strong className="brand">
-      <img src="/embleme.svg" alt="" width={40} height={40} />
-      Viginti Atelier
+      <img className="emblem" src="/embleme.svg" alt="" />
+      <img className="wordmark" src="/viginti.svg" alt="Viginti" />
+      <span>Atelier</span>
     </strong>
   );
 }

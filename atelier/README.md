@@ -1,7 +1,8 @@
-# Atelier de campagnes
+# Viginti : l'atelier
 
-L'outil de préparation, sur PC, au calme avant la partie. Il est séparé de la table
-de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry Pi.
+Viginti, « vingt » en latin, réunit l'atelier et la table de jeu. L'atelier est l'outil
+de préparation, sur PC, au calme avant la partie. Il est séparé de la table :
+il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 
 ## Ce qui marche
 
@@ -17,18 +18,23 @@ de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry
   recherche, partagés par toutes les campagnes.
 - **Images et sons** d'une campagne : choisis dans la bibliothèque ou déposés sur la page.
 - **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
+- **Sessions** : le scénario expliqué au conteur, puis les scènes, en fil ou en plan
+  de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
+  illustration, et signale ce qui lui manque.
+- **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
-À venir : cartes, sessions et scènes, export et envoi vers la table.
+À venir : cartes, export et envoi vers la table.
 
-## Installer avec Dockge ou Komodo
+## Installer avec Komodo
 
-Créer une pile avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
+Créer une pile `viginti` avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
 lignes marquées « À adapter », puis la démarrer.
 L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
 et prend quelques minutes.
 
-- Le processeur doit avoir les instructions AVX, exigées par MongoDB. Pour vérifier :
-  `grep -c avx /proc/cpuinfo` doit donner autre chose que 0.
+- MongoDB est en 4.4, la dernière version qui tourne sans les instructions AVX. Elle ne
+  reçoit plus de correctifs : garder l'atelier sur le réseau local, sans ouvrir le port
+  de la base.
 - Il n'y a ni compte ni mot de passe : ne pas ouvrir le port sur Internet.
 
 Pour mettre à jour, dans le dossier de la pile :
@@ -65,7 +71,7 @@ La seconde commande remplace tout le contenu de l'atelier par celui de la sauveg
 Il faut .NET 10, Node 22 ou plus récent, et Docker.
 
 ```sh
-docker run -d --name atelier-mongo -p 127.0.0.1:27017:27017 mongo:8.0
+docker run -d --name atelier-mongo -p 127.0.0.1:27017:27017 mongo:4.4
 dotnet run --project server/Atelier.Server
 npm --prefix ui install && npm --prefix ui run dev
 ```

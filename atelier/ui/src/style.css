@@ -390,7 +390,8 @@ label > * {
 }
 
 .mention,
-.cited a {
+.cited a,
+.chip {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--soft);
@@ -691,6 +692,99 @@ legend {
   margin-right: 6px;
   border: 1px solid var(--field);
   border-radius: 50%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+.chip a:hover {
+  text-decoration: underline;
+}
+
+.chip button {
+  min-height: 24px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+}
+
+select.add {
+  width: auto;
+  min-height: 32px;
+  padding: 2px 8px;
+}
+
+.rail .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.rail .heading h2 {
+  margin: 0 10px;
+}
+
+.rail .heading button {
+  width: 36px;
+  padding: 0;
+}
+
+.rail a.session {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6px 10px;
+}
+
+.rail a.over,
+.scenes li.over {
+  outline: 2px dashed var(--accent);
+}
+
+.warn {
+  color: #8a4b00;
+  font-size: 0.9375rem;
+}
+
+.ready {
+  color: #0d5a45;
+  font-size: 0.9375rem;
+}
+
+.scenes li {
+  display: flex;
+  border-radius: 8px;
+}
+
+.scenes li a {
+  flex: 1;
+  min-width: 0;
+}
+
+.scenes .order {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.order button {
+  min-height: 26px;
+  width: 32px;
+  padding: 0;
+}
+
+.picture {
+  display: block;
+  max-width: 320px;
+  max-height: 200px;
+  border-radius: 6px;
 }
 
 @media (max-width: 1100px) {

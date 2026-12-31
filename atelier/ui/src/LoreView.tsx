@@ -1,22 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'wouter';
-import type { LoreEntry, LoreType } from './api';
+import type { LoreEntry, LoreType, Scene } from './api';
 import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { LORE_TYPES, loreTypes } from './labels';
+import { loreIdsOf } from './scenario';
+import { SceneLinks } from './SceneLinks';
 import { TextEditor } from './TextEditor';
 import { mentionedIds, plain, searchable } from './text';
 
 interface Props {
   root: string;
   store: DocumentStore<LoreEntry>;
+  scenes: Scene[];
   /** Null shows every type. */
   type: LoreType | null;
 }
 
 const byName = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
-export function LoreView({ root, store, type }: Props) {
+export function LoreView({ root, store, scenes, type }: Props) {
   const { entries } = useStore(store);
   const [search] = useSearchParams();
   const [, navigate] = useLocation();
@@ -87,7 +90,8 @@ export function LoreView({ root, store, type }: Props) {
           all={entries.map((entry) => entry.document)}
           store={store}
           isNew={opened.document.id === justCreated}
-          addressOf={(id) => `${root}/univers?fiche=${id}`}
+          scenes={scenes.filter((scene) => loreIdsOf(scene).has(opened.document.id))}
+          root={root}
         />
       )}
     </main>
@@ -99,10 +103,13 @@ interface SheetProps {
   all: LoreEntry[];
   store: DocumentStore<LoreEntry>;
   isNew: boolean;
-  addressOf: (id: string) => string;
+  /** The scenes that use this entry. */
+  scenes: Scene[];
+  root: string;
 }
 
-function EntrySheet({ entry, all, store, isNew, addressOf }: SheetProps) {
+function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
+  const addressOf = (id: string) => `${root}/univers?fiche=${id}`;
   const { document } = entry;
   const [, navigate] = useLocation();
   const [failed, attempt] = useAttempt();
@@ -184,6 +191,7 @@ function EntrySheet({ entry, all, store, isNew, addressOf }: SheetProps) {
           </Link>
         ))}
       </div>
+      <SceneLinks scenes={scenes} root={root} />
       <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
         Supprimer la fiche
       </button>

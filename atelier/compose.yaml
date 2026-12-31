@@ -1,5 +1,5 @@
-# À coller tel quel dans Dockge ou Komodo.
-name: atelier
+# À coller tel quel dans une pile Komodo.
+name: viginti
 
 services:
   atelier:
@@ -20,13 +20,14 @@ services:
         condition: service_healthy
 
   mongo:
-    image: mongo:8.0
+    # La dernière version qui tourne sans les instructions AVX du processeur.
+    image: mongo:4.4
     restart: unless-stopped
     volumes:
       # Sur le disque du serveur, pas sur le NAS.
       - ./donnees/mongo:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongo", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
       timeout: 5s
       retries: 6

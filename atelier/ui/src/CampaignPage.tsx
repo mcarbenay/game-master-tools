@@ -1,42 +1,36 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearchParams } from 'wouter';
+import type { Versioned } from './api';
 import { AmbianceView } from './AmbianceView';
 import { CampaignMediaView } from './CampaignMediaView';
 import { CampaignSettings } from './CampaignSettings';
-import { useStore } from './documentStore';
+import { useStore, type Entry } from './documentStore';
 import { SaveStatusLine, UndoRemoval } from './feedback';
+import { GenericStepsView } from './GenericStepsView';
 import { isLoreType, LORE_TYPES, loreTypes } from './labels';
 import { LibraryView } from './LibraryView';
 import { LoreView } from './LoreView';
-import { ambiancesOf, campaigns, loreOf, medias as mediaStore } from './stores';
-import { useCampaignMedias } from './useCampaignMedias';
+import { SessionRail } from './SessionRail';
+import { SessionView } from './SessionView';
+import { campaigns, medias as mediaStore } from './stores';
+import { useCampaignContent } from './useCampaignContent';
 
 export function CampaignPage({ id, section }: { id: string; section: string }) {
   const [, navigate] = useLocation();
   const [search] = useSearchParams();
-  const loreStore = loreOf(id);
-  const ambianceStore = ambiancesOf(id);
   const campaignList = useStore(campaigns);
-  const lore = useStore(loreStore);
-  const ambiances = useStore(ambianceStore);
   const seenMedias = useStore(mediaStore);
-  const medias = useCampaignMedias(id);
-  const refresh = () => {
-    void loreStore.refresh();
-    void ambianceStore.refresh();
-  };
-  useEffect(refresh, [loreStore, ambianceStore]);
+  const content = useCampaignContent(id);
+  const { lore, ambiances, sessions, scenes, medias } = content;
 
   const campaign = campaignList.entries.find((entry) => entry.document.id === id);
   if (campaignList.loading === 'ready' && !campaign) return <Redirect to="/" replace />;
 
   const requested = search.get('type');
   const type = isLoreType(requested) ? requested : null;
-  const entries = lore.entries.map((entry) => entry.document);
-  const ambianceList = ambiances.entries.map((entry) => entry.document);
   const root = `/campagnes/${id}`;
   const inLore = section === 'univers';
-  const states = [campaignList.loading, lore.loading, ambiances.loading, medias.loading];
+  const states = [campaignList.loading, ...content.states];
 
   const rail = (href: string, label: string, on: boolean, count?: number) => (
     <Link key={label} href={href} aria-current={on ? 'page' : undefined}>
@@ -47,11 +41,17 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
 
   const views: Record<string, () => ReactNode> = {
     presentation: () =>
-      campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={entries} root={root} />,
-    univers: () => <LoreView key={type} root={root} store={loreStore} type={type} />,
-    medias: () => <CampaignMediaView root={root} medias={medias} ambiances={ambianceList} />,
-    ambiances: () => <AmbianceView root={root} store={ambianceStore} medias={medias} />,
+      campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} root={root} />,
+    univers: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
+    medias: () => (
+      <CampaignMediaView root={root} medias={medias} ambiances={ambiances.documents} scenes={scenes.documents} />
+    ),
+    ambiances: () => (
+      <AmbianceView root={root} store={ambiances.store} medias={medias} scenes={scenes.documents} />
+    ),
     bibliotheque: () => <LibraryView campaign={medias} />,
+    session: () => <SessionView root={root} content={content} />,
+    etapes: () => <GenericStepsView root={root} content={content} />,
   };
   if (!(section in views)) return <Redirect to={`${root}/univers`} replace />;
 
@@ -59,9 +59,11 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     <>
       <header className="top">
         <Link href="/">
-          <strong>Atelier de campagnes</strong>
+          <strong>Viginti · Atelier</strong>
         </Link>
-        <SaveStatusLine entries={[...campaignList.entries, ...lore.entries, ...ambiances.entries, ...seenMedias.entries]} />
+        <SaveStatusLine
+          entries={[campaignList, lore, ambiances, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
+        />
       </header>
       <div className="workshop">
         <nav className="rail" aria-label="Contenu de la campagne">
@@ -77,19 +79,21 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
           </label>
           {rail(`${root}/presentation`, 'Présentation', section === 'presentation')}
           <h2>Univers</h2>
-          {rail(`${root}/univers`, 'Toutes les fiches', inLore && !type, entries.length)}
+          {rail(`${root}/univers`, 'Toutes les fiches', inLore && !type, lore.documents.length)}
           {loreTypes.map((key) =>
             rail(
               `${root}/univers?type=${key}`,
               LORE_TYPES[key].many,
               inLore && type === key,
-              entries.filter((entry) => entry.type === key).length,
+              lore.documents.filter((entry) => entry.type === key).length,
             ),
           )}
           <h2>Médias</h2>
           {rail(`${root}/medias`, 'Images et sons', section === 'medias', medias.entries.length)}
-          {rail(`${root}/ambiances`, 'Ambiances', section === 'ambiances', ambianceList.length)}
+          {rail(`${root}/ambiances`, 'Ambiances', section === 'ambiances', ambiances.documents.length)}
           {rail(`${root}/bibliotheque`, 'Bibliothèque commune', section === 'bibliotheque')}
+          <SessionRail root={root} content={content} openedId={section === 'session' ? search.get('session') : null} />
+          {rail(`${root}/etapes`, 'Étapes génériques', section === 'etapes', scenes.documents.filter((scene) => !scene.sessionId).length)}
         </nav>
         {states.includes('failed') && (
           <main className="message" role="alert">
@@ -97,8 +101,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
             <button
               onClick={() => {
                 void campaigns.refresh();
-                void medias.refresh();
-                refresh();
+                content.refresh();
               }}
             >
               Réessayer
@@ -108,8 +111,10 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         {states.every((state) => state === 'ready') && views[section]()}
       </div>
       <div className="toasts">
-        <UndoRemoval store={loreStore} />
-        <UndoRemoval store={ambianceStore} />
+        <UndoRemoval store={lore.store} />
+        <UndoRemoval store={ambiances.store} />
+        <UndoRemoval store={sessions.store} />
+        <UndoRemoval store={scenes.store} />
       </div>
     </>
   );

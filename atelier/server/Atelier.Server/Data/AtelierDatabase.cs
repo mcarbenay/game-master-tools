@@ -2,6 +2,7 @@ using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Library;
 using Atelier.Server.Lore;
+using Atelier.Server.Sessions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
@@ -24,6 +25,8 @@ public sealed class AtelierDatabase
         Campaigns = new(_database.GetCollection<Campaign>("campaigns"));
         Lore = new(_database.GetCollection<LoreEntry>("lore"));
         Ambiances = new(_database.GetCollection<Ambiance>("ambiances"));
+        Sessions = new(_database.GetCollection<Session>("sessions"));
+        Scenes = new(_database.GetCollection<Scene>("scenes"));
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
@@ -34,6 +37,10 @@ public sealed class AtelierDatabase
     public VersionedCollection<LoreEntry> Lore { get; }
 
     public VersionedCollection<Ambiance> Ambiances { get; }
+
+    public VersionedCollection<Session> Sessions { get; }
+
+    public VersionedCollection<Scene> Scenes { get; }
 
     public VersionedCollection<Media> Medias { get; }
 
@@ -46,6 +53,8 @@ public sealed class AtelierDatabase
     {
         await IndexByCampaignAsync<LoreEntry>("lore");
         await IndexByCampaignAsync<Ambiance>("ambiances");
+        await IndexByCampaignAsync<Session>("sessions");
+        await IndexByCampaignAsync<Scene>("scenes");
     }
 
     public Task PingAsync(CancellationToken cancellation) =>

@@ -28,7 +28,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
   return (
     <>
       <header className="top">
-        <strong>Atelier de campagnes</strong>
+        <strong>Viginti · Atelier</strong>
         <SaveStatusLine entries={entries} />
       </header>
       <main className="home">

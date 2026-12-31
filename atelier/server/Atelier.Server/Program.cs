@@ -3,6 +3,7 @@ using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
 using Atelier.Server.Library;
 using Atelier.Server.Lore;
+using Atelier.Server.Sessions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<AtelierDatabase>();
@@ -27,6 +28,7 @@ app.MapLore();
 app.MapMedias();
 app.MapCampaignMedias();
 app.MapAmbiances();
+app.MapSessions();
 app.MapGet("/sante", async (AtelierDatabase database, CancellationToken cancellation) =>
 {
     await database.PingAsync(cancellation);

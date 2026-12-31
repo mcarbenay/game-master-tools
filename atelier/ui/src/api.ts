@@ -42,6 +42,31 @@ export interface Ambiance extends Versioned {
   general: boolean;
 }
 
+export interface Session extends Versioned {
+  campaignId: string;
+  /** As 2027-01-09. */
+  date: string | null;
+  /** A thread of scenes, or a map where the players choose their way. */
+  shape: 'fil' | 'plan';
+  truth: string;
+  knownToPlayers: string;
+  intention: string;
+  position: number;
+}
+
+export interface Scene extends Versioned {
+  campaignId: string;
+  /** Null for a generic step, offered in every session. */
+  sessionId: string | null;
+  text: string;
+  reminders: string;
+  ambianceId: string | null;
+  imageId: string | null;
+  loreIds: string[];
+  nextIds: string[];
+  position: number;
+}
+
 export interface LibraryStatus {
   state: 'lecture' | 'a-jour' | 'introuvable' | 'erreur';
   done: number;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import type { Ambiance, Media, MediaKind } from './api';
+import type { Ambiance, Media, MediaKind, Scene } from './api';
 import { soundsOf } from './ambianceSounds';
 import { useAttempt } from './feedback';
 import { KindFilter } from './KindFilter';
@@ -13,14 +13,18 @@ interface Props {
   root: string;
   medias: CampaignMedias;
   ambiances: Ambiance[];
+  scenes: Scene[];
 }
 
-export function CampaignMediaView({ root, medias, ambiances }: Props) {
+export function CampaignMediaView({ root, medias, ambiances, scenes }: Props) {
   const [kind, setKind] = useState<MediaKind | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [failed, attempt] = useAttempt();
 
-  const usersOf = (media: Media) => ambiances.filter((ambiance) => soundsOf(ambiance).has(media.id));
+  const usersOf = (media: Media) => [
+    ...ambiances.filter((ambiance) => soundsOf(ambiance).has(media.id)),
+    ...scenes.filter((scene) => scene.imageId === media.id),
+  ];
   const visible = medias.entries
     .map((entry) => entry.document)
     .filter((media) => !kind || media.kind === kind)

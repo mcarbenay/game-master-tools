@@ -1,11 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using GameMaster.Server.Ambiance.Settings;
 
 namespace GameMaster.Server.Ambiance.Library;
 
 /// <summary>Turns a folder into a list of sounds. The first subfolder gives the category.</summary>
-public static class SoundScanner
+public static partial class SoundScanner
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -44,8 +45,40 @@ public static class SoundScanner
                 CopyBeforePlaying = folder.CopyBeforePlaying,
             });
         }
-        return sounds;
+        return GroupVariants(root, sounds);
     }
+
+    /// <summary>
+    /// "Tonnerre 1", "Tonnerre 2"… become one effect. Its id ignores the number, so a scene keeps
+    /// working when a second variant is added later.
+    /// </summary>
+    private static List<Sound> GroupVariants(string root, List<Sound> sounds)
+    {
+        IEnumerable<Sound> effects = sounds
+            .Where(s => s.Category == SoundCategory.Effect)
+            .GroupBy(s => (Folder: Path.GetRelativePath(root, Path.GetDirectoryName(s.FilePath)!), Base: BaseName(s.Name)))
+            .Select(g =>
+            {
+                Sound[] variants = [.. g.OrderBy(s => s.FilePath, StringComparer.OrdinalIgnoreCase)];
+                string folder = g.Key.Folder.Replace('\\', '/');
+                return variants[0] with
+                {
+                    Id = CreateId(root, $"{folder}/{g.Key.Base.ToLowerInvariant()}#"),
+                    Name = variants.Length > 1 ? g.Key.Base : variants[0].Name,
+                    Variants = variants,
+                };
+            });
+        return [.. sounds.Where(s => s.Category != SoundCategory.Effect), .. effects];
+    }
+
+    private static string BaseName(string name)
+    {
+        string text = TrailingNumber().Replace(name, "");
+        return text.Length > 0 ? text : name;
+    }
+
+    [GeneratedRegex(@"[\s\-]*\(?\d{1,3}\)?$")]
+    private static partial Regex TrailingNumber();
 
     private static SoundCategory? CategoryFromName(string name) => name.ToLowerInvariant() switch
     {

@@ -9,13 +9,19 @@ télécommande.
 - **Musiques** : une à la fois, en boucle ou non, avec fondu enchaîné de 3 s.
 - **Sons de fond** : plusieurs à la fois, en boucle, avec un volume chacun.
 - **Effets** : jusqu'à 16 superposés.
+- **Scènes** : une musique, des sons de fond avec leur volume et les effets utiles,
+  lancés d'un geste. Elles se rangent par scénario ; les scènes passe-partout
+  restent toujours visibles.
+- **Favoris** : les effets toujours à portée, quelle que soit la scène.
+- **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
+  en joue une au hasard.
 - Un volume par catégorie, un volume général et un bouton « Tout couper ».
 - Le choix de la sortie audio. Si elle est débranchée, le son passe sur une
   autre, puis revient quand elle est rebranchée.
 - Les écrans connectés restent synchronisés.
 
 Formats : WAV, MP3, FLAC, OGG, Opus, M4A et AAC. Pour une boucle sans raccord,
-préférer WAV ou FLAC.
+préférer WAV, FLAC ou OGG.
 
 ## Installer sur le Raspberry Pi
 
@@ -26,7 +32,7 @@ tar xzf game-master-tools-pi64.tar.gz
 ./game-master-tools/installer.sh
 ```
 
-La même commande sert aux mises à jour : les sons et les réglages sont conservés.
+La même commande sert aux mises à jour : les sons, les scènes et les réglages sont conservés.
 
 | Pour | Commande |
 |---|---|

@@ -1,6 +1,6 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AppState, Sound } from './types';
+import type { AppState, Scene, Sound } from './types';
 
 const RETRY_MS = 2000;
 const ERROR_MS = 6000;
@@ -10,6 +10,7 @@ export function useRemote() {
   const [state, setState] = useState<AppState | null>(null);
   const [receivedAt, setReceivedAt] = useState(0);
   const [sounds, setSounds] = useState<Sound[]>([]);
+  const [scenes, setScenes] = useState<Scene[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +28,7 @@ export function useRemote() {
       setReceivedAt(performance.now());
     });
     connection.on('Library', setSounds);
+    connection.on('Scenes', setScenes);
 
     // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
     const connect = async () => {
@@ -57,19 +59,21 @@ export function useRemote() {
   }, [error]);
 
   const send = useCallback(
-    async (command: string, ...args: unknown[]) => {
-      if (connection.state !== HubConnectionState.Connected) return;
+    async (command: string, ...args: unknown[]): Promise<boolean> => {
+      if (connection.state !== HubConnectionState.Connected) return false;
       try {
         await connection.invoke(command, ...args);
+        return true;
       } catch (exception) {
         const text = exception instanceof Error ? exception.message : '';
         setError(text.split('HubException: ')[1] ?? "La commande n'a pas abouti.");
+        return false;
       }
     },
     [connection],
   );
 
-  return { state, receivedAt, sounds, connected, error, send };
+  return { state, receivedAt, sounds, scenes, connected, error, send };
 }
 
 export type Send = ReturnType<typeof useRemote>['send'];

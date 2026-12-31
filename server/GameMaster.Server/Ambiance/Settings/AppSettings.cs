@@ -1,4 +1,5 @@
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Scenes;
 
 namespace GameMaster.Server.Ambiance.Settings;
 
@@ -15,6 +16,9 @@ public sealed class AppSettings
 
     /// <summary>Choices made for individual sounds, by sound id.</summary>
     public Dictionary<string, SoundPreferences> Sounds { get; set; } = [];
+
+    /// <summary>Scenes, in the order in which they were created.</summary>
+    public List<Scene> Scenes { get; set; } = [];
 }
 
 /// <summary>A folder scanned for sounds, on the machine or on a mounted network share.</summary>
@@ -33,6 +37,9 @@ public sealed class SoundPreferences
 {
     public SoundCategory? Category { get; set; }
     public float? Volume { get; set; }
+
+    /// <summary>Always within reach on the game screen.</summary>
+    public bool Favorite { get; set; }
 }
 
 public enum VolumeControl

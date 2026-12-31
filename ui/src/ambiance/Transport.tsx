@@ -4,8 +4,7 @@ import { Slider } from './Slider';
 import type { AppState, Sound } from './types';
 import type { Send } from './useRemote';
 
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 /** The server sends a position at each change; between two changes the screen counts by itself. */
 function usePosition(music: AppState['music'], receivedAt: number) {

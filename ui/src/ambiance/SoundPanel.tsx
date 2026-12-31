@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import { Slider } from './Slider';
 import type { AppState, Category, Sound } from './types';
 import type { Send } from './useRemote';
@@ -7,6 +9,24 @@ export const categories: { id: Category; title: string; bus: 'music' | 'ambience
   { id: 'ambience', title: 'Sons de fond', bus: 'ambience', folder: 'ambiances' },
   { id: 'effect', title: 'Effets', bus: 'effects', folder: 'effets' },
 ];
+
+/** Effects are the longest list: their groups stay folded until needed. */
+function SoundGroup({ name, folded, children }: { name: string; folded: boolean; children: ReactNode }) {
+  if (!name) return <div className="group">{children}</div>;
+  if (!folded)
+    return (
+      <div className="group">
+        <h3>{name}</h3>
+        {children}
+      </div>
+    );
+  return (
+    <details className="group">
+      <summary>{name}</summary>
+      {children}
+    </details>
+  );
+}
 
 interface Props {
   category: (typeof categories)[number];
@@ -64,8 +84,7 @@ export function SoundPanel({ category, sounds, filtered, state, editing, shown, 
           </p>
         )}
         {[...groups].map(([group, items]) => (
-          <div key={group} className="group">
-            {group && <h3>{group}</h3>}
+          <SoundGroup key={group} name={group} folded={category.id === 'effect' && !filtered}>
             <ul className="sounds">
               {items.map((sound) => {
                 const playing = isPlaying(sound);
@@ -78,6 +97,7 @@ export function SoundPanel({ category, sounds, filtered, state, editing, shown, 
                       onClick={() => trigger(sound)}
                     >
                       {sound.name}
+                      {sound.variants > 1 && <span className="count"> ({sound.variants} variantes)</span>}
                     </button>
                     {showVolume && (
                       <Slider
@@ -85,6 +105,18 @@ export function SoundPanel({ category, sounds, filtered, state, editing, shown, 
                         value={sound.volume}
                         onChange={(value) => void send('SetSoundVolume', sound.id, value)}
                       />
+                    )}
+                    {editing && category.id === 'effect' && (
+                      <button
+                        type="button"
+                        className="favorite"
+                        aria-pressed={sound.favorite}
+                        aria-label={`Favori : ${sound.name}`}
+                        onClick={() => void send('SetFavorite', sound.id, !sound.favorite)}
+                      >
+                        <Icon name="star" />
+                        Favori
+                      </button>
                     )}
                     {editing && (
                       <select
@@ -103,7 +135,7 @@ export function SoundPanel({ category, sounds, filtered, state, editing, shown, 
                 );
               })}
             </ul>
-          </div>
+          </SoundGroup>
         ))}
       </div>
     </section>

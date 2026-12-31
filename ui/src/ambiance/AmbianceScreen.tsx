@@ -1,54 +1,56 @@
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { PlayScreen } from './PlayScreen';
+import { SceneEditor, sceneFromCurrentSound } from './SceneEditor';
 import { SoundPanel, categories } from './SoundPanel';
 import { Transport } from './Transport';
-import type { Category } from './types';
+import { matches } from './search';
+import type { Category, Scene } from './types';
 import { useRemote } from './useRemote';
 
 const DEFAULT_OUTPUT = '';
 
-const simplify = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-
 export function AmbianceScreen() {
-  const { state, receivedAt, sounds, connected, error, send } = useRemote();
+  const { state, receivedAt, sounds, scenes, connected, error, send } = useRemote();
+  const [view, setView] = useState<'play' | 'sounds'>('play');
+  const [scene, setScene] = useState<Scene | null>(null);
   const [tab, setTab] = useState<Category>('music');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
 
   if (!state) return <p className="waiting">Connexion au serveur…</p>;
 
-  const wanted = simplify(search.trim());
-  const visible = wanted ? sounds.filter((s) => simplify(`${s.name} ${s.group ?? ''}`).includes(wanted)) : sounds;
+  const visible = sounds.filter((s) => matches(s, search));
+  const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))];
   const { output } = state;
   const missing = output.selected !== null && !output.available.includes(output.selected);
 
   return (
     <div className="app">
-      <header className="top">
-        <h1>Ambiance</h1>
-        <input
-          type="search"
-          placeholder="Rechercher un son"
-          aria-label="Rechercher un son"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <button
-          type="button"
-          className="icon"
-          aria-label="Réglages"
-          aria-pressed={editing}
-          onClick={() => setEditing(!editing)}
-        >
-          <Icon name="settings" />
-        </button>
-      </header>
+      {!scene && (
+        <header className="top">
+          <h1>Ambiance</h1>
+          <nav className="views" aria-label="Écrans">
+            <button type="button" aria-pressed={view === 'play'} onClick={() => setView('play')}>
+              Jouer
+            </button>
+            <button type="button" aria-pressed={view === 'sounds'} onClick={() => setView('sounds')}>
+              Sons
+            </button>
+          </nav>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Réglages"
+            aria-pressed={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            <Icon name="settings" />
+          </button>
+        </header>
+      )}
 
-      {editing && (
+      {editing && !scene && (
         <div className="settings">
           <label>
             Sortie audio
@@ -82,30 +84,65 @@ export function AmbianceScreen() {
         {error && <p className="notice">{error}</p>}
       </div>
 
-      <nav className="tabs" aria-label="Catégories">
-        {categories.map((c) => (
-          <button key={c.id} type="button" className={c.id} aria-pressed={tab === c.id} onClick={() => setTab(c.id)}>
-            {c.title}
-          </button>
-        ))}
-      </nav>
-
-      <main className="panels">
-        {categories.map((c) => (
-          <SoundPanel
-            key={c.id}
-            category={c}
-            sounds={visible.filter((s) => s.category === c.id)}
-            filtered={wanted !== ''}
-            state={state}
-            editing={editing}
-            shown={tab === c.id}
-            send={send}
+      {scene ? (
+        <SceneEditor
+          key={scene.id}
+          initial={scene}
+          scenarios={scenarios}
+          sounds={sounds}
+          send={send}
+          onClose={() => setScene(null)}
+        />
+      ) : view === 'play' ? (
+        <PlayScreen
+          state={state}
+          scenes={scenes}
+          sounds={sounds}
+          send={send}
+          onEdit={(edited, scenario) => setScene(edited ?? sceneFromCurrentSound(state, sounds, scenario))}
+        />
+      ) : (
+        <>
+          <input
+            type="search"
+            className="library-search"
+            placeholder="Rechercher un son"
+            aria-label="Rechercher un son"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
           />
-        ))}
-      </main>
+          <nav className="tabs" aria-label="Catégories">
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={c.id}
+                aria-pressed={tab === c.id}
+                onClick={() => setTab(c.id)}
+              >
+                {c.title}
+              </button>
+            ))}
+          </nav>
 
-      <Transport state={state} receivedAt={receivedAt} sounds={sounds} send={send} />
+          <main className="panels">
+            {categories.map((c) => (
+              <SoundPanel
+                key={c.id}
+                category={c}
+                sounds={visible.filter((s) => s.category === c.id)}
+                filtered={search.trim() !== ''}
+                state={state}
+                editing={editing}
+                shown={tab === c.id}
+                send={send}
+              />
+            ))}
+          </main>
+        </>
+      )}
+
+      {!scene && <Transport state={state} receivedAt={receivedAt} sounds={sounds} send={send} />}
     </div>
   );
 }

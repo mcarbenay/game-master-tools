@@ -6,6 +6,18 @@ export interface Sound {
   group: string | null;
   category: Category;
   volume: number;
+  favorite: boolean;
+  variants: number;
+}
+
+export interface Scene {
+  id: string;
+  name: string;
+  /** null: a scene that fits anywhere. */
+  scenario: string | null;
+  music: { mode: 'keep' | 'silence' | 'play'; soundId: string | null; volume: number };
+  ambiences: { soundId: string; volume: number }[];
+  effects: string[];
 }
 
 export interface Volumes {
@@ -16,6 +28,7 @@ export interface Volumes {
 }
 
 export interface AppState {
+  sceneId: string | null;
   music: { soundId: string; paused: boolean; position: number; duration: number } | null;
   loopMusic: boolean;
   ambiences: string[];

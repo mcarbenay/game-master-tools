@@ -1,6 +1,7 @@
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Remote;
+using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 
 // The static files sit next to the program, wherever it is launched from.
@@ -19,6 +20,7 @@ builder.Services.AddSingleton(services =>
     new SettingsStore(dataDirectory, services.GetRequiredService<ILogger<SettingsStore>>()));
 builder.Services.AddSingleton<SoundLibrary>();
 builder.Services.AddSingleton<LocalCopies>();
+builder.Services.AddSingleton<SceneStore>();
 builder.Services.AddSingleton<AudioService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<AudioService>());
 builder.Services.AddSingleton<StateBroadcaster>();

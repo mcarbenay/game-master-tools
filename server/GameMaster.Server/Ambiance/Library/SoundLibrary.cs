@@ -63,9 +63,11 @@ public sealed class SoundLibrary : IDisposable
 
     public void SetCategory(string id, SoundCategory category)
     {
-        if (Find(id) is null)
+        if (Find(id) is not { } sound)
             return;
-        _settings.UpdateSound(id, p => p.Category = category);
+        IEnumerable<string> files = sound.Variants.Count > 0 ? sound.Variants.Select(v => v.Id) : [sound.Id];
+        foreach (string file in files)
+            _settings.UpdateSound(file, p => p.Category = category);
         Rescan();
     }
 

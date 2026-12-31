@@ -38,14 +38,39 @@ public sealed class LibraryTests : IDisposable
     [Fact]
     public void A_chosen_category_wins_and_ids_are_stable()
     {
-        _folder.Write("effets/vent.wav");
+        _folder.Write("musiques/vent.wav");
         string id = Assert.Single(Scan()).Id;
 
         Sound sound = Assert.Single(SoundScanner.Scan(
-            new SoundFolder { Path = _folder.Path, Category = SoundCategory.Music },
+            new SoundFolder { Path = _folder.Path, Category = SoundCategory.Effect },
             asked => asked == id ? SoundCategory.Ambience : null));
 
         Assert.Equal((id, SoundCategory.Ambience), (sound.Id, sound.Category));
+    }
+
+    [Fact]
+    public void Numbered_effects_become_one_button()
+    {
+        foreach (string file in new[] { "tonnerre 1.wav", "tonnerre_02.ogg", "Tonnerre (3).wav", "porte-1.wav", "007.wav" })
+            _folder.Write("effets/" + file);
+        _folder.Write("musiques/acte 1.mp3");
+        _folder.Write("musiques/acte 2.mp3");
+
+        List<Sound> sounds = Scan();
+
+        Assert.Equal(
+            ["007:1", "Acte 1:0", "Acte 2:0", "Porte-1:1", "Tonnerre:3"],
+            sounds.Select(s => $"{s.Name}:{s.Variants.Count}").Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Adding_a_variant_keeps_the_id_of_the_effect()
+    {
+        _folder.Write("effets/loup 1.wav");
+        string before = Assert.Single(Scan()).Id;
+        _folder.Write("effets/loup 2.wav");
+
+        Assert.Equal(before, Assert.Single(Scan()).Id);
     }
 
     [Fact]

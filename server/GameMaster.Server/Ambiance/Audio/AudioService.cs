@@ -1,7 +1,7 @@
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using SoundFlow.Backends.MiniAudio;
-using SoundFlow.Codecs.FFMpeg;
 using SoundFlow.Structs;
 
 namespace GameMaster.Server.Ambiance.Audio;
@@ -29,7 +29,9 @@ public sealed class AudioService : BackgroundService
     private readonly Dictionary<string, Voice> _ambiences = [];
     private readonly HashSet<string> _startingAmbiences = [];
     private readonly List<Voice> _effects = [];
+    private readonly Dictionary<string, string> _lastVariants = [];
     private Voice? _music;
+    private string? _sceneId;
     private int _musicRequest;
     private int _silenceRequest;
 
@@ -39,7 +41,7 @@ public sealed class AudioService : BackgroundService
         _library = library;
         _copies = copies;
         _logger = logger;
-        _engine.RegisterCodecFactory(new FFmpegCodecFactory());
+        _engine.RegisterCodecFactory(new FallbackCodecFactory());
         _zone = new ZoneMixer(_engine, _format, settings.Read(s => s.Volumes));
         _output = new AudioOutput(_engine, _format, _zone, logger);
     }
@@ -54,6 +56,7 @@ public sealed class AudioService : BackgroundService
             lock (_lock)
             {
                 return new AppState(
+                    _sceneId,
                     _music is null
                         ? null
                         : new MusicState(_music.Sound.Id, _music.IsPaused, _music.Position, _music.Duration),
@@ -63,6 +66,50 @@ public sealed class AudioService : BackgroundService
                     volumes,
                     _output.State);
             }
+        }
+    }
+
+    /// <summary>
+    /// Moves to a scene. What it shares with the current one keeps playing without a break.
+    /// Sounds deleted since the scene was made are skipped, then reported by an exception.
+    /// </summary>
+    public async Task ActivateSceneAsync(Scene scene)
+    {
+        SceneAmbience[] ambiences = [.. scene.Ambiences.Where(a => _library.Find(a.SoundId) is not null)];
+        bool musicIsKnown = scene.Music.SoundId is { } id && _library.Find(id) is not null;
+
+        foreach (SceneAmbience ambience in ambiences)
+            SetSoundVolume(ambience.SoundId, ambience.Volume);
+        if (musicIsKnown)
+            SetSoundVolume(scene.Music.SoundId!, scene.Music.Volume);
+
+        string[] leaving;
+        bool alreadyPlaying;
+        lock (_lock)
+        {
+            _sceneId = scene.Id;
+            leaving = [.. _ambiences.Keys.Union(_startingAmbiences).Except(ambiences.Select(a => a.SoundId))];
+            alreadyPlaying = musicIsKnown && _music?.Sound.Id == scene.Music.SoundId;
+        }
+
+        List<Task> starting = [.. leaving.Select(sound => SetAmbienceAsync(sound, false))];
+        starting.AddRange(ambiences.Select(a => SetAmbienceAsync(a.SoundId, true)));
+        if (scene.Music.Mode == SceneMusicMode.Silence)
+            StopMusic();
+        else if (alreadyPlaying)
+            PauseMusic(false);
+        else if (musicIsKnown)
+            starting.Add(PlayMusicAsync(scene.Music.SoundId!));
+        Changed?.Invoke();
+        await Task.WhenAll(starting);
+
+        int missing = scene.Ambiences.Count - ambiences.Length
+            + (scene.Music.Mode == SceneMusicMode.Play && !musicIsKnown ? 1 : 0);
+        if (missing > 0)
+        {
+            throw new KeyNotFoundException(missing == 1
+                ? $"Un son de la scène « {scene.Name} » n'est plus dans la bibliothèque."
+                : $"{missing} sons de la scène « {scene.Name} » ne sont plus dans la bibliothèque.");
         }
     }
 
@@ -168,7 +215,7 @@ public sealed class AudioService : BackgroundService
     {
         Sound sound = Require(soundId);
         int silence = Volatile.Read(ref _silenceRequest);
-        string file = await _copies.PrepareAsync(sound);
+        string file = await _copies.PrepareAsync(PickVariant(sound));
         Voice voice = Open(sound, file, SoundCategory.Effect, loop: false);
         voice.Ended += OnEffectEnded;
         lock (_lock)
@@ -283,6 +330,21 @@ public sealed class AudioService : BackgroundService
     {
         float volume = _settings.ReadSound(sound.Id).Volume ?? 1f;
         return new Voice(_engine, _format, _zone.Bus(bus), sound, file, volume, loop);
+    }
+
+    /// <summary>A random variant, never the same twice in a row.</summary>
+    private Sound PickVariant(Sound sound)
+    {
+        if (sound.Variants.Count == 0)
+            return sound;
+        lock (_lock)
+        {
+            string? last = _lastVariants.GetValueOrDefault(sound.Id);
+            Sound[] choices = [.. sound.Variants.Where(v => v.Id != last)];
+            Sound picked = choices.Length > 0 ? choices[Random.Shared.Next(choices.Length)] : sound.Variants[0];
+            _lastVariants[sound.Id] = picked.Id;
+            return picked;
+        }
     }
 
     private Sound Require(string soundId) =>

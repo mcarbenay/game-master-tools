@@ -56,7 +56,7 @@ public sealed class SettingsStore : IDisposable
 
     public SoundPreferences ReadSound(string soundId) =>
         Read(s => s.Sounds.TryGetValue(soundId, out SoundPreferences? p)
-            ? new SoundPreferences { Category = p.Category, Volume = p.Volume }
+            ? new SoundPreferences { Category = p.Category, Volume = p.Volume, Favorite = p.Favorite }
             : new SoundPreferences());
 
     public void UpdateSound(string soundId, Action<SoundPreferences> update) => Update(s =>

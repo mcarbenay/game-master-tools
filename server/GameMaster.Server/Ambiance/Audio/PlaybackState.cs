@@ -6,6 +6,7 @@ public sealed record MusicState(string SoundId, bool Paused, float Position, flo
 
 /// <summary>Everything a remote control needs to draw itself.</summary>
 public sealed record AppState(
+    string? SceneId,
     MusicState? Music,
     bool LoopMusic,
     IReadOnlyList<string> Ambiences,

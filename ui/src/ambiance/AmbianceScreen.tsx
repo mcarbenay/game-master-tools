@@ -98,6 +98,7 @@ export function AmbianceScreen() {
           state={state}
           scenes={scenes}
           sounds={sounds}
+          editing={editing}
           send={send}
           onEdit={(edited, scenario) => setScene(edited ?? sceneFromCurrentSound(state, sounds, scenario))}
         />

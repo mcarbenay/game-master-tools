@@ -29,6 +29,8 @@ export interface Volumes {
 
 export interface AppState {
   sceneId: string | null;
+  /** The last scene played from a scenario, to come back to after a general one. */
+  storySceneId: string | null;
   music: { soundId: string; paused: boolean; position: number; duration: number } | null;
   loopMusic: boolean;
   ambiences: string[];

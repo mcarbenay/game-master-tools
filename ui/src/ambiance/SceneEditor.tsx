@@ -86,7 +86,7 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
               type="text"
               maxLength={60}
               list="scenarios"
-              placeholder="Vide : scène passe-partout"
+              placeholder="Vide : ambiance générale"
               value={scene.scenario ?? ''}
               onChange={(event) => change({ scenario: event.target.value || null })}
             />

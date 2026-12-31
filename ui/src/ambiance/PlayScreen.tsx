@@ -1,57 +1,69 @@
 import { useState } from 'react';
 import { Icon } from './Icon';
 import { Slider } from './Slider';
+import { matches } from './search';
 import type { AppState, Scene, Sound } from './types';
 import type { Send } from './useRemote';
 
-const SCENARIO_KEY = 'ambiance.scenario';
+const MAX_RESULTS = 12;
 
 interface Props {
   state: AppState;
   scenes: Scene[];
   sounds: Sound[];
+  /** The settings are open: every scene can be modified. */
+  editing: boolean;
   send: Send;
   onEdit: (scene: Scene | null, scenario: string | null) => void;
 }
 
 /** The screen used during a game: only what the current scene needs. */
-export function PlayScreen({ state, scenes, sounds, send, onEdit }: Props) {
-  const [remembered, setRemembered] = useState(() => localStorage.getItem(SCENARIO_KEY));
+export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Props) {
+  // Looking at another scenario lasts until the next scene of the story.
+  const [picked, setPicked] = useState<{ name: string; during?: string } | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
+  const [search, setSearch] = useState('');
 
-  const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const scenario = scenarios.find((name) => name === remembered) ?? scenarios[0] ?? null;
   const current = scenes.find((s) => s.id === state.sceneId);
+  const story = scenes.find((s) => s.id === state.storySceneId && s.scenario !== null);
+  const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const chosen = scenarios.find((name) => name === picked?.name && picked.during === story?.id);
+  const scenario = chosen ?? story?.scenario ?? scenarios[0] ?? null;
+  const others = scenes.filter((s) => s.scenario === scenario && s.scenario !== null && s !== story);
+  const generic = scenes.filter((s) => s.scenario === null);
+  // Before the first scene, and to modify them, the scenes of the scenario are what we need.
+  const showOthers = unfolded || editing || !story;
   const silent = !state.music && state.ambiences.length === 0;
 
   const byId = new Map(sounds.map((s) => [s.id, s]));
   const find = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? []);
+  const effects = sounds.filter((s) => s.category === 'effect');
   const sceneEffects = find(current?.effects ?? []);
-  const favorites = sounds.filter((s) => s.category === 'effect' && s.favorite);
+  const favorites = effects.filter((s) => s.favorite);
+  const found = search.trim() ? effects.filter((s) => matches(s, search)) : [];
 
-  const pickScenario = (name: string) => {
-    localStorage.setItem(SCENARIO_KEY, name);
-    setRemembered(name);
+  const activate = (scene: Scene) => {
+    if (scene.scenario) setUnfolded(false);
+    void send('ActivateScene', scene.id);
   };
 
   const sceneList = (list: Scene[]) => (
     <ul className="scenes">
       {list.map((scene) => (
         <li key={scene.id} className="scene" data-current={scene.id === state.sceneId} data-silent={silent}>
-          <button
-            type="button"
-            aria-pressed={scene.id === state.sceneId}
-            onClick={() => void send('ActivateScene', scene.id)}
-          >
+          <button type="button" aria-pressed={scene.id === state.sceneId} onClick={() => activate(scene)}>
             {scene.name}
           </button>
-          <button
-            type="button"
-            className="icon"
-            aria-label={`Modifier la scène ${scene.name}`}
-            onClick={() => onEdit(scene, scene.scenario)}
-          >
-            <Icon name="edit" />
-          </button>
+          {editing && (
+            <button
+              type="button"
+              className="icon"
+              aria-label={`Modifier la scène ${scene.name}`}
+              onClick={() => onEdit(scene, scene.scenario)}
+            >
+              <Icon name="edit" />
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -74,14 +86,40 @@ export function PlayScreen({ state, scenes, sounds, send, onEdit }: Props) {
     </ul>
   );
 
-  const generic = scenes.filter((s) => s.scenario === null);
-
   return (
     <main className="play">
-      <section aria-label="Scènes">
-        <div className="section-head">
-          <h2>Scènes</h2>
-          <button type="button" onClick={() => onEdit(null, scenario)}>
+      <section aria-label="Scènes" className="scene-bar">
+        {story && (
+          <div className="scene-group">
+            <h2>Ambiance de la scène</h2>
+            {sceneList([story])}
+          </div>
+        )}
+        {generic.length > 0 && (
+          <div className="scene-group">
+            <h2>Ambiances générales</h2>
+            {sceneList(generic)}
+          </div>
+        )}
+        <div className="scene-more">
+          {story && !editing && (
+            <button type="button" className="quiet" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
+              {unfolded ? 'Masquer les autres scènes' : 'Autres scènes du scénario'}
+            </button>
+          )}
+          {showOthers && scenarios.length > 1 && (
+            <select
+              aria-label="Scénario"
+              value={scenario ?? ''}
+              onChange={(event) => setPicked({ name: event.target.value, during: story?.id })}
+            >
+              {scenarios.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          )}
+          {showOthers && others.length > 0 && sceneList(others)}
+          <button type="button" className="quiet" onClick={() => onEdit(null, scenario)}>
             <Icon name="add" />
             Nouvelle scène
           </button>
@@ -90,22 +128,6 @@ export function PlayScreen({ state, scenes, sounds, send, onEdit }: Props) {
           <p className="empty">
             Lance une musique et des sons de fond dans « Sons », puis crée une scène : elle reprendra ce qui joue.
           </p>
-        )}
-        {scenario && (
-          <>
-            <select aria-label="Scénario" value={scenario} onChange={(event) => pickScenario(event.target.value)}>
-              {scenarios.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-            {sceneList(scenes.filter((s) => s.scenario === scenario))}
-          </>
-        )}
-        {generic.length > 0 && (
-          <>
-            <h3>Passe-partout</h3>
-            {sceneList(generic)}
-          </>
         )}
       </section>
 
@@ -116,16 +138,27 @@ export function PlayScreen({ state, scenes, sounds, send, onEdit }: Props) {
         ) : (
           <p className="empty">
             {current
-              ? "Cette scène n'a pas encore d'effet. Modifie-la pour en ajouter."
+              ? "Cette scène n'a pas encore d'effet. Ouvre les réglages, puis modifie-la pour en ajouter."
               : 'Lance une scène pour voir ses effets.'}
           </p>
         )}
-        <h3>Favoris</h3>
+        <h2>Favoris</h2>
         {favorites.length > 0 ? (
           effectPads(favorites)
         ) : (
           <p className="empty">Dans « Sons », ouvre les réglages et marque tes effets favoris : ils resteront ici.</p>
         )}
+        <h2 id="all-effects">Tous les effets</h2>
+        <input
+          type="search"
+          aria-labelledby="all-effects"
+          placeholder="Chercher un effet"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {found.length > 0 && effectPads(found.slice(0, MAX_RESULTS))}
+        {search.trim() !== '' && found.length === 0 && <p className="empty">Aucun effet ne porte ce nom.</p>}
+        {found.length > MAX_RESULTS && <p className="empty">Et {found.length - MAX_RESULTS} autres : précise le nom.</p>}
       </section>
 
       <section aria-label="Sons en cours">

@@ -10,8 +10,8 @@ télécommande.
 - **Sons de fond** : plusieurs à la fois, en boucle, avec un volume chacun.
 - **Effets** : jusqu'à 16 superposés.
 - **Scènes** : une musique, des sons de fond avec leur volume et les effets utiles,
-  lancés d'un geste. Elles se rangent par scénario ; les scènes passe-partout
-  restent toujours visibles.
+  lancés d'un geste. L'écran « Jouer » montre celle du scénario en cours et les
+  ambiances générales, pour quand la partie dérape ; les autres se déplient.
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
   en joue une au hasard.

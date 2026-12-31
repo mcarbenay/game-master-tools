@@ -32,6 +32,7 @@ public sealed class AudioService : BackgroundService
     private readonly Dictionary<string, string> _lastVariants = [];
     private Voice? _music;
     private string? _sceneId;
+    private string? _storySceneId;
     private int _musicRequest;
     private int _silenceRequest;
 
@@ -57,6 +58,7 @@ public sealed class AudioService : BackgroundService
             {
                 return new AppState(
                     _sceneId,
+                    _storySceneId,
                     _music is null
                         ? null
                         : new MusicState(_music.Sound.Id, _music.IsPaused, _music.Position, _music.Duration),
@@ -88,6 +90,9 @@ public sealed class AudioService : BackgroundService
         lock (_lock)
         {
             _sceneId = scene.Id;
+            // A general scene interrupts the story: this is the one to come back to.
+            if (scene.Scenario is not null)
+                _storySceneId = scene.Id;
             leaving = [.. _ambiences.Keys.Union(_startingAmbiences).Except(ambiences.Select(a => a.SoundId))];
             alreadyPlaying = musicIsKnown && _music?.Sound.Id == scene.Music.SoundId;
         }

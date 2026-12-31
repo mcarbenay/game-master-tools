@@ -1,5 +1,5 @@
-# À coller tel quel dans Dockge ou Komodo.
-name: atelier
+# À coller tel quel dans une pile Komodo.
+name: viginti
 
 services:
   atelier:

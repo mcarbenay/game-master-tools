@@ -59,7 +59,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     <>
       <header className="top">
         <Link href="/">
-          <strong>Atelier de campagnes</strong>
+          <strong>Viginti · Atelier</strong>
         </Link>
         <SaveStatusLine
           entries={[campaignList, lore, ambiances, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}

@@ -1,7 +1,8 @@
-# Atelier de campagnes
+# Viginti : l'atelier
 
-L'outil de préparation, sur PC, au calme avant la partie. Il est séparé de la table
-de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry Pi.
+Viginti, « vingt » en latin, réunit l'atelier et la table de jeu. L'atelier est l'outil
+de préparation, sur PC, au calme avant la partie. Il est séparé de la table :
+il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 
 ## Ce qui marche
 
@@ -24,9 +25,9 @@ de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry
 
 À venir : cartes, export et envoi vers la table.
 
-## Installer avec Dockge ou Komodo
+## Installer avec Komodo
 
-Créer une pile avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
+Créer une pile `viginti` avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
 lignes marquées « À adapter », puis la démarrer.
 L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
 et prend quelques minutes.

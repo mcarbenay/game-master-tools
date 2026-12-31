@@ -14,7 +14,7 @@ public abstract class VersionedDocument
     [BsonId]
     public string Id { get; init; } = Guid.CreateVersion7().ToString();
 
-    public int Version { get; init; } = 1;
+    public int Version { get; set; } = 1;
 
     public DateTime UpdatedAt { get; init; } = DateTime.UtcNow;
 

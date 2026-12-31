@@ -25,7 +25,10 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   une à une, avec le départ des joueurs et les pions à placer.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
-À venir : export et envoi vers la table.
+- **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,
+  pour la sauvegarder ou la passer à un autre atelier.
+
+À venir : envoi vers la table.
 
 ## Installer avec Komodo
 
@@ -58,6 +61,21 @@ supprime jamais un fichier existant.
 - Un fichier est reconnu à son contenu : le renommer ou le déplacer ne casse rien.
 - Images : JPEG, PNG, WebP, GIF, AVIF. Sons : WAV, MP3, FLAC, OGG, Opus, M4A, AAC.
 - Si le NAS est monté après le démarrage de la pile, redémarrer la pile.
+
+## Passer une campagne à un autre atelier
+
+« Exporter la campagne », dans la page Présentation, télécharge un fichier `.campagne`.
+« Importer une campagne », sur la page d'accueil, le relit. Si la campagne est déjà là :
+
+- **Remplacer** garde l'ancienne version sous le nom « … (avant l'import du …) ».
+- **Garder les deux** ajoute une copie indépendante.
+
+Il n'y a pas de fusion. Les médias déjà présents ne sont pas copiés une seconde fois, et
+gardent leur nom et leurs mots-clés d'ici.
+
+Le fichier est un zip : les textes dans `campagne.json`, les images et les sons dans
+`medias/`. À l'import, il attend dans le dossier temporaire du conteneur : prévoir sa
+taille en place libre sur le disque du serveur.
 
 ## Sauvegarder
 

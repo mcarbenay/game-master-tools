@@ -4,6 +4,7 @@ import type { Campaign, GameSystem } from './api';
 import { Brand } from './Brand';
 import { useStore, type DocumentStore } from './documentStore';
 import { SaveStatusLine, UndoRemoval, useAttempt } from './feedback';
+import { ImportCampaign } from './ImportCampaign';
 import { GAMES } from './labels';
 
 const lastChange = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -74,6 +75,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
           </button>
           {failed && <p role="alert">Le serveur ne répond pas. Rien n’a été créé.</p>}
         </form>
+        <ImportCampaign />
         <div className="toasts">
           <UndoRemoval store={campaigns} />
         </div>

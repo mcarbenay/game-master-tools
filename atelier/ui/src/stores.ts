@@ -36,6 +36,6 @@ const refreshed = () => [campaigns, ...lore.all(), ...ambiances.all(), ...sessio
 const all = () => [...refreshed(), medias];
 
 export const refreshAll = () => refreshed().forEach((store) => void store.refresh());
-export const flushAll = () => all().forEach((store) => store.flush());
+export const flushAll = () => Promise.all(all().map((store) => store.flush()));
 export const hasUnsavedWork = () =>
   all().some((store) => store.getSnapshot().entries.some((entry) => entry.status !== 'saved'));

@@ -7,6 +7,8 @@ using SkiaSharp;
 
 namespace Atelier.Server.Tests;
 
+// One test unplugs the library: those that need it run in turn.
+[Collection("Library")]
 public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
 {
     private readonly HttpClient _client = atelier.Client;

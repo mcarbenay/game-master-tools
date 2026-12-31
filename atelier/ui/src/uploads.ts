@@ -46,7 +46,7 @@ async function sendAll() {
   }
 }
 
-function reasonOf(error: unknown) {
+export function reasonOf(error: unknown) {
   if (!(error instanceof HttpError)) return 'le serveur ne répond pas.';
   const { body } = error;
   if (typeof body === 'string' && body) return body;

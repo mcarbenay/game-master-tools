@@ -19,3 +19,10 @@ export const mentionedIds = (markdown: string) => new Set([...markdown.matchAll(
 /** What a search looks at: the names of the linked entries, not their identifiers. */
 export const searchable = (markdown: string) =>
   plain(markdown.replace(mentions, (_, name: string) => readMentionName(name)).replace(/\\(.)/g, '$1'));
+
+export const count = (total: number, noun: string) => `${total} ${noun}${total > 1 ? 's' : ''}`;
+
+const inUnits = new Intl.NumberFormat('fr', { maximumSignificantDigits: 2 });
+
+export const fileSize = (bytes: number) =>
+  bytes < 1e6 ? 'moins de 1 Mo' : bytes < 1e9 ? `${inUnits.format(bytes / 1e6)} Mo` : `${inUnits.format(bytes / 1e9)} Go`;

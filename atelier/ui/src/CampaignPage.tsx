@@ -43,7 +43,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
 
   const views: Record<string, () => ReactNode> = {
     presentation: () =>
-      campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} root={root} />,
+      campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} medias={medias} root={root} />,
     univers: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
     medias: () => (
       <CampaignMediaView

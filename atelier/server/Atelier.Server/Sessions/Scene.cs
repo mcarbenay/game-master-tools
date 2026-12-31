@@ -18,6 +18,8 @@ public sealed class Scene : CampaignDocument
     /// <summary>The picture shown on the common screen.</summary>
     public string? ImageId { get; init; }
 
+    public string? MapId { get; init; }
+
     /// <summary>Useful entries that the text does not mention.</summary>
     public List<string> LoreIds { get; init; } = [];
 

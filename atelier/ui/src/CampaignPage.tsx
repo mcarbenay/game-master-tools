@@ -10,6 +10,7 @@ import { GenericStepsView } from './GenericStepsView';
 import { isLoreType, LORE_TYPES, loreTypes } from './labels';
 import { LibraryView } from './LibraryView';
 import { LoreView } from './LoreView';
+import { MapView } from './MapView';
 import { SessionRail } from './SessionRail';
 import { SessionView } from './SessionView';
 import { campaigns, medias as mediaStore } from './stores';
@@ -21,7 +22,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   const campaignList = useStore(campaigns);
   const seenMedias = useStore(mediaStore);
   const content = useCampaignContent(id);
-  const { lore, ambiances, sessions, scenes, medias } = content;
+  const { lore, ambiances, maps, sessions, scenes, medias } = content;
 
   const campaign = campaignList.entries.find((entry) => entry.document.id === id);
   if (campaignList.loading === 'ready' && !campaign) return <Redirect to="/" replace />;
@@ -44,11 +45,18 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
       campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} root={root} />,
     univers: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
     medias: () => (
-      <CampaignMediaView root={root} medias={medias} ambiances={ambiances.documents} scenes={scenes.documents} />
+      <CampaignMediaView
+        root={root}
+        medias={medias}
+        ambiances={ambiances.documents}
+        scenes={scenes.documents}
+        maps={maps.documents}
+      />
     ),
     ambiances: () => (
       <AmbianceView root={root} store={ambiances.store} medias={medias} scenes={scenes.documents} />
     ),
+    cartes: () => <MapView root={root} content={content} />,
     bibliotheque: () => <LibraryView campaign={medias} />,
     session: () => <SessionView root={root} content={content} />,
     etapes: () => <GenericStepsView root={root} content={content} />,
@@ -62,7 +70,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
           <strong>Viginti · Atelier</strong>
         </Link>
         <SaveStatusLine
-          entries={[campaignList, lore, ambiances, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
+          entries={[campaignList, lore, ambiances, maps, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
         />
       </header>
       <div className="workshop">
@@ -91,6 +99,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
           <h2>Médias</h2>
           {rail(`${root}/medias`, 'Images et sons', section === 'medias', medias.entries.length)}
           {rail(`${root}/ambiances`, 'Ambiances', section === 'ambiances', ambiances.documents.length)}
+          {rail(`${root}/cartes`, 'Cartes', section === 'cartes', maps.documents.length)}
           {rail(`${root}/bibliotheque`, 'Bibliothèque commune', section === 'bibliotheque')}
           <SessionRail root={root} content={content} openedId={section === 'session' ? search.get('session') : null} />
           {rail(`${root}/etapes`, 'Étapes génériques', section === 'etapes', scenes.documents.filter((scene) => !scene.sessionId).length)}
@@ -113,6 +122,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
       <div className="toasts">
         <UndoRemoval store={lore.store} />
         <UndoRemoval store={ambiances.store} />
+        <UndoRemoval store={maps.store} />
         <UndoRemoval store={sessions.store} />
         <UndoRemoval store={scenes.store} />
       </div>

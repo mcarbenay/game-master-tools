@@ -38,7 +38,7 @@ test('stays in order after many moves to the same place', () => {
 
 const scene = (changes: Partial<Scene>): Scene => ({
   id: 's', version: 1, name: 'Crypte', updatedAt: '', campaignId: 'c', sessionId: null, text: '', reminders: '',
-  ambianceId: null, imageId: null, loreIds: [], nextIds: [], position: 1, ...changes,
+  ambianceId: null, imageId: null, mapId: null, loreIds: [], nextIds: [], position: 1, ...changes,
 });
 
 test('gathers the entries mentioned and added', () => {
@@ -46,10 +46,12 @@ test('gathers the entries mentioned and added', () => {
 });
 
 test('tells what is missing, deleted things included', () => {
-  expect(missingIn(scene({}), new Set(), new Set())).toEqual(['texte', 'ambiance', 'illustration']);
+  expect(missingIn(scene({}), new Set(), new Set(), new Set())).toEqual(['texte', 'ambiance', 'illustration ou carte']);
   const complete = scene({ text: 'x', ambianceId: 'a', imageId: 'i' });
-  expect(missingIn(complete, new Set(['a']), new Set(['i']))).toEqual([]);
-  expect(missingIn(complete, new Set(), new Set(['i']))).toEqual(['ambiance']);
+  expect(missingIn(complete, new Set(['a']), new Set(['i']), new Set())).toEqual([]);
+  expect(missingIn(complete, new Set(), new Set(['i']), new Set())).toEqual(['ambiance']);
+  const withMap = scene({ text: 'x', ambianceId: 'a', mapId: 'm' });
+  expect(missingIn(withMap, new Set(['a']), new Set(), new Set(['m']))).toEqual([]);
 });
 
 test('shows a date as it was written', () => {

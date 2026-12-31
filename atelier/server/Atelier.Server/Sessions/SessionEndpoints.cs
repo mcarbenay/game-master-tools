@@ -26,6 +26,7 @@ public sealed record SceneChanges(
     string Reminders,
     string? AmbianceId,
     string? ImageId,
+    string? MapId,
     List<string> LoreIds,
     List<string> NextIds,
     double Position);
@@ -98,6 +99,7 @@ public static class SessionEndpoints
                 .Set(scene => scene.Reminders, input.Reminders)
                 .Set(scene => scene.AmbianceId, input.AmbianceId)
                 .Set(scene => scene.ImageId, input.ImageId)
+                .Set(scene => scene.MapId, input.MapId)
                 .Set(scene => scene.LoreIds, input.LoreIds)
                 .Set(scene => scene.NextIds, input.NextIds)
                 .Set(scene => scene.Position, input.Position);

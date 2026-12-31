@@ -43,6 +43,7 @@ public sealed class SessionTests(AtelierFixture atelier) : IAsyncLifetime
         scene["reminders"] = "La clef\nLe bruit";
         scene["ambianceId"] = "a1";
         scene["imageId"] = "i1";
+        scene["mapId"] = "m1";
         scene["loreIds"] = new JsonArray("l1", "l2");
         scene["nextIds"] = new JsonArray("n1");
         scene["position"] = 0.25;

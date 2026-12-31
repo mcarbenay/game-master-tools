@@ -20,10 +20,12 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
 - **Sessions** : le scénario expliqué au conteur, puis les scènes, en fil ou en plan
   de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
-  illustration, et signale ce qui lui manque.
+  illustration ou carte, et signale ce qui lui manque.
+- **Cartes** : une image ou un plan simple, découpé en pièces que l'écran commun dévoilera
+  une à une, avec le départ des joueurs et les pions à placer.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
-À venir : cartes, export et envoi vers la table.
+À venir : export et envoi vers la table.
 
 ## Installer avec Komodo
 

@@ -1,3 +1,5 @@
+import { language } from './i18n';
+
 export interface Versioned {
   id: string;
   version: number;
@@ -120,7 +122,7 @@ async function send<T>(method: string, address: string, body?: object): Promise<
   const isFile = body instanceof Blob;
   const answer = await fetch(address, {
     method,
-    headers: body && !isFile ? { 'Content-Type': 'application/json' } : undefined,
+    headers: { 'Accept-Language': language, ...(body && !isFile && { 'Content-Type': 'application/json' }) },
     body: isFile ? body : body && JSON.stringify(body),
   });
   const text = await answer.text();

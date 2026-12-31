@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Remote } from '../ambiance/useRemote';
 import type { Person } from '../people/types';
+import { t } from '../i18n';
 
 export function PlayerRow({ player, present, send }: { player: Person; present: boolean; send: Remote['send'] }) {
   const [asking, setAsking] = useState<'role' | 'removal' | null>(null);
@@ -9,7 +10,7 @@ export function PlayerRow({ player, present, send }: { player: Person; present: 
     return (
       <li>
         <span>
-          {asking === 'role' ? `${player.name} devient le MJ, et tu deviens joueur ?` : `Retirer ${player.name} ?`}
+          {asking === 'role' ? t`${player.name} devient le MJ, et tu deviens joueur ?` : t`Retirer ${player.name} ?`}
         </span>
         <button
           type="button"
@@ -18,10 +19,10 @@ export function PlayerRow({ player, present, send }: { player: Person; present: 
             void send(asking === 'role' ? 'HandOver' : 'RemovePerson', player.id).then(() => setAsking(null))
           }
         >
-          {asking === 'role' ? 'Passer la main' : 'Retirer'}
+          {asking === 'role' ? t`Passer la main` : t`Retirer`}
         </button>
         <button type="button" className="vg-link" onClick={() => setAsking(null)}>
-          Annuler
+          {t`Annuler`}
         </button>
       </li>
     );
@@ -30,23 +31,23 @@ export function PlayerRow({ player, present, send }: { player: Person; present: 
   return (
     <li>
       <span>
-        {player.name} <span className={present ? 'vg-ready' : 'vg-quiet'}>{present ? 'à table' : 'absent'}</span>
+        {player.name} <span className={present ? 'vg-ready' : 'vg-quiet'}>{present ? t`à table` : 'absent'}</span>
       </span>
       <button
         type="button"
         className="vg-link"
-        aria-label={`Passer la main à ${player.name}`}
+        aria-label={t`Passer la main à ${player.name}`}
         onClick={() => setAsking('role')}
       >
-        Passer la main
+        {t`Passer la main`}
       </button>
       <button
         type="button"
         className="vg-link"
-        aria-label={`Retirer ${player.name}`}
+        aria-label={t`Retirer ${player.name}`}
         onClick={() => setAsking('removal')}
       >
-        Retirer
+        {t`Retirer`}
       </button>
     </li>
   );

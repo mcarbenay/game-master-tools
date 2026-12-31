@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { thumbnailAddress, type Media } from './api';
 import { MEDIA_KINDS } from './labels';
+import { t } from './i18n';
 
 interface Props {
   medias: Media[];
@@ -14,9 +15,9 @@ export function MediaTable({ medias, openedId, onOpen, lastColumn }: Props) {
     <table className="medias">
       <thead>
         <tr>
-          <th>Nom</th>
-          <th>Type</th>
-          <th>Mots-clés</th>
+          <th>{t`Nom`}</th>
+          <th>{t`Type`}</th>
+          <th>{t`Mots-clés`}</th>
           <th>{lastColumn.title}</th>
         </tr>
       </thead>
@@ -33,8 +34,8 @@ export function MediaTable({ medias, openedId, onOpen, lastColumn }: Props) {
                   </span>
                 )}
                 <span>
-                  {media.name.trim() || 'Sans nom'}
-                  {!media.path && <span className="absent">Fichier absent</span>}
+                  {media.name.trim() || t`Sans nom`}
+                  {!media.path && <span className="absent">{t`Fichier absent`}</span>}
                 </span>
               </button>
             </td>

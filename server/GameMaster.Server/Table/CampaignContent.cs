@@ -75,7 +75,7 @@ public sealed partial record CampaignContent(
     public static async Task<CampaignContent> ReadAsync(ZipArchive archive, CancellationToken cancellation)
     {
         if (archive.GetEntry(FileName) is not { Length: <= MaxLength } entry)
-            throw new CampaignException("Ce fichier n'est pas une campagne.");
+            throw new CampaignException(Texts.Say($"Ce fichier n'est pas une campagne."));
         await using Stream stream = await entry.OpenAsync(cancellation);
         return await ReadAsync(stream, cancellation);
     }
@@ -87,7 +87,7 @@ public sealed partial record CampaignContent(
             using JsonDocument json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
             // Checked first: the rest of a newer file may not have the expected shape.
             if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > KnownFormat)
-                throw new CampaignException("Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie.");
+                throw new CampaignException(Texts.Say($"Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie."));
             CampaignContent? content = json.Deserialize<CampaignContent>(Options);
             // The identifiers become names of folders and files.
             if (content is not null
@@ -99,7 +99,7 @@ public sealed partial record CampaignContent(
         {
             // Told below.
         }
-        throw new CampaignException("Ce fichier de campagne est abîmé.");
+        throw new CampaignException(Texts.Say($"Ce fichier de campagne est abîmé."));
     }
 
     public static bool IsIdentifier(string id) => Identifier().IsMatch(id);

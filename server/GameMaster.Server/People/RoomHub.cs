@@ -18,6 +18,7 @@ public enum ScreenMode
 /// <param name="Present">Names of those whose screen is on.</param>
 public sealed record RoomState(
     string Version,
+    string Language,
     bool NeedsGameMaster,
     string? Playing,
     ScreenMode Screen,

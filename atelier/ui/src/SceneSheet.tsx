@@ -6,6 +6,7 @@ import { inOrder, moveScene, sceneAddress } from './scenario';
 import { TextEditor } from './TextEditor';
 import { mentionedIds } from './text';
 import type { CampaignContent } from './useCampaignContent';
+import { locale, t } from './i18n';
 
 interface Props {
   root: string;
@@ -25,7 +26,7 @@ export function SceneSheet({ root, entry, content }: Props) {
   const image = images.find((media) => media.id === document.imageId);
   const session = sessions.documents.find((other) => other.id === document.sessionId);
   const siblings = inOrder(scenes.documents.filter((other) => other.sessionId === document.sessionId && other.id !== document.id));
-  const byName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const byName = <T extends { name: string }>(list: T[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, locale));
 
   const mentioned = mentionedIds(document.text);
   const used = byName(lore.documents.filter((item) => mentioned.has(item.id) || document.loreIds.includes(item.id)));
@@ -43,46 +44,46 @@ export function SceneSheet({ root, entry, content }: Props) {
     });
 
   return (
-    <section className="sheet" aria-label="Scène ouverte">
+    <section className="sheet" aria-label={t`Scène ouverte`}>
       <SaveProblem store={scenes.store} entry={entry} />
       <div className="row">
         <label className="grow">
-          Nom
+          {t`Nom`}
           <input value={document.name} maxLength={200} onChange={(event) => edit({ name: event.target.value })} />
         </label>
         <label>
-          Rangée dans
+          {t`Rangée dans`}
           <select value={document.sessionId ?? ''} onChange={(event) => changeSession(event.target.value)}>
             {inOrder(sessions.documents).map((other) => (
               <option key={other.id} value={other.id}>
                 {other.name}
               </option>
             ))}
-            <option value="">Étapes génériques</option>
+            <option value="">{t`Étapes génériques`}</option>
           </select>
         </label>
       </div>
       <TextEditor
-        label="Ce qui se passe"
+        label={t`Ce qui se passe`}
         initialText={document.text}
         lore={lore.documents}
         onChange={(text) => edit({ text })}
         onOpen={(id) => navigate(`${root}/lore?entry=${id}`)}
       />
       <label>
-        À ne pas oublier, un par ligne
+        {t`À ne pas oublier, un par ligne`}
         <textarea rows={3} value={document.reminders} onChange={(event) => edit({ reminders: event.target.value })} />
       </label>
 
       <div className="cited">
-        <h2>Fiches utiles ici</h2>
+        <h2>{t`Fiches utiles ici`}</h2>
         {used.map((item) => (
           <span key={item.id} className="chip">
             <Link href={`${root}/lore?entry=${item.id}`}>{item.name}</Link>
             {!mentioned.has(item.id) && (
               <button
                 onClick={() => edit({ loreIds: document.loreIds.filter((id) => id !== item.id) })}
-                aria-label={`Retirer ${item.name}`}
+                aria-label={t`Retirer ${item.name}`}
               >
                 ×
               </button>
@@ -92,11 +93,11 @@ export function SceneSheet({ root, entry, content }: Props) {
         {unused.length > 0 && (
           <select
             className="add"
-            aria-label="Ajouter une fiche"
+            aria-label={t`Ajouter une fiche`}
             value=""
             onChange={(event) => edit({ loreIds: [...document.loreIds, event.target.value] })}
           >
-            <option value="">Ajouter…</option>
+            <option value="">{t`Ajouter…`}</option>
             {unused.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -108,7 +109,7 @@ export function SceneSheet({ root, entry, content }: Props) {
 
       {session?.shape === 'plan' && (
         <fieldset>
-          <legend>De là, les joueurs peuvent aller à</legend>
+          <legend>{t`De là, les joueurs peuvent aller à`}</legend>
           <div className="toolbar">
             {siblings.map((other) => {
               const on = document.nextIds.includes(other.id);
@@ -127,16 +128,16 @@ export function SceneSheet({ root, entry, content }: Props) {
               );
             })}
           </div>
-          {siblings.length === 0 && <span className="quiet">Ajoute d’autres scènes à cette session.</span>}
-          <p className="quiet">Les étapes génériques restent toujours possibles.</p>
+          {siblings.length === 0 && <span className="quiet">{t`Ajoute d’autres scènes à cette session.`}</span>}
+          <p className="quiet">{t`Les étapes génériques restent toujours possibles.`}</p>
         </fieldset>
       )}
 
       <div className="row">
         <label className="grow">
-          Ambiance
+          {t`Ambiance`}
           <select value={document.ambianceId ?? ''} onChange={(event) => edit({ ambianceId: event.target.value || null })}>
-            <option value="">Aucune</option>
+            <option value="">{t`Aucune`}</option>
             {byName(ambiances.documents).map((ambiance) => (
               <option key={ambiance.id} value={ambiance.id}>
                 {ambiance.name}
@@ -145,20 +146,20 @@ export function SceneSheet({ root, entry, content }: Props) {
           </select>
         </label>
         <label className="grow">
-          Illustration pour l’écran commun
+          {t`Illustration pour l’écran commun`}
           <select value={document.imageId ?? ''} onChange={(event) => edit({ imageId: event.target.value || null })}>
-            <option value="">Aucune</option>
+            <option value="">{t`Aucune`}</option>
             {byName(images).map((media) => (
               <option key={media.id} value={media.id}>
-                {media.path ? media.name : `${media.name} (fichier absent)`}
+                {media.path ? media.name : t`${media.name} (fichier absent)`}
               </option>
             ))}
           </select>
         </label>
         <label className="grow">
-          Carte pour l’écran commun
+          {t`Carte pour l’écran commun`}
           <select value={document.mapId ?? ''} onChange={(event) => edit({ mapId: event.target.value || null })}>
-            <option value="">Aucune</option>
+            <option value="">{t`Aucune`}</option>
             {byName(maps.documents).map((map) => (
               <option key={map.id} value={map.id}>
                 {map.name}
@@ -169,20 +170,20 @@ export function SceneSheet({ root, entry, content }: Props) {
       </div>
       {document.ambianceId && ambiances.documents.some((ambiance) => ambiance.id === document.ambianceId) && (
         <Link className="text-link start" href={`${root}/ambiances?ambiance=${document.ambianceId}`}>
-          Régler cette ambiance
+          {t`Régler cette ambiance`}
         </Link>
       )}
       {document.mapId && maps.documents.some((map) => map.id === document.mapId) && (
         <Link className="text-link start" href={`${root}/maps?map=${document.mapId}`}>
-          Préparer cette carte
+          {t`Préparer cette carte`}
         </Link>
       )}
       {image?.path && <img className="picture" src={thumbnailAddress(image.id)} alt={image.name} />}
 
       <button className="danger start" onClick={remove}>
-        Supprimer la scène
+        {t`Supprimer la scène`}
       </button>
-      {failed && <p role="alert">Le serveur ne répond pas. La scène est toujours là.</p>}
+      {failed && <p role="alert">{t`Le serveur ne répond pas. La scène est toujours là.`}</p>}
     </section>
   );
 }

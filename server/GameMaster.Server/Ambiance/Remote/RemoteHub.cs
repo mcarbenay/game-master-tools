@@ -92,6 +92,13 @@ public sealed class RemoteHub(
     public Task DeleteCampaign(string campaignId) => TellErrors(() => Do(() => table.Delete(campaignId)));
     public Task SetWorkshop(string address) => TellErrors(() => Do(() => table.SetWorkshop(address)));
 
+    public Task SetLanguage(string language)
+    {
+        Texts.Language = language;
+        settings.Update(s => s.Language = Texts.Language);
+        return room.SendAsync();
+    }
+
     public void SetScreen(ScreenMode mode) => room.Screen = mode;
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
@@ -129,7 +136,7 @@ public sealed class RemoteHub(
             logger.LogWarning("Commande refusée : {Reason}", exception.Message);
             throw new HubException(exception is KeyNotFoundException or FileNotFoundException or ArgumentException or CampaignException or PeopleException
                 ? exception.Message
-                : "Ce fichier est illisible ou son format n'est pas reconnu.");
+                : Texts.Say($"Ce fichier est illisible ou son format n'est pas reconnu."));
         }
     }
 }

@@ -54,16 +54,16 @@ public static class MapEndpoints
     private static string? CheckContent(MapChanges input)
     {
         if (input.Columns is < 1 or > MaxCells || input.Rows is < 1 or > MaxCells)
-            return "Le nombre de cases est hors limites.";
+            return Texts.Say($"Le nombre de cases est hors limites.");
         if (input.Rooms.Count > MaxItems || input.Tokens.Count > MaxItems)
-            return "Trop de pièces ou de pions.";
+            return Texts.Say($"Trop de pièces ou de pions.");
         IEnumerable<string> texts = input.Rooms.SelectMany(room => new[] { room.Id, room.Name })
             .Concat(input.Tokens.SelectMany(token => new[] { token.Id, token.Name }));
         if (texts.Any(text => text.Length > TextRules.NameLength))
-            return $"Un nom dépasse {TextRules.NameLength} caractères.";
+            return Texts.Say($"Un nom dépasse {TextRules.NameLength} caractères.");
         IEnumerable<double> measures = input.Rooms.SelectMany(room => new[] { room.X, room.Y, room.Width, room.Height })
             .Concat(input.Tokens.SelectMany(token => new[] { token.X, token.Y }))
             .Concat([input.Start.X, input.Start.Y]);
-        return measures.Any(measure => measure is < 0 or > 1) ? "Une position est hors de la carte." : null;
+        return measures.Any(measure => measure is < 0 or > 1) ? Texts.Say($"Une position est hors de la carte.") : null;
     }
 }

@@ -8,6 +8,7 @@ import { MediaSheet } from './MediaSheet';
 import { MediaTable } from './MediaTable';
 import { UploadZone } from './UploadZone';
 import type { CampaignMedias } from './useCampaignMedias';
+import { locale, t } from './i18n';
 
 interface Props {
   root: string;
@@ -30,21 +31,21 @@ export function CampaignMediaView({ root, medias, ambiances, scenes, maps }: Pro
   const visible = medias.entries
     .map((entry) => entry.document)
     .filter((media) => !kind || media.kind === kind)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
+    .sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
   const opened = medias.entries.find((entry) => entry.document.id === openedId);
   const openedUsers = opened ? usersOf(opened.document) : [];
 
   return (
     <main className="columns">
-      <section className="wide" aria-label="Images et sons de la campagne">
-        <h1>Images et sons</h1>
+      <section className="wide" aria-label={t`Images et sons de la campagne`}>
+        <h1>{t`Images et sons`}</h1>
         <UploadZone onStored={medias.add} />
         <KindFilter kind={kind} onChange={setKind} />
         {medias.entries.length === 0 ? (
           <p>
-            Aucun fichier pour l’instant. Ajoutes-en ici, ou choisis-en dans la{' '}
+            {t`Aucun fichier pour l’instant. Ajoutes-en ici, ou choisis-en dans la`}{' '}
             <Link href={`${root}/library`} className="text-link">
-              bibliothèque commune
+              {t`bibliothèque commune`}
             </Link>
             .
           </p>
@@ -53,21 +54,21 @@ export function CampaignMediaView({ root, medias, ambiances, scenes, maps }: Pro
             medias={visible}
             openedId={openedId}
             onOpen={setOpenedId}
-            lastColumn={{ title: 'Utilisé dans', cell: (media) => usersOf(media).map((user) => user.name).join(', ') }}
+            lastColumn={{ title: t`Utilisé dans`, cell: (media) => usersOf(media).map((user) => user.name).join(', ') }}
           />
         )}
       </section>
       {opened && (
         <MediaSheet key={`${opened.document.id}:${opened.epoch}`} entry={opened} onClose={() => setOpenedId(null)}>
           {openedUsers.length > 0 ? (
-            <p className="quiet">Utilisé dans {openedUsers.map((user) => user.name).join(', ')}.</p>
+            <p className="quiet">{t`Utilisé dans ${openedUsers.map((user) => user.name).join(', ')}.`}</p>
           ) : (
             <button className="start" onClick={() => attempt(() => medias.remove(opened.document.id))}>
-              Retirer de la campagne
+              {t`Retirer de la campagne`}
             </button>
           )}
-          <p className="quiet">Le fichier reste toujours dans la bibliothèque commune.</p>
-          {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+          <p className="quiet">{t`Le fichier reste toujours dans la bibliothèque commune.`}</p>
+          {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
         </MediaSheet>
       )}
     </main>

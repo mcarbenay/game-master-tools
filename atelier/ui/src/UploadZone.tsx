@@ -2,6 +2,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import type { Media, MediaKind } from './api';
 import { MEDIA_KINDS, soundKinds } from './labels';
 import { forgetFailures, upload, useUploads } from './uploads';
+import { t } from './i18n';
 
 const ACCEPTED = '.jpg,.jpeg,.png,.webp,.gif,.avif,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac';
 
@@ -31,8 +32,8 @@ export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<v
         onDragLeave={() => setOver(false)}
         onDrop={drop}
       >
-        <button onClick={() => picker.current?.click()}>Ajouter des fichiers</button>
-        <span className="quiet">ou dépose-les ici</span>
+        <button onClick={() => picker.current?.click()}>{t`Ajouter des fichiers`}</button>
+        <span className="quiet">{t`ou dépose-les ici`}</span>
         <input
           ref={picker}
           type="file"
@@ -45,7 +46,7 @@ export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<v
           }}
         />
         <label className="inline">
-          Ranger les sons comme
+          {t`Ranger les sons comme`}
           <select value={soundKind} onChange={(event) => setSoundKind(event.target.value as MediaKind)}>
             {soundKinds.map((kind) => (
               <option key={kind} value={kind}>
@@ -56,7 +57,7 @@ export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<v
         </label>
         {done < total && (
           <span role="status">
-            Envoi du fichier {done + 1} sur {total}…
+            {t`Envoi du fichier ${done + 1} sur ${total}…`}
           </span>
         )}
       </div>
@@ -67,7 +68,7 @@ export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<v
               <li key={index}>{failure}</li>
             ))}
           </ul>
-          <button onClick={forgetFailures}>Compris</button>
+          <button onClick={forgetFailures}>{t`Compris`}</button>
         </div>
       )}
     </div>

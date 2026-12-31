@@ -59,12 +59,12 @@ public static class ExchangeEndpoints
         }
         catch (InvalidDataException)
         {
-            return Results.BadRequest("Ce fichier de campagne est abîmé.");
+            return Results.BadRequest(Texts.Say($"Ce fichier de campagne est abîmé."));
         }
         catch (Exception error) when (error is (IOException or UnauthorizedAccessException) and not BadHttpRequestException)
         {
             return Results.Problem(
-                "Impossible d’écrire les fichiers. Vérifie que la bibliothèque est accessible et qu’il reste de la place.",
+                Texts.Say($"Impossible d’écrire les fichiers. Vérifie que la bibliothèque est accessible et qu’il reste de la place."),
                 statusCode: StatusCodes.Status507InsufficientStorage);
         }
     }

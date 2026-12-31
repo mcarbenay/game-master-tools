@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 export interface TableStatus {
   /** null: nothing is being played. A null campaign plays the sounds of the table alone. */
   active: { campaignId: string | null; sessionId: string | null } | null;
@@ -66,8 +67,8 @@ export interface InstallResult {
 
 const games: Record<string, string> = {
   'ars-magica': 'Ars Magica',
-  cthulhu: "L'Appel de Cthulhu",
+  cthulhu: t`L'Appel de Cthulhu`,
   shadowrun: 'Shadowrun',
 };
 
-export const gameName = (game: string) => games[game] ?? 'Autre jeu';
+export const gameName = (game: string) => games[game] ?? t`Autre jeu`;

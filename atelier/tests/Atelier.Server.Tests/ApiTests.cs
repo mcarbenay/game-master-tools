@@ -10,6 +10,21 @@ public sealed class ApiTests(AtelierFixture atelier)
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    [Theory]
+    [InlineData("fr", "Le nom est vide.")]
+    [InlineData("en", "The name is empty.")]
+    public async Task Refuses_in_the_language_of_the_person(string language, string reason)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/campaigns")
+        {
+            Content = JsonContent.Create(new { name = " ", game = "autre" }),
+            Headers = { { "Accept-Language", language } },
+        };
+        HttpResponseMessage answer = await _client.SendAsync(request, Cancellation);
+        Assert.Equal(HttpStatusCode.BadRequest, answer.StatusCode);
+        Assert.Equal(reason, await answer.Content.ReadFromJsonAsync<string>(Cancellation));
+    }
+
     [Fact]
     public async Task An_entry_keeps_everything_that_was_written()
     {

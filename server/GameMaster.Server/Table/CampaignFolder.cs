@@ -72,7 +72,7 @@ public sealed class CampaignFolder(SettingsStore settings, ILogger<CampaignFolde
         }
         catch (InvalidDataException)
         {
-            throw new CampaignException("Ce fichier de campagne est abîmé ou incomplet.");
+            throw new CampaignException(Texts.Say($"Ce fichier de campagne est abîmé ou incomplet."));
         }
         finally
         {
@@ -117,7 +117,7 @@ public sealed class CampaignFolder(SettingsStore settings, ILogger<CampaignFolde
         }
         catch (InvalidDataException)
         {
-            throw new CampaignException("Ce fichier n'est pas une campagne, ou il est incomplet.");
+            throw new CampaignException(Texts.Say($"Ce fichier n'est pas une campagne, ou il est incomplet."));
         }
     }
 }

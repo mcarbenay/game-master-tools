@@ -13,18 +13,19 @@ import { UniverseZone } from './UniverseZone';
 import { ActionsZone, CharactersZone } from './UpcomingZones';
 import { useCampaignTexts } from './useCampaignTexts';
 import { useStory } from './useStory';
+import { t } from '../i18n';
 
 const upcomingTools: { icon: IconName; label: string }[] = [
-  { icon: 'rules', label: 'Règles' },
-  { icon: 'edit', label: 'Note' },
-  { icon: 'timer', label: 'Minuteur' },
-  { icon: 'die', label: 'Jet secret' },
+  { icon: 'rules', label: t`Règles` },
+  { icon: 'edit', label: t`Note` },
+  { icon: 'timer', label: t`Minuteur` },
+  { icon: 'die', label: t`Jet secret` },
 ];
 
 const shownToPlayers: Record<ScreenMode, string> = {
-  scene: 'Les joueurs voient la scène',
-  join: 'Les joueurs voient le QR code',
-  black: 'Écran noir',
+  scene: t`Les joueurs voient la scène`,
+  join: t`Les joueurs voient le QR code`,
+  black: t`Écran noir`,
 };
 
 type Zone = 'story' | 'universe' | 'ambiance' | 'characters' | 'actions' | 'map';
@@ -55,7 +56,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
   const missing = output.selected !== null && !output.available.includes(output.selected);
   const players = people.filter((p) => !p.gameMaster);
   const black = room.screen === 'black';
-  const name = campaign?.name ?? 'Ambiance';
+  const name = campaign?.name ?? t`Ambiance`;
 
   const soundName = (id: string) => sounds.find((s) => s.id === id)?.name ?? [];
   const heard = [...(music ? [music.soundId] : []), ...state.ambiences].flatMap(soundName).join(', ');
@@ -94,7 +95,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
       {second && <span className="vg-quiet">{second}</span>}
     </button>
   );
-  const soon = <span className="vg-quiet">À venir</span>;
+  const soon = <span className="vg-quiet">{t`À venir`}</span>;
 
   return (
     <div className="storyteller vg">
@@ -102,7 +103,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
         <button
           type="button"
           className="campaign-menu"
-          aria-label={`${name}, réglages${updateReady ? ', mise à jour disponible' : ''}`}
+          aria-label={updateReady ? t`${name}, réglages, mise à jour disponible` : t`${name}, réglages`}
           data-badge={updateReady}
           onClick={onSettings}
         >
@@ -114,13 +115,13 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           <button
             type="button"
             className="vg-button"
-            aria-label={music?.paused ? 'Reprendre' : 'Pause'}
+            aria-label={music?.paused ? t`Reprendre` : t`Pause`}
             aria-pressed={music?.paused ?? false}
             disabled={!music}
             onClick={() => void send('PauseMusic', !music?.paused)}
           >
             <Icon name={music?.paused ? 'play' : 'pause'} />
-            <span>{music?.paused ? 'Reprendre' : 'Pause'}</span>
+            <span>{music?.paused ? t`Reprendre` : t`Pause`}</span>
           </button>
           {upcomingTools.map((tool) => (
             <button key={tool.label} type="button" className="vg-button" aria-label={tool.label} disabled>
@@ -131,66 +132,66 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           <button
             type="button"
             className="vg-button"
-            aria-label="Écran noir"
+            aria-label={t`Écran noir`}
             aria-pressed={black}
             onClick={() => void send('SetScreen', black ? 'scene' : 'black')}
           >
             <Icon name="screen" />
-            <span>Écran noir</span>
+            <span>{t`Écran noir`}</span>
           </button>
           <button
             type="button"
             className="vg-button is-stop"
-            aria-label="Tout couper"
+            aria-label={t`Tout couper`}
             onClick={() => void send('Silence')}
           >
             <Icon name="mute" />
-            <span>Tout couper</span>
+            <span>{t`Tout couper`}</span>
           </button>
         </div>
       </header>
 
       <div role="status" className="notices">
-        {!connected && <p className="notice">Connexion perdue. Nouvelle tentative en cours…</p>}
-        {connected && !output.active && <p className="notice">Aucune sortie audio ne répond.</p>}
+        {!connected && <p className="notice">{t`Connexion perdue. Nouvelle tentative en cours…`}</p>}
+        {connected && !output.active && <p className="notice">{t`Aucune sortie audio ne répond.`}</p>}
         {connected && output.active && missing && (
           <p className="notice">
-            {output.selected} est débranchée. Le son sort par {output.active}.
+            {t`${output.selected} est débranchée. Le son sort par ${output.active}.`}
           </p>
         )}
         {error && <p className="notice">{error}</p>}
       </div>
 
       <div className="zones">
-        <nav aria-label="Zones de l'écran">
+        <nav aria-label={t`Zones de l'écran`}>
           {summary(
             'story',
-            'Scénario',
-            story.current?.name ?? story.scenario ?? 'Aucun scénario',
+            t`Scénario`,
+            story.current?.name ?? story.scenario ?? t`Aucun scénario`,
             story.current && story.scenes.includes(story.current)
-              ? `Scène ${story.scenes.indexOf(story.current) + 1} sur ${story.scenes.length}`
-              : story.scenes.length > 0 && 'Pas encore commencé',
+              ? t`Scène ${story.scenes.indexOf(story.current) + 1} sur ${story.scenes.length}`
+              : story.scenes.length > 0 && t`Pas encore commencé`,
           )}
           {summary(
             'universe',
-            'Univers et PNJ',
-            campaign ? texts.summary : 'Aucune campagne',
+            t`Univers et PNJ`,
+            campaign ? texts.summary : t`Aucune campagne`,
             texts.content?.session?.name,
           )}
           {summary(
             'ambiance',
-            'Ambiance',
-            scenes.find((s) => s.id === state.sceneId)?.name ?? 'Aucune scène',
-            heard || 'Silence',
+            t`Ambiance`,
+            scenes.find((s) => s.id === state.sceneId)?.name ?? t`Aucune scène`,
+            heard || t`Silence`,
           )}
           {summary(
             'characters',
-            'Personnages',
-            players.map((p) => p.name).join(', ') || 'Aucun joueur',
-            'Fiches à venir',
+            t`Personnages`,
+            players.map((p) => p.name).join(', ') || t`Aucun joueur`,
+            t`Fiches à venir`,
           )}
-          {summary('actions', 'Actions', soon)}
-          {summary('map', 'Table virtuelle', room.scene?.title ?? name, shownToPlayers[room.screen])}
+          {summary('actions', t`Actions`, soon)}
+          {summary('map', t`Table virtuelle`, room.scene?.title ?? name, shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
           {zone === 'story' && <StoryZone story={story} texts={texts} onEntry={openEntry} send={send} />}

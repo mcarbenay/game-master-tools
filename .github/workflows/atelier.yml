@@ -3,9 +3,9 @@ name: Image de l'atelier
 on:
   push:
     branches: [main]
-    paths: [atelier/**, design-system/**, .github/workflows/atelier.yml]
+    paths: [atelier/**, design-system/**, tools/**, .github/workflows/atelier.yml]
   pull_request:
-    paths: [atelier/**, design-system/**, .github/workflows/atelier.yml]
+    paths: [atelier/**, design-system/**, tools/**, .github/workflows/atelier.yml]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Vérifier les traductions
+        run: node tools/check-texts.mjs
       - name: Construire
         run: >
           docker build --pull --build-context design=design-system

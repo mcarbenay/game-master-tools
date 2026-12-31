@@ -49,6 +49,14 @@ public sealed class AccessTests : IAsyncDisposable
         Assert.Equal("/screen", (await stranger.GetAsync("/ecran", cancellation)).Headers.Location?.ToString());
     }
 
+    [Fact]
+    public void Speaks_the_language_of_the_table()
+    {
+        const int limit = 40;
+        Assert.Equal("Ce nom est trop long (40 lettres au plus).", Texts.Say($"Ce nom est trop long ({limit} lettres au plus).", "fr"));
+        Assert.Equal("This name is too long (40 letters at most).", Texts.Say($"Ce nom est trop long ({limit} lettres au plus).", "en"));
+    }
+
     private async Task<HttpClient> ArriveAsync(string role, string name)
     {
         HttpClient client = _application.CreateClient();

@@ -2,6 +2,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { whoAmI } from './api';
 import type { Person, RoomState } from './types';
+import { speak } from '../i18n';
 
 const RETRY_MS = 2000;
 
@@ -26,6 +27,7 @@ export function useRoom() {
         location.reload();
         return;
       }
+      if (!speak(next.language)) return;
       setRoom(next);
       // The role may have been handed over.
       whoAmI().then(

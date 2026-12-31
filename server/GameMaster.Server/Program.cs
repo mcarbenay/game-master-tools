@@ -42,6 +42,7 @@ builder.Services.AddSignalR().AddJsonProtocol(options => AppJson.Configure(optio
 
 WebApplication app = builder.Build();
 app.Logger.LogInformation("Données : {Directory}", app.Services.GetRequiredService<SettingsStore>().DataDirectory);
+Texts.Language = app.Services.GetRequiredService<SettingsStore>().Read(s => s.Language);
 app.Services.GetRequiredService<SoundLibrary>().Start();
 await app.Services.GetRequiredService<TableService>().StartAsync();
 app.Services.GetRequiredService<Room>(); // It follows the scenes from the start.

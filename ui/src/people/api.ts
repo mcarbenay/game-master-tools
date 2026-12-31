@@ -1,4 +1,5 @@
 import type { Person } from './types';
+import { t } from '../i18n';
 
 /** Throws an error whose message can be shown. */
 async function call(path: string, method: string, body?: object): Promise<Response> {
@@ -10,10 +11,10 @@ async function call(path: string, method: string, body?: object): Promise<Respon
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error('La table ne répond pas. Vérifie le Wi-Fi, puis réessaie.');
+    throw new Error(t`La table ne répond pas. Vérifie le Wi-Fi, puis réessaie.`);
   }
   if (response.ok) return response;
-  throw new Error((response.status === 400 && (await response.text())) || "La table n'a pas pu le faire. Réessaie.");
+  throw new Error((response.status === 400 && (await response.text())) || t`La table n'a pas pu le faire. Réessaie.`);
 }
 
 export const whoAmI = async () => ((await (await call('/me', 'GET')).json()) as { person: Person | null }).person;

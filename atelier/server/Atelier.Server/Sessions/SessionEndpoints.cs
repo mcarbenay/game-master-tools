@@ -91,7 +91,7 @@ public static class SessionEndpoints
             if (TextRules.Check(input.Name, input.Text, input.Reminders) is { } refusal)
                 return Results.BadRequest(refusal);
             if (input.LoreIds.Count > MaxLinks || input.NextIds.Count > MaxLinks)
-                return Results.BadRequest("Trop de liens.");
+                return Results.BadRequest(Texts.Say($"Trop de liens."));
             UpdateDefinition<Scene> changes = Builders<Scene>.Update
                 .Set(scene => scene.Name, input.Name.Trim())
                 .Set(scene => scene.SessionId, input.SessionId)

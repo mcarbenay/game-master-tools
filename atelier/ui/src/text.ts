@@ -1,3 +1,4 @@
+import { locale, t } from './i18n';
 /** Lower case and without accents, to compare what people type. */
 export const plain = (text: string) =>
   text
@@ -20,9 +21,7 @@ export const mentionedIds = (markdown: string) => new Set([...markdown.matchAll(
 export const searchable = (markdown: string) =>
   plain(markdown.replace(mentions, (_, name: string) => readMentionName(name)).replace(/\\(.)/g, '$1'));
 
-export const count = (total: number, noun: string) => `${total} ${noun}${total > 1 ? 's' : ''}`;
-
-const inUnits = new Intl.NumberFormat('fr', { maximumSignificantDigits: 2 });
+const inUnits = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 });
 
 export const fileSize = (bytes: number) =>
-  bytes < 1e6 ? 'moins de 1 Mo' : bytes < 1e9 ? `${inUnits.format(bytes / 1e6)} Mo` : `${inUnits.format(bytes / 1e9)} Go`;
+  bytes < 1e6 ? t`moins de 1 Mo` : bytes < 1e9 ? t`${inUnits.format(bytes / 1e6)} Mo` : t`${inUnits.format(bytes / 1e9)} Go`;

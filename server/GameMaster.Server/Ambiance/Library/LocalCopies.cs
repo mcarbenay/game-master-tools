@@ -20,7 +20,7 @@ public sealed class LocalCopies(SettingsStore settings, ILogger<LocalCopies> log
         if (!source.Exists)
         {
             string? known = Directory.EnumerateFiles(_directory, $"{sound.Id}-*{extension}").FirstOrDefault();
-            return known ?? throw new FileNotFoundException("Le fichier réseau est inaccessible.", sound.FilePath);
+            return known ?? throw new FileNotFoundException(Texts.Say($"Le fichier réseau est inaccessible."), sound.FilePath);
         }
 
         string copy = Path.Combine(_directory, $"{sound.Id}-{source.LastWriteTimeUtc.Ticks}-{source.Length}{extension}");

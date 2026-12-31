@@ -47,7 +47,7 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
             Person? known = Named(s, clean);
             // Otherwise a player would become the game master by typing their name.
             if (known is { GameMaster: true })
-                throw new PeopleException($"{known.Name} est le MJ. Pour ajouter un appareil au MJ, affiche le QR code depuis sa tablette.");
+                throw new PeopleException(Texts.Say($"{known.Name} est le MJ. Pour ajouter un appareil au MJ, affiche le QR code depuis sa tablette."));
             return known ?? Add(s, clean);
         });
     }
@@ -59,7 +59,7 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
         lock (_lock)
         {
             if (!NeedsGameMaster)
-                throw new PeopleException("La table a déjà un MJ.");
+                throw new PeopleException(Texts.Say($"La table a déjà un MJ."));
             string token = Register(s =>
             {
                 Person person = Named(s, clean) ?? Add(s, clean);
@@ -86,10 +86,10 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
         lock (_lock)
         {
             if (_invitation is not { } invitation || invitation.Hash != Hash(code) || clock.GetUtcNow() > invitation.Until)
-                throw new PeopleException("Ce QR code a déjà servi ou n'est plus valable. Affiches-en un nouveau sur la tablette du MJ.");
+                throw new PeopleException(Texts.Say($"Ce QR code a déjà servi ou n'est plus valable. Affiches-en un nouveau sur la tablette du MJ."));
             _invitation = null;
         }
-        return Register(s => s.People.Find(p => p.GameMaster) ?? throw new PeopleException("La table n'a pas de MJ."));
+        return Register(s => s.People.Find(p => p.GameMaster) ?? throw new PeopleException(Texts.Say($"La table n'a pas de MJ.")));
     }
 
     public void HandOver(string personId)
@@ -108,7 +108,7 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
         settings.Update(s =>
         {
             if (Require(s, personId).GameMaster)
-                throw new PeopleException("Passe d'abord la main à quelqu'un d'autre.");
+                throw new PeopleException(Texts.Say($"Passe d'abord la main à quelqu'un d'autre."));
             s.People.RemoveAll(p => p.Id == personId);
             s.Devices.RemoveAll(d => d.PersonId == personId);
         });
@@ -146,7 +146,7 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
     private static Person Add(AppSettings settings, string name)
     {
         if (settings.People.Count >= MaxPeople)
-            throw new PeopleException("Il y a trop de monde sur cette table. Le MJ peut retirer d'anciens joueurs.");
+            throw new PeopleException(Texts.Say($"Il y a trop de monde sur cette table. Le MJ peut retirer d'anciens joueurs."));
         Person person = new(Guid.NewGuid().ToString("N"), name, GameMaster: false);
         settings.People.Add(person);
         return person;
@@ -156,15 +156,15 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
         settings.People.Find(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
 
     private static Person Require(AppSettings settings, string personId) =>
-        settings.People.Find(p => p.Id == personId) ?? throw new PeopleException("Cette personne n'est plus sur la table.");
+        settings.People.Find(p => p.Id == personId) ?? throw new PeopleException(Texts.Say($"Cette personne n'est plus sur la table."));
 
     private static string Clean(string name)
     {
         string text = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return text.Length switch
         {
-            0 => throw new PeopleException("Écris ton nom."),
-            > MaxNameLength => throw new PeopleException($"Ce nom est trop long ({MaxNameLength} lettres au plus)."),
+            0 => throw new PeopleException(Texts.Say($"Écris ton nom.")),
+            > MaxNameLength => throw new PeopleException(Texts.Say($"Ce nom est trop long ({MaxNameLength} lettres au plus).")),
             _ => text,
         };
     }

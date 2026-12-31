@@ -45,6 +45,17 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 Formats : WAV, MP3, FLAC, OGG, Opus, M4A et AAC. Pour une boucle sans raccord,
 préférer WAV, FLAC ou OGG.
 
+## Langues
+
+L'interface existe en français et en anglais. Sur la table, le MJ choisit la langue de
+tous les écrans dans les Réglages. Dans l'atelier, chacun choisit la sienne sur la page
+d'accueil ; au départ, c'est celle du navigateur.
+
+Dans le code, un texte affiché s'écrit en français, avec `` t`…` `` dans les interfaces et
+`Texts.Say($"…")` dans les serveurs. Sa traduction va dans `i18n/en.ts` ou `Texts.cs`.
+`node tools/check-texts.mjs` signale celles qui manquent. Les adresses des pages et des
+serveurs sont en anglais.
+
 ## Installer sur le Raspberry Pi
 
 Il faut un système 64 bits. .NET n'a pas besoin d'être installé.

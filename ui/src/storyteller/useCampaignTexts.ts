@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { readTexts } from '../table/api';
 import type { CampaignTexts, InstalledCampaign, LoreEntry, SceneTexts } from '../table/types';
 import { mentionedIds } from './mentions';
+import { t } from '../i18n';
 
 export const linesOf = (text: string) => text.split('\n').filter((line) => line.trim());
 
@@ -50,7 +51,7 @@ export function useCampaignTexts(
     entriesOf,
     /** The entries of the scene being played. */
     here,
-    summary: people.length > 0 ? `Ici : ${people.join(', ')}` : 'Aucun PNJ prévu ici',
+    summary: people.length > 0 ? t`Ici : ${people.join(', ')}` : t`Aucun PNJ prévu ici`,
   };
 }
 

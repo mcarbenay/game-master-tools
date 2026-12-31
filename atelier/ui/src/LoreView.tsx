@@ -8,6 +8,7 @@ import { loreIdsOf } from './scenario';
 import { SceneLinks } from './SceneLinks';
 import { TextEditor } from './TextEditor';
 import { mentionedIds, plain, searchable } from './text';
+import { locale, t } from './i18n';
 
 interface Props {
   root: string;
@@ -17,7 +18,7 @@ interface Props {
   type: LoreType | null;
 }
 
-const byName = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+const byName = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
 
 export function LoreView({ root, store, scenes, type }: Props) {
   const { entries } = useStore(store);
@@ -46,7 +47,7 @@ export function LoreView({ root, store, scenes, type }: Props) {
 
   const create = () =>
     attempt(async () => {
-      const entry = await store.create({ type: type ?? 'lieu', name: 'Nouvelle fiche' });
+      const entry = await store.create({ type: type ?? 'lieu', name: t`Nouvelle fiche` });
       setQuery('');
       setJustCreated(entry.id);
       navigate(addressOf(entry.id));
@@ -54,29 +55,29 @@ export function LoreView({ root, store, scenes, type }: Props) {
 
   return (
     <main className="columns">
-      <section className="list" aria-label="Fiches">
+      <section className="list" aria-label={t`Fiches`}>
         <div className="row spread">
-          <h1>{type ? LORE_TYPES[type].many : 'Toutes les fiches'}</h1>
-          <button onClick={create}>Nouvelle fiche</button>
+          <h1>{type ? LORE_TYPES[type].many : t`Toutes les fiches`}</h1>
+          <button onClick={create}>{t`Nouvelle fiche`}</button>
         </div>
-        {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+        {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Chercher dans les fiches"
-          placeholder="Chercher"
+          aria-label={t`Chercher dans les fiches`}
+          placeholder={t`Chercher`}
         />
-        {inType.length === 0 && <p className="quiet">Aucune fiche pour l’instant.</p>}
-        {inType.length > 0 && visible.length === 0 && <p className="quiet">Rien trouvé. Essaie un autre mot.</p>}
+        {inType.length === 0 && <p className="quiet">{t`Aucune fiche pour l’instant.`}</p>}
+        {inType.length > 0 && visible.length === 0 && <p className="quiet">{t`Rien trouvé. Essaie un autre mot.`}</p>}
         <ul>
           {visible.map(({ document }) => (
             <li key={document.id}>
               <Link href={addressOf(document.id)} aria-current={document === opened?.document ? 'true' : undefined}>
-                <strong>{document.name.trim() || 'Sans nom'}</strong>
+                <strong>{document.name.trim() || t`Sans nom`}</strong>
                 <span className="quiet">
                   {LORE_TYPES[document.type].one}
-                  {document.knownToPlayers && ', connu des joueurs'}
+                  {document.knownToPlayers && t`, connu des joueurs`}
                 </span>
               </Link>
             </li>
@@ -122,11 +123,11 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
   }, [isNew]);
 
   return (
-    <section className="sheet" aria-label="Fiche ouverte">
+    <section className="sheet" aria-label={t`Fiche ouverte`}>
       <SaveProblem store={store} entry={entry} />
       <div className="row">
         <label className="grow">
-          Nom
+          {t`Nom`}
           <input
             ref={nameField}
             value={document.name}
@@ -135,7 +136,7 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
           />
         </label>
         <label>
-          Type
+          {t`Type`}
           <select value={document.type} onChange={(event) => edit({ type: event.target.value as LoreType })}>
             {loreTypes.map((type) => (
               <option key={type} value={type}>
@@ -146,7 +147,7 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
         </label>
       </div>
       <TextEditor
-        label="Texte"
+        label={t`Texte`}
         initialText={document.text}
         lore={all}
         onChange={(text) => edit({ text })}
@@ -155,20 +156,20 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
       {document.type === 'pnj' && (
         <>
           <label>
-            Comment le jouer
+            {t`Comment le jouer`}
             <textarea
               rows={2}
               value={document.acting}
-              placeholder="Voix, gestes, manies"
+              placeholder={t`Voix, gestes, manies`}
               onChange={(event) => edit({ acting: event.target.value })}
             />
           </label>
           <label>
-            Jets utiles, un par ligne
+            {t`Jets utiles, un par ligne`}
             <textarea
               rows={3}
               value={document.rolls}
-              placeholder="Baratin +3"
+              placeholder={t`Baratin +3`}
               onChange={(event) => edit({ rolls: event.target.value })}
             />
           </label>
@@ -180,11 +181,11 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
           checked={document.knownToPlayers}
           onChange={(event) => edit({ knownToPlayers: event.target.checked })}
         />
-        Connu des joueurs. Ils voient le nom, jamais ces textes.
+        {t`Connu des joueurs. Ils voient le nom, jamais ces textes.`}
       </label>
       <div className="cited">
-        <h2>Citée dans</h2>
-        {citedIn.length === 0 && <span className="quiet">Aucune autre fiche</span>}
+        <h2>{t`Citée dans`}</h2>
+        {citedIn.length === 0 && <span className="quiet">{t`Aucune autre fiche`}</span>}
         {citedIn.map((other) => (
           <Link key={other.id} href={addressOf(other.id)}>
             {other.name}
@@ -193,9 +194,9 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
       </div>
       <SceneLinks scenes={scenes} root={root} />
       <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
-        Supprimer la fiche
+        {t`Supprimer la fiche`}
       </button>
-      {failed && <p role="alert">Le serveur ne répond pas. La fiche est toujours là.</p>}
+      {failed && <p role="alert">{t`Le serveur ne répond pas. La fiche est toujours là.`}</p>}
     </section>
   );
 }

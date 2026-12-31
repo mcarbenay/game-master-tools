@@ -2,15 +2,16 @@ import { useRef, useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { installFile, installFromWorkshop, listWorkshop } from './api';
 import { gameName, type InstallResult, type TableStatus, type WorkshopCampaign } from './types';
+import { t } from '../i18n';
 
-const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} Mo`;
+const megabytes = (bytes: number) => t`${Math.round(bytes / 1_000_000)} Mo`;
 
 function resultText({ name, missing }: InstallResult) {
-  const done = `« ${name} » est sur la table.`;
+  const done = t`« ${name} » est sur la table.`;
   if (missing === 0) return done;
   return missing === 1
-    ? `${done} Une image ou un son manquait dans le fichier.`
-    : `${done} ${missing} images ou sons manquaient dans le fichier.`;
+    ? `${done} ${t`Une image ou un son manquait dans le fichier.`}`
+    : `${done} ${t`${missing} images ou sons manquaient dans le fichier.`}`;
 }
 
 export function InstallPanel({ table, send }: { table: TableStatus; send: Send }) {
@@ -30,7 +31,7 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
     try {
       await action();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "L'installation n'a pas abouti.");
+      setProblem(error instanceof Error ? error.message : t`L'installation n'a pas abouti.`);
     }
   };
 
@@ -59,7 +60,7 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
 
   return (
     <section aria-labelledby="install">
-      <h2 id="install">Installer une campagne</h2>
+      <h2 id="install">{t`Installer une campagne`}</h2>
       <div className="campaign-actions">
         <button
           type="button"
@@ -67,10 +68,10 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
           disabled={busy}
           onClick={() => (table.workshop ? void search() : setAsking(true))}
         >
-          Depuis l'atelier
+          {t`Depuis l'atelier`}
         </button>
         <button type="button" className="vg-button" disabled={busy} onClick={() => picker.current?.click()}>
-          Depuis un fichier
+          {t`Depuis un fichier`}
         </button>
       </div>
       {/* No "accept": tablets do not know .campagne and would grey the file out. */}
@@ -78,7 +79,7 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
         ref={picker}
         type="file"
         hidden
-        aria-label="Fichier de campagne"
+        aria-label={t`Fichier de campagne`}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -89,7 +90,7 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
       {asking && (
         <form onSubmit={(event) => void saveAddress(event)}>
           <label className="vg-field">
-            Adresse de l'atelier
+            {t`Adresse de l'atelier`}
             <input
               className="vg-input"
               required
@@ -102,17 +103,17 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
             />
           </label>
           <button type="submit" className="vg-button is-primary" disabled={busy}>
-            Se connecter
+            {t`Se connecter`}
           </button>
         </form>
       )}
 
       <div role="status">
-        {searching && <p className="vg-quiet">Recherche de l'atelier…</p>}
+        {searching && <p className="vg-quiet">{t`Recherche de l'atelier…`}</p>}
         {installing && (
           <p>
-            {installing.name ? `« ${installing.name} » : ` : ''}
-            {installing.unpacking ? 'installation…' : `transfert, ${megabytes(installing.received)} reçus…`}
+            {installing.name ? `${t`« ${installing.name} » :`} ` : ''}
+            {installing.unpacking ? t`installation…` : t`transfert, ${megabytes(installing.received)} reçus…`}
           </p>
         )}
         {result && <p className="vg-ready">{result}</p>}
@@ -135,15 +136,15 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
               <button
                 type="button"
                 className="vg-button"
-                aria-label={`Installer ${campaign.name}`}
+                aria-label={t`Installer ${campaign.name}`}
                 disabled={busy}
                 onClick={() => void install(() => installFromWorkshop(campaign))}
               >
-                {table.campaigns.some((c) => c.id === campaign.id) ? 'Mettre à jour' : 'Installer'}
+                {table.campaigns.some((c) => c.id === campaign.id) ? t`Mettre à jour` : t`Installer`}
               </button>
             </li>
           ))}
-          {offered.length === 0 && <li className="vg-quiet">L'atelier n'a pas encore de campagne.</li>}
+          {offered.length === 0 && <li className="vg-quiet">{t`L'atelier n'a pas encore de campagne.`}</li>}
         </ul>
       )}
     </section>

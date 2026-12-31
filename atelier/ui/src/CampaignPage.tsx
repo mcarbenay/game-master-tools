@@ -16,6 +16,7 @@ import { SessionRail } from './SessionRail';
 import { SessionView } from './SessionView';
 import { campaigns, medias as mediaStore } from './stores';
 import { useCampaignContent } from './useCampaignContent';
+import { t } from './i18n';
 
 export function CampaignPage({ id, section }: { id: string; section: string }) {
   const [, navigate] = useLocation();
@@ -75,9 +76,9 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         />
       </header>
       <div className="workshop">
-        <nav className="rail" aria-label="Contenu de la campagne">
+        <nav className="rail" aria-label={t`Contenu de la campagne`}>
           <label>
-            Campagne
+            {t`Campagne`}
             <select value={id} onChange={(event) => navigate(`/campaigns/${event.target.value}/lore`)}>
               {campaignList.entries.map(({ document }) => (
                 <option key={document.id} value={document.id}>
@@ -86,9 +87,9 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
               ))}
             </select>
           </label>
-          {rail(`${root}/overview`, 'Présentation', section === 'overview')}
-          <h2>Univers</h2>
-          {rail(`${root}/lore`, 'Toutes les fiches', inLore && !type, lore.documents.length)}
+          {rail(`${root}/overview`, t`Présentation`, section === 'overview')}
+          <h2>{t`Univers`}</h2>
+          {rail(`${root}/lore`, t`Toutes les fiches`, inLore && !type, lore.documents.length)}
           {loreTypes.map((key) =>
             rail(
               `${root}/lore?type=${LORE_SLUGS[key]}`,
@@ -97,24 +98,24 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
               lore.documents.filter((entry) => entry.type === key).length,
             ),
           )}
-          <h2>Médias</h2>
-          {rail(`${root}/media`, 'Images et sons', section === 'media', medias.entries.length)}
-          {rail(`${root}/ambiances`, 'Ambiances', section === 'ambiances', ambiances.documents.length)}
-          {rail(`${root}/maps`, 'Cartes', section === 'maps', maps.documents.length)}
-          {rail(`${root}/library`, 'Bibliothèque commune', section === 'library')}
+          <h2>{t`Médias`}</h2>
+          {rail(`${root}/media`, t`Images et sons`, section === 'media', medias.entries.length)}
+          {rail(`${root}/ambiances`, t`Ambiances`, section === 'ambiances', ambiances.documents.length)}
+          {rail(`${root}/maps`, t`Cartes`, section === 'maps', maps.documents.length)}
+          {rail(`${root}/library`, t`Bibliothèque commune`, section === 'library')}
           <SessionRail root={root} content={content} openedId={section === 'session' ? search.get('session') : null} />
-          {rail(`${root}/steps`, 'Étapes génériques', section === 'steps', scenes.documents.filter((scene) => !scene.sessionId).length)}
+          {rail(`${root}/steps`, t`Étapes génériques`, section === 'steps', scenes.documents.filter((scene) => !scene.sessionId).length)}
         </nav>
         {states.includes('failed') && (
           <main className="message" role="alert">
-            <p>Le serveur ne répond pas.</p>
+            <p>{t`Le serveur ne répond pas.`}</p>
             <button
               onClick={() => {
                 void campaigns.refresh();
                 content.refresh();
               }}
             >
-              Réessayer
+              {t`Réessayer`}
             </button>
           </main>
         )}

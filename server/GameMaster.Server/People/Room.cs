@@ -45,6 +45,7 @@ public sealed class Room : IDisposable
             HashSet<string?> present = [.. _connections.Values];
             return new RoomState(
                 _version,
+                Texts.Language,
                 _people.NeedsGameMaster,
                 Playing(),
                 _screen,

@@ -8,6 +8,7 @@ import { campaigns } from './stores';
 import { ExportCampaign } from './ExportCampaign';
 import { TextEditor } from './TextEditor';
 import type { CampaignMedias } from './useCampaignMedias';
+import { plural, t } from './i18n';
 
 interface Props {
   campaign: Entry<Campaign>;
@@ -31,15 +32,15 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
 
   return (
     <main className="sheet">
-      <h1>Présentation</h1>
+      <h1>{t`Présentation`}</h1>
       <SaveProblem store={campaigns} entry={campaign} />
       <div className="row">
         <label className="grow">
-          Nom de la campagne
+          {t`Nom de la campagne`}
           <input value={document.name} maxLength={200} onChange={(event) => edit({ name: event.target.value })} />
         </label>
         <label>
-          Jeu
+          {t`Jeu`}
           <select value={document.game} onChange={(event) => edit({ game: event.target.value as GameSystem })}>
             {Object.entries(GAMES).map(([id, label]) => (
               <option key={id} value={id}>
@@ -50,7 +51,7 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
         </label>
       </div>
       <TextEditor
-        label="De quoi parle la campagne"
+        label={t`De quoi parle la campagne`}
         initialText={document.text}
         lore={lore}
         onChange={(text) => edit({ text })}
@@ -59,16 +60,20 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
       <ExportCampaign campaign={document} medias={medias.entries.map((entry) => entry.document)} />
       {confirming ? (
         <div className="notice" role="alert">
-          <p>Supprimer la campagne « {document.name} » et ses {lore.length} fiches ?</p>
+          <p>{plural(
+              lore.length,
+              t`Supprimer la campagne « ${document.name} » et tout son contenu ?`,
+              t`Supprimer la campagne « ${document.name} » et ses ${lore.length} fiches ?`,
+            )}</p>
           <button className="danger" onClick={remove}>
-            Supprimer
+            {t`Supprimer`}
           </button>
-          <button onClick={() => setConfirming(false)}>Garder</button>
-          {failed && <p>Le serveur ne répond pas. Rien n’a été supprimé.</p>}
+          <button onClick={() => setConfirming(false)}>{t`Garder`}</button>
+          {failed && <p>{t`Le serveur ne répond pas. Rien n’a été supprimé.`}</p>}
         </div>
       ) : (
         <button className="danger start" onClick={() => setConfirming(true)}>
-          Supprimer la campagne
+          {t`Supprimer la campagne`}
         </button>
       )}
     </main>

@@ -203,6 +203,19 @@ label > * {
   outline-color: #ffffff;
 }
 
+.top-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.top .language {
+  width: auto;
+  border-color: rgb(247 197 106 / 50%);
+  background: var(--brand-night);
+  color: #ffffff;
+}
+
 .save-status.problem {
   padding: 4px 10px;
   border-radius: 6px;

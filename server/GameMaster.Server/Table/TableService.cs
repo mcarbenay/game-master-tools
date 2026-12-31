@@ -74,7 +74,7 @@ public sealed class TableService(
         {
             CampaignContent content = Require(campaignId);
             if (sessionId is not null && content.Sessions.All(session => session.Id != sessionId))
-                throw new CampaignException("Cette session n'existe plus.");
+                throw new CampaignException(Texts.Say($"Cette session n'existe plus."));
         }
         audio.LeaveScenes();
         settings.Update(s =>
@@ -97,7 +97,7 @@ public sealed class TableService(
     {
         Require(campaignId);
         if (settings.Read(s => s.Active)?.CampaignId == campaignId)
-            throw new CampaignException("Cette campagne est en cours. Quitte-la d'abord.");
+            throw new CampaignException(Texts.Say($"Cette campagne est en cours. Quitte-la d'abord."));
         folder.Delete(campaignId);
         lock (_lock)
             _campaigns.Remove(campaignId);
@@ -111,7 +111,7 @@ public sealed class TableService(
         if (text.Length > 0 && !text.Contains("://", StringComparison.Ordinal))
             text = $"http://{text}";
         if (text.Length > 0 && !(Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) && uri.Scheme is "http" or "https"))
-            throw new CampaignException("Cette adresse n'est pas valable. Exemple : 192.168.1.20:5090");
+            throw new CampaignException(Texts.Say($"Cette adresse n'est pas valable. Exemple : 192.168.1.20:5090"));
         settings.Update(s => s.Workshop = text.Length > 0 ? text : null);
         Changed?.Invoke();
     }
@@ -128,7 +128,7 @@ public sealed class TableService(
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException)
         {
             logger.LogInformation("L'atelier ne répond pas : {Reason}", exception.Message);
-            throw new CampaignException("L'atelier ne répond pas. Vérifie son adresse et qu'il est allumé.");
+            throw new CampaignException(Texts.Say($"L'atelier ne répond pas. Vérifie son adresse et qu'il est allumé."));
         }
     }
 
@@ -136,12 +136,12 @@ public sealed class TableService(
     public Task<InstallResult> InstallFromWorkshopAsync(string campaignId, string name)
     {
         if (!CampaignContent.IsIdentifier(campaignId))
-            throw new CampaignException("Cette campagne n'existe pas.");
+            throw new CampaignException(Texts.Say($"Cette campagne n'existe pas."));
         return InstallAsync(name, async (target, stalled) =>
         {
             using HttpResponseMessage response = await AskWorkshopAsync($"/{campaignId}/export", stalled.Token);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType != "application/zip")
-                throw new CampaignException("L'atelier ne sait pas envoyer cette campagne. Il faut peut-être le mettre à jour.");
+                throw new CampaignException(Texts.Say($"L'atelier ne sait pas envoyer cette campagne. Il faut peut-être le mettre à jour."));
             await using Stream content = await response.Content.ReadAsStreamAsync(stalled.Token);
             await ReceiveAsync(content, target, name, stalled);
         }, lifetime.ApplicationStopping);
@@ -155,7 +155,7 @@ public sealed class TableService(
         string? name, Func<string, CancellationTokenSource, Task> receive, CancellationToken cancellation)
     {
         if (!await _installing.WaitAsync(0, cancellation))
-            throw new CampaignException("Une autre installation est en cours. Attends qu'elle se termine.");
+            throw new CampaignException(Texts.Say($"Une autre installation est en cours. Attends qu'elle se termine."));
         string file = folder.NewWorkPath();
         try
         {
@@ -178,12 +178,12 @@ public sealed class TableService(
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException
             or HttpIOException or BadHttpRequestException)
         {
-            throw new CampaignException("Le transfert s'est arrêté en route. Réessaie.");
+            throw new CampaignException(Texts.Say($"Le transfert s'est arrêté en route. Réessaie."));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             logger.LogError(exception, "Installation impossible");
-            throw new CampaignException("Impossible d'écrire la campagne. Vérifie qu'il reste de la place sur la table.");
+            throw new CampaignException(Texts.Say($"Impossible d'écrire la campagne. Vérifie qu'il reste de la place sur la table."));
         }
         finally
         {
@@ -229,7 +229,7 @@ public sealed class TableService(
         lock (_lock)
         {
             return _campaigns.GetValueOrDefault(campaignId)
-                ?? throw new CampaignException("Cette campagne n'est plus sur la table.");
+                ?? throw new CampaignException(Texts.Say($"Cette campagne n'est plus sur la table."));
         }
     }
 
@@ -250,7 +250,7 @@ public sealed class TableService(
     private async Task<HttpResponseMessage> AskWorkshopAsync(string path, CancellationToken cancellation)
     {
         string workshop = settings.Read(s => s.Workshop)
-            ?? throw new CampaignException("Indique d'abord l'adresse de l'atelier.");
+            ?? throw new CampaignException(Texts.Say($"Indique d'abord l'adresse de l'atelier."));
         HttpResponseMessage response = await GetAsync("campaigns");
         if (response.StatusCode != HttpStatusCode.NotFound)
             return response;

@@ -5,5 +5,5 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: '../server/Atelier.Server/wwwroot', emptyOutDir: true },
   server: { fs: { allow: ['.', '../../design-system'] }, proxy: { '/api': 'http://localhost:5090' } },
-  test: { environment: 'jsdom' },
+  test: { environment: 'jsdom', setupFiles: './src/testSetup.ts' },
 });

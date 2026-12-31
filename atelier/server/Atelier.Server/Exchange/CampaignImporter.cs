@@ -18,7 +18,6 @@ public sealed class CampaignImporter(
     AtelierDatabase database, MediaCatalog catalog, LibraryFolder folder, IOptions<JsonOptions> json, ILogger<CampaignImporter> logger)
 {
     private static readonly TimeSpan WaitingTime = TimeSpan.FromHours(12);
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     private readonly JsonSerializerOptions _options = CampaignFile.Strict(json.Value.SerializerOptions);
     private readonly string _waiting = Path.Combine(Path.GetTempPath(), "viginti-imports");
@@ -70,9 +69,12 @@ public sealed class CampaignImporter(
 
             CampaignContent? current = await CampaignContent.ReadAsync(database, catalog, content.Campaign.Id, cancellation);
             if (current is not null && asCopy)
-                content = content.Copy($"{content.Campaign.Name} (copie)", _options);
+                content = content.Copy(Texts.Say($"{content.Campaign.Name} (copie)"), _options);
             else if (current is not null)
-                await WriteAsync(current.Copy($"{current.Campaign.Name} (avant l’import du {DateTime.Now.ToString("d MMMM yyyy", French)})", _options), cancellation);
+            {
+                string today = DateTime.Now.ToString("d MMMM yyyy", CultureInfo.CurrentUICulture);
+                await WriteAsync(current.Copy(Texts.Say($"{current.Campaign.Name} (avant l’import du {today})"), _options), cancellation);
+            }
             await WriteAsync(content, cancellation);
             Forget(id);
             return content.Campaign.Id;
@@ -138,7 +140,7 @@ public sealed class CampaignImporter(
         }
         catch (Exception error) when (error is JsonException or InvalidDataException or InvalidOperationException or FormatException)
         {
-            throw new CampaignFileException("Ce fichier de campagne est abîmé.");
+            throw new CampaignFileException(Texts.Say($"Ce fichier de campagne est abîmé."));
         }
     }
 
@@ -152,7 +154,7 @@ public sealed class CampaignImporter(
         catch (InvalidDataException)
         {
             await file.DisposeAsync();
-            throw new CampaignFileException("Ce fichier n’est pas une campagne.");
+            throw new CampaignFileException(Texts.Say($"Ce fichier n’est pas une campagne."));
         }
     }
 

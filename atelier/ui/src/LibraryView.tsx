@@ -8,6 +8,7 @@ import { MediaTable } from './MediaTable';
 import { medias } from './stores';
 import { UploadZone } from './UploadZone';
 import type { CampaignMedias } from './useCampaignMedias';
+import { locale, plural, t } from './i18n';
 
 const TYPING_DELAY = 250;
 const STATUS_DELAY = 1500;
@@ -51,34 +52,34 @@ export function LibraryView({ campaign }: { campaign: CampaignMedias }) {
 
   return (
     <main className="columns">
-      <section className="wide" aria-label="Bibliothèque commune">
+      <section className="wide" aria-label={t`Bibliothèque commune`}>
         <div className="row spread">
-          <h1>Bibliothèque commune</h1>
+          <h1>{t`Bibliothèque commune`}</h1>
           <div className="row">
             <LibraryStatusLine status={status} />
             <button onClick={() => attempt(readFolder)} disabled={status?.state === 'reading'}>
-              Relire le dossier
+              {t`Relire le dossier`}
             </button>
           </div>
         </div>
-        {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+        {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
         <UploadZone onStored={() => search()} />
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Chercher dans la bibliothèque"
-          placeholder="Chercher un nom, un mot-clé ou un dossier"
+          aria-label={t`Chercher dans la bibliothèque`}
+          placeholder={t`Chercher un nom, un mot-clé ou un dossier`}
         />
         <KindFilter kind={kind} onChange={setKind} />
         {searchFailed && (
           <p role="alert">
-            Le serveur ne répond pas. <button onClick={() => search()}>Réessayer</button>
+            {t`Le serveur ne répond pas.`}{' '}<button onClick={() => search()}>{t`Réessayer`}</button>
           </p>
         )}
         {found && (
           <p role="status" className="quiet">
-            {found.total === 0 ? 'Rien trouvé' : `${found.total.toLocaleString('fr')} fichier${found.total > 1 ? 's' : ''}`}
+            {found.total === 0 ? t`Rien trouvé` : plural(found.total, t`${found.total.toLocaleString(locale)} fichier`, t`${found.total.toLocaleString(locale)} fichiers`)}
           </p>
         )}
         {shown.length > 0 && (
@@ -87,13 +88,13 @@ export function LibraryView({ campaign }: { campaign: CampaignMedias }) {
             openedId={openedId}
             onOpen={setOpenedId}
             lastColumn={{
-              title: 'Campagne',
+              title: t`Campagne`,
               cell: (media: Media) =>
                 campaign.has(media.id) ? (
-                  <span className="quiet">Déjà dans la campagne</span>
+                  <span className="quiet">{t`Déjà dans la campagne`}</span>
                 ) : (
-                  <button onClick={() => attempt(() => campaign.add(media))} aria-label={`Ajouter ${media.name} à la campagne`}>
-                    Ajouter
+                  <button onClick={() => attempt(() => campaign.add(media))} aria-label={t`Ajouter ${media.name} à la campagne`}>
+                    {t`Ajouter`}
                   </button>
                 ),
             }}
@@ -101,7 +102,7 @@ export function LibraryView({ campaign }: { campaign: CampaignMedias }) {
         )}
         {found && found.ids.length < found.total && (
           <button className="start" onClick={() => search(found.ids)}>
-            Afficher la suite
+            {t`Afficher la suite`}
           </button>
         )}
       </section>
@@ -155,12 +156,12 @@ function LibraryStatusLine({ status }: { status: LibraryStatus | null }) {
   if (status.state === 'reading') {
     return (
       <span role="status" className="quiet">
-        {status.total ? `Lecture du dossier : ${status.done} sur ${status.total}` : 'Lecture du dossier…'}
+        {status.total ? t`Lecture du dossier : ${status.done} sur ${status.total}` : t`Lecture du dossier…`}
       </span>
     );
   }
-  if (status.state === 'missing') return <span role="alert">Dossier vide ou introuvable. Le NAS est-il allumé ?</span>;
-  if (status.state === 'failed') return <span role="alert">La lecture du dossier a échoué.</span>;
-  if (status.unreadable) return <span role="alert">{status.unreadable} éléments illisibles, ignorés</span>;
+  if (status.state === 'missing') return <span role="alert">{t`Dossier vide ou introuvable. Le NAS est-il allumé ?`}</span>;
+  if (status.state === 'failed') return <span role="alert">{t`La lecture du dossier a échoué.`}</span>;
+  if (status.unreadable) return <span role="alert">{t`${status.unreadable} éléments illisibles, ignorés`}</span>;
   return null;
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
@@ -6,6 +7,7 @@ using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
+using Microsoft.AspNetCore.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<AtelierDatabase>();
@@ -25,6 +27,13 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 WebApplication app = builder.Build();
 await app.Services.GetRequiredService<AtelierDatabase>().CreateIndexesAsync();
 
+// The page asks for the language chosen by the person.
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("", "fr"),
+    SupportedCultures = [CultureInfo.InvariantCulture],
+    SupportedUICultures = [new CultureInfo("fr"), new CultureInfo("en")],
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapCampaigns();

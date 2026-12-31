@@ -6,8 +6,10 @@ import { useStore, type DocumentStore } from './documentStore';
 import { SaveStatusLine, UndoRemoval, useAttempt } from './feedback';
 import { ImportCampaign } from './ImportCampaign';
 import { GAMES } from './labels';
+import { LanguageChoice } from './LanguageChoice';
+import { locale, t } from './i18n';
 
-const lastChange = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
+const lastChange = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) {
   const { loading, entries } = useStore(campaigns);
@@ -31,37 +33,40 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
     <>
       <header className="top">
         <Brand />
-        <SaveStatusLine entries={entries} />
+        <div className="top-end">
+          <SaveStatusLine entries={entries} />
+          <LanguageChoice />
+        </div>
       </header>
       <main className="home">
-        <h1>Campagnes</h1>
-        {loading === 'waiting' && <p>Chargement…</p>}
+        <h1>{t`Campagnes`}</h1>
+        {loading === 'waiting' && <p>{t`Chargement…`}</p>}
         {loading === 'failed' && (
           <p role="alert">
-            Le serveur ne répond pas. <button onClick={() => void campaigns.refresh()}>Réessayer</button>
+            {t`Le serveur ne répond pas.`}{' '}<button onClick={() => void campaigns.refresh()}>{t`Réessayer`}</button>
           </p>
         )}
-        {loading === 'ready' && sorted.length === 0 && <p>Aucune campagne. Crée la première ci-dessous.</p>}
+        {loading === 'ready' && sorted.length === 0 && <p>{t`Aucune campagne. Crée la première ci-dessous.`}</p>}
         <ul className="cards">
           {sorted.map((campaign) => (
             <li key={campaign.id}>
               <Link href={`/campaigns/${campaign.id}/lore`} className="card">
                 <strong>{campaign.name}</strong>
                 <span className="quiet">
-                  {GAMES[campaign.game]}, créée ou modifiée le {lastChange.format(new Date(campaign.updatedAt))}
+                  {t`${GAMES[campaign.game]}, créée ou modifiée le ${lastChange.format(new Date(campaign.updatedAt))}`}
                 </span>
               </Link>
             </li>
           ))}
         </ul>
         <form onSubmit={create} className="new-campaign">
-          <h2>Nouvelle campagne</h2>
+          <h2>{t`Nouvelle campagne`}</h2>
           <label>
-            Nom
+            {t`Nom`}
             <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
           </label>
           <label>
-            Jeu
+            {t`Jeu`}
             <select value={game} onChange={(event) => setGame(event.target.value as GameSystem)}>
               {Object.entries(GAMES).map(([id, label]) => (
                 <option key={id} value={id}>
@@ -71,9 +76,9 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
             </select>
           </label>
           <button type="submit" className="primary">
-            Créer
+            {t`Créer`}
           </button>
-          {failed && <p role="alert">Le serveur ne répond pas. Rien n’a été créé.</p>}
+          {failed && <p role="alert">{t`Le serveur ne répond pas. Rien n’a été créé.`}</p>}
         </form>
         <ImportCampaign />
         <div className="toasts">

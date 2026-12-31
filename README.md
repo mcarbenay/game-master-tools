@@ -92,8 +92,8 @@ dotnet test
 deploy/publier-pi.sh 0.3.0                             # archive pour le Pi
 ```
 
-Pour publier une version, pousser une étiquette comme `v0.3.0` : GitHub lance les
-tests, essaie l'installation sur une machine ARM et met l'archive en téléchargement.
+À chaque changement de la table sur `main`, GitHub lance les tests, essaie
+l'application sur une machine ARM et met une nouvelle version en téléchargement.
 Les Pi déjà installés la proposent alors.
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.

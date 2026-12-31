@@ -1,16 +1,27 @@
-name: Publier une version
+name: Application de la table
 
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+    paths: [server/**, tests/**, ui/**, deploy/**, .github/workflows/table.yml]
+  pull_request:
+    paths: [server/**, tests/**, ui/**, deploy/**, .github/workflows/table.yml]
 
 permissions:
   contents: write
 
+concurrency:
+  group: table-${{ github.ref }}
+
+env:
+  # Chaque publication prend le numéro suivant. Changer les deux premiers à la main.
+  VERSION: 0.3.${{ github.run_number }}
+
 jobs:
-  publier:
+  version:
     # La même famille de processeur que le Raspberry Pi, pour lancer vraiment l'application.
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -19,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: deploy/publier-pi.sh "${GITHUB_REF_NAME#v}"
+      - run: deploy/publier-pi.sh "$VERSION"
       - run: dotnet test
       - name: Essayer l'installation
         run: |
@@ -36,8 +47,9 @@ jobs:
           cat "$essai/journal"
           exit 1
       - name: Mettre en téléchargement
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" publication/game-master-tools-pi64.tar.gz
-          --verify-tag --title "Version ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "v$VERSION" publication/game-master-tools-pi64.tar.gz
+          --target "$GITHUB_SHA" --title "Version $VERSION" --generate-notes

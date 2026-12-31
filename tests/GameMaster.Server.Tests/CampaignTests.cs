@@ -85,9 +85,10 @@ public sealed class CampaignTests : IAsyncDisposable
         List<Scene> scenes = CampaignAmbiance.ScenesOf(content, "s1");
 
         Assert.Equal(
-            [("Route", "Village"), ("Parvis", "Village"), ("Auberge", null), ("Bagarre", null)],
+            [("Route", "Village"), ("Parvis", "Village"), ("Muette", "Village"), ("Perdue", "Village"), ("Auberge", null), ("Bagarre", null)],
             scenes.Select(scene => (scene.Name, scene.Scenario)));
         Assert.All(scenes, scene => Assert.True(scene.Locked));
+        Assert.Equal([false, false, true, true, false, false], scenes.Select(scene => scene.KeepSound));
         Assert.Equal(0.4f, scenes[0].Ambiences[0].Volume);
         Assert.Equal(["Auberge", "Bagarre"], CampaignAmbiance.ScenesOf(content, null).Select(scene => scene.Name));
     }
@@ -110,12 +111,12 @@ public sealed class CampaignTests : IAsyncDisposable
          "campaign":{"id":"{{Id}}","name":"La cloche","game":"ars-magica"},
          "sessions":[{"id":"s2","name":"Crypte","position":2},{"id":"s1","name":"Village","position":1}],
          "scenes":[
-          {"id":"c1","name":"Parvis","sessionId":"s1","ambianceId":"a1","position":2},
-          {"id":"c2","name":"Route","sessionId":"s1","ambianceId":"a1","position":1.5},
-          {"id":"c3","name":"Muette","sessionId":"s1","ambianceId":null,"position":3},
-          {"id":"c4","name":"Perdue","sessionId":"s1","ambianceId":"effacee","position":4},
-          {"id":"c5","name":"Crypte","sessionId":"s2","ambianceId":"a1","position":1},
-          {"id":"c6","name":"Auberge","sessionId":null,"ambianceId":"a1","position":1}],
+          {"id":"c1","name":"Parvis","sessionId":"s1","ambianceId":"a1","imageId":null,"position":2},
+          {"id":"c2","name":"Route","sessionId":"s1","ambianceId":"a1","imageId":null,"position":1.5},
+          {"id":"c3","name":"Muette","sessionId":"s1","ambianceId":null,"imageId":null,"position":3},
+          {"id":"c4","name":"Perdue","sessionId":"s1","ambianceId":"effacee","imageId":null,"position":4},
+          {"id":"c5","name":"Crypte","sessionId":"s2","ambianceId":"a1","imageId":null,"position":1},
+          {"id":"c6","name":"Auberge","sessionId":null,"ambianceId":"a1","imageId":null,"position":1}],
          "ambiances":[
           {"id":"a1","name":"Pluie","music":{"mode":"garder","mediaId":null,"volume":70},
            "backgrounds":[{"mediaId":"{{SoundId}}","volume":40}],"effectIds":[],"light":null,"general":false},

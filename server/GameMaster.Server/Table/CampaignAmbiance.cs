@@ -20,8 +20,8 @@ public static class CampaignAmbiance
             .OrderBy(scene => scene.SessionId is null)
             .ThenBy(scene => scene.Position))
         {
-            if (scene.AmbianceId is { } id && ambiances.TryGetValue(id, out CampaignContent.Ambiance? ambiance))
-                scenes.Add(ToScene(scene.Id, scene.Name, scene.SessionId is null ? null : session, ambiance));
+            scenes.Add(ToScene(
+                scene.Id, scene.Name, scene.SessionId is null ? null : session, ambiances.GetValueOrDefault(scene.AmbianceId ?? "")));
         }
         scenes.AddRange(content.Ambiances
             .Where(ambiance => ambiance.General)
@@ -36,8 +36,11 @@ public static class CampaignAmbiance
             where category is not null && File.Exists(path)
             select new Sound(media.Id, media.Name, content.Campaign.Name, category.Value) { FilePath = path }];
 
-    private static Scene ToScene(string id, string name, string? scenario, CampaignContent.Ambiance ambiance)
+    private static Scene ToScene(string id, string name, string? scenario, CampaignContent.Ambiance? ambiance)
     {
+        if (ambiance is null)
+            return new Scene(id, name, scenario, new SceneMusic(SceneMusicMode.Keep, null, 1f), [], [], Locked: true, KeepSound: true);
+
         (SceneMusicMode mode, string? sound) = ambiance.Music switch
         {
             { Mode: "jouer", MediaId: { } media } => (SceneMusicMode.Play, media),

@@ -1,5 +1,7 @@
 import type { Remote } from '../ambiance/useRemote';
 import { UpdatePanel } from '../updates/UpdatePanel';
+import { RoomPanel } from '../people/RoomPanel';
+import type { RoomState } from '../people/types';
 import type { Updates } from '../updates/useUpdates';
 import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
@@ -9,10 +11,11 @@ interface Props {
   table: TableStatus;
   remote: Remote;
   updates: Updates;
+  room: RoomState;
 }
 
 /** What every screen shows while nothing is being played. */
-export function HomeScreen({ table, remote, updates }: Props) {
+export function HomeScreen({ table, remote, updates, room }: Props) {
   const { send, connected, error } = remote;
 
   return (
@@ -52,6 +55,10 @@ export function HomeScreen({ table, remote, updates }: Props) {
 
         <div className="home-games">
           <InstallPanel table={table} send={send} />
+          <section aria-labelledby="room">
+            <h2 id="room">Écran partagé et joueurs</h2>
+            <RoomPanel room={room} remote={remote} />
+          </section>
           <section aria-labelledby="later">
             <h2 id="later">Autres jeux</h2>
             <div className="home-later">

@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
 
@@ -15,6 +16,8 @@ public sealed class StateBroadcaster(
     SceneStore scenes,
     SettingsStore settings,
     TableService table,
+    PeopleStore people,
+    GameMasterConnections connections,
     IHubContext<RemoteHub, IRemoteClient> hub) : BackgroundService
 {
     private static readonly TimeSpan MinimumInterval = TimeSpan.FromMilliseconds(50);
@@ -24,6 +27,7 @@ public sealed class StateBroadcaster(
     private int _libraryChanged;
     private int _scenesChanged;
     private int _tableChanged;
+    private int _peopleChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
         [.. library.All.Select(s =>
@@ -39,6 +43,7 @@ public sealed class StateBroadcaster(
         library.Changed += SendLibrary;
         scenes.Changed += SendScenes;
         table.Changed += SendTable;
+        people.Changed += OnPeopleChanged;
         try
         {
             await foreach (bool _ in _wake.Reader.ReadAllAsync(stoppingToken))
@@ -49,6 +54,8 @@ public sealed class StateBroadcaster(
                     await hub.Clients.All.Scenes(scenes.All);
                 if (Interlocked.Exchange(ref _tableChanged, 0) != 0)
                     await hub.Clients.All.Table(table.Status);
+                if (Interlocked.Exchange(ref _peopleChanged, 0) != 0)
+                    await hub.Clients.All.People(people.All);
                 await hub.Clients.All.State(audio.State);
                 await Task.Delay(MinimumInterval, stoppingToken);
             }
@@ -63,6 +70,7 @@ public sealed class StateBroadcaster(
             library.Changed -= SendLibrary;
             scenes.Changed -= SendScenes;
             table.Changed -= SendTable;
+            people.Changed -= OnPeopleChanged;
         }
     }
 
@@ -71,6 +79,13 @@ public sealed class StateBroadcaster(
     public void SendLibrary()
     {
         Interlocked.Exchange(ref _libraryChanged, 1);
+        _wake.Writer.TryWrite(true);
+    }
+
+    private void OnPeopleChanged()
+    {
+        connections.CloseOthers();
+        Interlocked.Exchange(ref _peopleChanged, 1);
         _wake.Writer.TryWrite(true);
     }
 

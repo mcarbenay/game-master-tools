@@ -227,6 +227,20 @@ public sealed class TableService(
         }
     }
 
+    /// <summary>What a scene of the campaign being played shows to everyone, or null for a mere ambiance.</summary>
+    public (string Title, string? ImagePath)? PictureOf(string sceneId)
+    {
+        if (settings.Read(s => s.Active)?.CampaignId is not { } id)
+            return null;
+        CampaignContent content = Require(id);
+        if (content.Scenes.FirstOrDefault(scene => scene.Id == sceneId) is not { } scene)
+            return null;
+        string? path = content.Medias.FirstOrDefault(media => media.Id == scene.ImageId && media.Kind == "image") is { } image
+            ? folder.MediaPath(id, image)
+            : null;
+        return (scene.Name, File.Exists(path) ? path : null);
+    }
+
     private string WorkshopAddress(string path) =>
         settings.Read(s => s.Workshop) is { } workshop
             ? $"{workshop}/api/campagnes{path}"

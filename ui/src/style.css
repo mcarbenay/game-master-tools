@@ -823,7 +823,12 @@ input[type='checkbox'] {
   font-size: 18px;
 }
 
-.home-games,
+.home-games {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+}
+
 .home-later,
 .campaigns {
   display: grid;
@@ -894,4 +899,149 @@ input[type='checkbox'] {
   .home footer {
     grid-column: 1 / -1;
   }
+}
+
+/* Accounts: arriving, waiting for the game */
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  min-height: 100dvh;
+  padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.welcome > * {
+  width: 100%;
+  max-width: 420px;
+}
+
+.welcome > img {
+  width: 96px;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.welcome form,
+.welcome-names {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.welcome .vg-button {
+  min-height: 52px;
+}
+
+/* The game master's side */
+
+.sharing {
+  overflow-y: auto;
+  max-height: 60dvh;
+  padding: 12px 16px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.room-panel {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.people {
+  display: grid;
+  gap: 4px;
+}
+
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 44px;
+}
+
+.people li > :first-child {
+  margin-right: auto;
+}
+
+.qr {
+  display: block;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.invitation .qr {
+  width: 220px;
+}
+
+.invitation > div {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 8px;
+}
+
+.invitation .vg-button {
+  justify-self: start;
+}
+
+@media (max-width: 480px) {
+  .emblem {
+    display: none;
+  }
+}
+
+/* Common screen, read from across the room */
+
+.common.vg-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  height: 100dvh;
+  padding: 4vh 4vw;
+  font-size: max(22px, 2.8vh);
+  text-align: center;
+  cursor: none;
+}
+
+.common.vg-screen .vg-name {
+  margin: 0;
+  font-size: max(36px, 8vh);
+}
+
+.common-logo {
+  width: min(60vw, 60vh);
+}
+
+.common .qr {
+  width: min(46vh, 70vw);
+}
+
+.common img.common-picture {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.common-black {
+  height: 100dvh;
+  background: #000;
+  cursor: none;
 }

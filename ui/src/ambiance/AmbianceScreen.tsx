@@ -9,6 +9,8 @@ import type { InstalledCampaign } from '../table/types';
 import type { AppState, Category, Scene } from './types';
 import type { Remote } from './useRemote';
 import { UpdatePanel } from '../updates/UpdatePanel';
+import { RoomPanel } from '../people/RoomPanel';
+import type { RoomState } from '../people/types';
 import type { Updates } from '../updates/useUpdates';
 
 const DEFAULT_OUTPUT = '';
@@ -19,9 +21,10 @@ interface Props {
   /** The campaign being played, or null with the sounds of the table alone. */
   campaign: InstalledCampaign | null;
   updates: Updates;
+  room: RoomState;
 }
 
-export function AmbianceScreen({ remote, state, campaign, updates }: Props) {
+export function AmbianceScreen({ remote, state, campaign, updates, room }: Props) {
   const { receivedAt, sounds, scenes, connected, error, send } = remote;
   const [view, setView] = useState<'play' | 'sounds'>('play');
   const [scene, setScene] = useState<Scene | null>(null);
@@ -29,6 +32,7 @@ export function AmbianceScreen({ remote, state, campaign, updates }: Props) {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const visible = sounds.filter((s) => matches(s, search));
   const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))];
@@ -52,6 +56,15 @@ export function AmbianceScreen({ remote, state, campaign, updates }: Props) {
           <button
             type="button"
             className="icon"
+            aria-label="Écran partagé et joueurs"
+            aria-pressed={sharing}
+            onClick={() => setSharing(!sharing)}
+          >
+            <Icon name="screen" />
+          </button>
+          <button
+            type="button"
+            className="icon"
             aria-label={updates.status?.available ? 'Réglages, mise à jour disponible' : 'Réglages'}
             data-badge={Boolean(updates.status?.available)}
             aria-pressed={editing}
@@ -60,6 +73,12 @@ export function AmbianceScreen({ remote, state, campaign, updates }: Props) {
             <Icon name="settings" />
           </button>
         </header>
+      )}
+
+      {sharing && !scene && (
+        <div className="sharing vg">
+          <RoomPanel room={room} remote={remote} />
+        </div>
       )}
 
       {editing && !scene && (

@@ -13,6 +13,15 @@ Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe de
 fichier `.campagne`, ou directement depuis l'atelier en indiquant son adresse. La
 réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
 
+## Écran partagé, MJ et joueurs
+
+`http://<adresse du Pi>:5080/ecran` s'ouvre sur la télé. Au repos, il affiche un QR code :
+le premier appareil qui le scanne devient le MJ, les suivants sont des joueurs. En partie,
+il montre le titre et l'illustration de la scène, et le MJ peut rappeler le QR code ou
+passer l'écran au noir. Le MJ ajoute ses autres tablettes et passe la main depuis la sienne.
+
+Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe dans la box.
+
 ## Ce qui marche
 
 - **Musiques** : une à la fois, en boucle ou non, avec fondu enchaîné de 3 s.
@@ -87,8 +96,13 @@ toujours détectés : utiliser « Relire les dossiers » dans les réglages.
 
 ## Sécurité
 
-Il n'y a pas de mot de passe : toute personne connectée au réseau local peut
-piloter le son. Ne pas exposer le port 5080 sur Internet.
+Il n'y a pas encore de mot de passe. La table reconnaît chaque appareil, et seul le MJ
+peut lancer une partie, piloter le son ou mettre à jour. Mais tant qu'il n'y a pas de MJ,
+le premier appareil du réseau local peut prendre ce rôle. Ne pas exposer le port 5080
+sur Internet.
+
+Si le MJ a perdu tous ses appareils, `touch ~/game-master-tools/nouveau-mj` sur le Pi
+permet au prochain qui ouvre la table de reprendre le rôle.
 
 ## Développer
 
@@ -108,6 +122,7 @@ Les Pi déjà installés la proposent alors.
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
+- `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/ambiance` : la télécommande, en React.

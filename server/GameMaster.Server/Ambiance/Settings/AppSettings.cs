@@ -1,5 +1,6 @@
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.People;
 using GameMaster.Server.Table;
 
 namespace GameMaster.Server.Ambiance.Settings;
@@ -26,6 +27,9 @@ public sealed class AppSettings
 
     /// <summary>The session launched last, by campaign id.</summary>
     public Dictionary<string, string> LastSessions { get; set; } = [];
+
+    public List<Person> People { get; set; } = [];
+    public List<Device> Devices { get; set; } = [];
 
     /// <summary>Address of the workshop, where campaigns are prepared.</summary>
     public string? Workshop { get; set; }

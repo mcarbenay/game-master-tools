@@ -2,6 +2,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
 
@@ -14,6 +15,7 @@ public interface IRemoteClient
     Task Library(IReadOnlyList<LibrarySound> sounds);
     Task Scenes(IReadOnlyList<Scene> scenes);
     Task Table(TableStatus table);
+    Task People(IReadOnlyList<Person> people);
 }
 
 public sealed record LibrarySound(
@@ -32,11 +34,18 @@ public sealed class RemoteHub(
     SceneStore scenes,
     SettingsStore settings,
     TableService table,
+    PeopleStore people,
+    Room room,
+    GameMasterConnections connections,
     StateBroadcaster broadcaster,
     ILogger<RemoteHub> logger) : Hub<IRemoteClient>
 {
+    public const string Path = "/ambiance/direct";
+
     public override async Task OnConnectedAsync()
     {
+        connections.Add(Context);
+        await Clients.Caller.People(people.All);
         await Clients.Caller.Library(broadcaster.CurrentLibrary());
         await Clients.Caller.Scenes(scenes.All);
         await Clients.Caller.Table(table.Status);
@@ -83,9 +92,22 @@ public sealed class RemoteHub(
     public Task DeleteCampaign(string campaignId) => TellErrors(() => Do(() => table.Delete(campaignId)));
     public Task SetWorkshop(string address) => TellErrors(() => Do(() => table.SetWorkshop(address)));
 
+    public void SetScreen(ScreenMode mode) => room.Screen = mode;
+    public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
+    public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
+
+    /// <summary>The address to show as a QR code, to add a device to the game master.</summary>
+    public string InviteDevice() => $"{room.JoinAddress}?mj={people.Invite().Code}";
+
     private static Task Do(Action action)
     {
         action();
+        return Task.CompletedTask;
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        connections.Remove(Context);
         return Task.CompletedTask;
     }
 
@@ -105,7 +127,7 @@ public sealed class RemoteHub(
         catch (Exception exception)
         {
             logger.LogWarning("Commande refusée : {Reason}", exception.Message);
-            throw new HubException(exception is KeyNotFoundException or FileNotFoundException or ArgumentException or CampaignException
+            throw new HubException(exception is KeyNotFoundException or FileNotFoundException or ArgumentException or CampaignException or PeopleException
                 ? exception.Message
                 : "Ce fichier est illisible ou son format n'est pas reconnu.");
         }

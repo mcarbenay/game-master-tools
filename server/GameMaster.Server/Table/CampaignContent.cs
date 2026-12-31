@@ -35,7 +35,8 @@ public sealed partial record CampaignContent(
     public sealed record Session(string Id, string Name, double Position);
 
     /// <param name="SessionId">Null for a generic step, offered in every session.</param>
-    public sealed record Scene(string Id, string Name, string? SessionId, string? AmbianceId, double Position);
+    /// <param name="ImageId">The picture shown on the common screen.</param>
+    public sealed record Scene(string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position);
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
     public sealed record Ambiance(

@@ -1,5 +1,6 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Person } from '../people/types';
 import type { TableStatus } from '../table/types';
 import type { AppState, Scene, Sound } from './types';
 
@@ -13,6 +14,7 @@ export function useRemote() {
   const [sounds, setSounds] = useState<Sound[]>([]);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [table, setTable] = useState<TableStatus | null>(null);
+  const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +34,7 @@ export function useRemote() {
     connection.on('Library', setSounds);
     connection.on('Scenes', setScenes);
     connection.on('Table', setTable);
+    connection.on('People', setPeople);
 
     // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
     const connect = async () => {
@@ -61,6 +64,19 @@ export function useRemote() {
     return () => window.clearTimeout(timer);
   }, [error]);
 
+  /** Like send, for the commands that answer something. */
+  const ask = useCallback(
+    async <T>(command: string): Promise<T | null> => {
+      try {
+        return await connection.invoke<T>(command);
+      } catch {
+        setError("La commande n'a pas abouti.");
+        return null;
+      }
+    },
+    [connection],
+  );
+
   const send = useCallback(
     async (command: string, ...args: unknown[]): Promise<boolean> => {
       if (connection.state !== HubConnectionState.Connected) return false;
@@ -76,7 +92,7 @@ export function useRemote() {
     [connection],
   );
 
-  return { state, receivedAt, sounds, scenes, table, connected, error, send };
+  return { state, receivedAt, sounds, scenes, table, people, connected, error, send, ask };
 }
 
 export type Remote = ReturnType<typeof useRemote>;

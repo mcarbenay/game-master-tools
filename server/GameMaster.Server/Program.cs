@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Remote;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using GameMaster.Server.Updates;
 
@@ -27,6 +28,10 @@ builder.Services.AddSingleton<AudioService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<AudioService>());
 builder.Services.AddSingleton<CampaignFolder>();
 builder.Services.AddSingleton<TableService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PeopleStore>();
+builder.Services.AddSingleton<Room>();
+builder.Services.AddSingleton<GameMasterConnections>();
 builder.Services.AddSingleton<StateBroadcaster>();
 builder.Services.AddHostedService(services => services.GetRequiredService<StateBroadcaster>());
 builder.Services.AddSingleton<UpdateService>();
@@ -38,21 +43,30 @@ WebApplication app = builder.Build();
 app.Logger.LogInformation("Données : {Directory}", app.Services.GetRequiredService<SettingsStore>().DataDirectory);
 app.Services.GetRequiredService<SoundLibrary>().Start();
 await app.Services.GetRequiredService<TableService>().StartAsync();
+app.Services.GetRequiredService<Room>(); // It follows the scenes from the start.
 
-app.UseWhen(context => context.Request.Path.StartsWithSegments("/ambiance/direct")
-    || context.Request.Path.StartsWithSegments(UpdateEndpoints.Path)
-    || context.Request.Path.StartsWithSegments(TableEndpoints.Path), branch => branch.Use(async (context, next) =>
+// The commands belong to the game master. The accounts and the common screen are for everyone in the house.
+string[] forGameMaster = [RemoteHub.Path, UpdateEndpoints.Path, TableEndpoints.Path];
+string[] forEveryone = [PeopleEndpoints.Path, RoomHub.Path];
+app.Use(async (context, next) =>
 {
-    if (SameOrigin.IsAllowed(context.Request))
-        await next(context);
-    else
+    bool command = forGameMaster.Any(path => context.Request.Path.StartsWithSegments(path));
+    bool guarded = command || forEveryone.Any(path => context.Request.Path.StartsWithSegments(path));
+    if (guarded && !SameOrigin.IsAllowed(context.Request))
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
-}));
+    else if (command && !context.IsGameMaster())
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    else
+        await next(context);
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapHub<RemoteHub>("/ambiance/direct");
+app.MapHub<RemoteHub>(RemoteHub.Path);
+app.MapHub<RoomHub>(RoomHub.Path);
+app.MapPeople();
 app.MapUpdates();
 app.MapTable();
+app.MapFallbackToFile("/ecran", "index.html");
 app.MapGet("/sante", () => Results.Text("ok"));
 app.Run();
 

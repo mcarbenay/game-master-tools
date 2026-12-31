@@ -93,7 +93,7 @@ public sealed class AudioService : BackgroundService
             // A general scene interrupts the story: this is the one to come back to.
             if (scene.Scenario is not null)
                 _storySceneId = scene.Id;
-            leaving = [.. _ambiences.Keys.Union(_startingAmbiences).Except(ambiences.Select(a => a.SoundId))];
+            leaving = scene.KeepSound ? [] : [.. _ambiences.Keys.Union(_startingAmbiences).Except(ambiences.Select(a => a.SoundId))];
             alreadyPlaying = musicIsKnown && _music?.Sound.Id == scene.Music.SoundId;
         }
 

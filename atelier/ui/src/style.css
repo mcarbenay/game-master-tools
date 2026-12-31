@@ -157,9 +157,15 @@ label > * {
   align-items: center;
   justify-content: space-between;
   min-height: 56px;
-  padding: 0 20px;
+  padding: 4px 20px;
   background: var(--text);
   color: #ffffff;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .top :focus-visible {

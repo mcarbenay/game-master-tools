@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearchParams } from 'wouter';
 import type { Versioned } from './api';
 import { AmbianceView } from './AmbianceView';
+import { Brand } from './Brand';
 import { CampaignMediaView } from './CampaignMediaView';
 import { CampaignSettings } from './CampaignSettings';
 import { useStore, type Entry } from './documentStore';
@@ -67,7 +68,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     <>
       <header className="top">
         <Link href="/">
-          <strong>Viginti · Atelier</strong>
+          <Brand />
         </Link>
         <SaveStatusLine
           entries={[campaignList, lore, ambiances, maps, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}

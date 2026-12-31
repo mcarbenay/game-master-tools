@@ -7,13 +7,14 @@ import { Redirect, Route, Switch } from 'wouter';
 import { CampaignPage } from './CampaignPage';
 import { HomePage } from './HomePage';
 import { campaigns, flushAll, hasUnsavedWork, refreshAll } from './stores';
+import { isUploading } from './uploads';
 
 function App() {
   useEffect(() => {
     refreshAll();
     const beforeLeaving = (event: BeforeUnloadEvent) => {
       flushAll();
-      if (hasUnsavedWork()) event.preventDefault();
+      if (hasUnsavedWork() || isUploading()) event.preventDefault();
     };
     window.addEventListener('focus', refreshAll);
     window.addEventListener('beforeunload', beforeLeaving);

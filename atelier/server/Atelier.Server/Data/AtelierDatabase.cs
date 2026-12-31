@@ -1,4 +1,6 @@
+using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
+using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
@@ -9,7 +11,6 @@ namespace Atelier.Server.Data;
 public sealed class AtelierDatabase
 {
     private readonly IMongoDatabase _database;
-    private readonly IMongoCollection<LoreEntry> _lore;
 
     static AtelierDatabase() =>
         ConventionRegistry.Register(
@@ -20,19 +21,38 @@ public sealed class AtelierDatabase
     public AtelierDatabase(IConfiguration configuration)
     {
         _database = new MongoClient(configuration["Mongo:Connection"]).GetDatabase(configuration["Mongo:Database"]);
-        _lore = _database.GetCollection<LoreEntry>("lore");
         Campaigns = new(_database.GetCollection<Campaign>("campaigns"));
-        Lore = new(_lore);
+        Lore = new(_database.GetCollection<LoreEntry>("lore"));
+        Ambiances = new(_database.GetCollection<Ambiance>("ambiances"));
+        MediaDocuments = _database.GetCollection<Media>("medias");
+        MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
+        Medias = new(MediaDocuments);
     }
 
     public VersionedCollection<Campaign> Campaigns { get; }
 
     public VersionedCollection<LoreEntry> Lore { get; }
 
-    public Task CreateIndexesAsync() =>
-        _lore.Indexes.CreateOneAsync(
-            new CreateIndexModel<LoreEntry>(Builders<LoreEntry>.IndexKeys.Ascending(entry => entry.CampaignId)));
+    public VersionedCollection<Ambiance> Ambiances { get; }
+
+    public VersionedCollection<Media> Medias { get; }
+
+    /// <summary>The same documents as <see cref="Medias"/>, for the searches and the reading of the folder.</summary>
+    public IMongoCollection<Media> MediaDocuments { get; }
+
+    public IMongoCollection<MediaFile> MediaFiles { get; }
+
+    public async Task CreateIndexesAsync()
+    {
+        await IndexByCampaignAsync<LoreEntry>("lore");
+        await IndexByCampaignAsync<Ambiance>("ambiances");
+    }
 
     public Task PingAsync(CancellationToken cancellation) =>
         _database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellation);
+
+    private Task IndexByCampaignAsync<T>(string collection)
+        where T : CampaignDocument =>
+        _database.GetCollection<T>(collection).Indexes.CreateOneAsync(
+            new CreateIndexModel<T>(Builders<T>.IndexKeys.Ascending(document => document.CampaignId)));
 }

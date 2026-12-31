@@ -25,6 +25,13 @@ public sealed class VersionedCollection<T>(IMongoCollection<T> collection)
     public Task<bool> ExistsAsync(string id, CancellationToken cancellation) =>
         collection.Find(WithId(id) & Live).AnyAsync(cancellation);
 
+    public async Task<T?> FindAsync(string id, CancellationToken cancellation) =>
+        await collection.Find(WithId(id) & Live).FirstOrDefaultAsync(cancellation);
+
+    /// <summary>For changes that cannot erase someone else's, such as adding to a list. The version stays.</summary>
+    public Task PatchAsync(string id, UpdateDefinition<T> changes, CancellationToken cancellation) =>
+        collection.UpdateOneAsync(WithId(id) & Live, changes, cancellationToken: cancellation);
+
     public Task InsertAsync(T document, CancellationToken cancellation) =>
         collection.InsertOneAsync(document, cancellationToken: cancellation);
 

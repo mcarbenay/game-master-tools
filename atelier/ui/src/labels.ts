@@ -1,4 +1,4 @@
-import type { GameSystem, LoreType } from './api';
+import type { GameSystem, LoreType, MediaKind } from './api';
 
 export const GAMES: Record<GameSystem, string> = {
   'ars-magica': 'Ars Magica',
@@ -16,3 +16,13 @@ export const LORE_TYPES: Record<LoreType, { one: string; many: string }> = {
 
 export const loreTypes = Object.keys(LORE_TYPES) as LoreType[];
 export const isLoreType = (value: string | null): value is LoreType => value !== null && value in LORE_TYPES;
+
+export const MEDIA_KINDS: Record<MediaKind, { one: string; many: string }> = {
+  image: { one: 'Image', many: 'Images' },
+  musique: { one: 'Musique', many: 'Musiques' },
+  fond: { one: 'Fond sonore', many: 'Fonds sonores' },
+  effet: { one: 'Effet', many: 'Effets' },
+};
+
+export const mediaKinds = Object.keys(MEDIA_KINDS) as MediaKind[];
+export const soundKinds = mediaKinds.filter((kind) => kind !== 'image');

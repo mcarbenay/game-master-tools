@@ -1,0 +1,242 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using SkiaSharp;
+
+namespace Atelier.Server.Tests;
+
+public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
+{
+    private readonly HttpClient _client = atelier.Client;
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    /// <summary>A file that every test can count on: a library never becomes empty by accident.</summary>
+    public async ValueTask InitializeAsync()
+    {
+        Write("musiques/temoin.mp3", "témoin");
+        await ReadFolderAsync();
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task Files_dropped_in_the_folder_are_described_from_their_names()
+    {
+        Write("effets/églises/cloche_fêlée 1.wav", "cloche");
+        Write("#1 thème.mp3", "thème");
+        Write("effets/notes.txt", "pas un son");
+        Write("@eaDir/cloche copie.wav", "dossier du NAS");
+        await ReadFolderAsync();
+
+        JsonNode bell = await FindOneAsync("cloche");
+        Assert.Equal("Cloche fêlée 1", (string?)bell["name"]);
+        Assert.Equal("effet", (string?)bell["kind"]);
+        Assert.Equal(bell["id"]!.ToString(), (await FindOneAsync("EGLISES felee"))["id"]!.ToString());
+        Assert.Equal("musique", (string?)(await FindOneAsync("thème"))["kind"]);
+        Assert.Empty(await SearchAsync("notes"));
+    }
+
+    [Fact]
+    public async Task A_moved_file_keeps_its_description_and_a_deleted_one_disappears()
+    {
+        Write("musiques/avant.mp3", "danse");
+        await ReadFolderAsync();
+        JsonNode media = await FindOneAsync("avant");
+        media["name"] = "Danse de village";
+        media["tags"] = new JsonArray("fête", " taverne ", "fête", "");
+        JsonNode saved = await ReadAsync(await _client.PutAsJsonAsync($"/api/medias/{media["id"]}", media, Cancellation));
+        Assert.Equal("""["fête","taverne"]""", saved["tags"]!.ToJsonString(Relaxed));
+
+        Directory.CreateDirectory(Path.Combine(atelier.LibraryRoot, "effets"));
+        File.Move(FullPath("musiques/avant.mp3"), FullPath("effets/apres.mp3"));
+        await ReadFolderAsync();
+        JsonNode moved = await FindOneAsync("fete taverne");
+        Assert.Equal((string?)media["id"], (string?)moved["id"]);
+        Assert.Equal("Danse de village", (string?)moved["name"]);
+        Assert.Equal("musique", (string?)moved["kind"]);
+        Assert.Equal("effets/apres.mp3", (string?)moved["path"]);
+
+        File.Delete(FullPath("effets/apres.mp3"));
+        await ReadFolderAsync();
+        Assert.Empty(await SearchAsync("danse"));
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/medias/{media["id"]}/fichier", Cancellation)).StatusCode);
+
+        Write("musiques/retour.mp3", "danse");
+        await ReadFolderAsync();
+        Assert.Equal("Danse de village", (string?)(await FindOneAsync("danse"))["name"]);
+    }
+
+    [Fact]
+    public async Task An_unmounted_drive_does_not_empty_the_library()
+    {
+        Write("musiques/durable.mp3", "durable");
+        await ReadFolderAsync();
+        string elsewhere = atelier.LibraryRoot + "-debranche";
+        Directory.Move(atelier.LibraryRoot, elsewhere);
+        try
+        {
+            Assert.Equal("introuvable", await ReadFolderAsync());
+            Assert.Equal(HttpStatusCode.InsufficientStorage, (await UploadAsync("x.mp3", "effet", "x"u8.ToArray())).StatusCode);
+            Assert.False(Directory.Exists(atelier.LibraryRoot));
+            Directory.CreateDirectory(atelier.LibraryRoot);
+            Assert.Equal("introuvable", await ReadFolderAsync());
+            Assert.Single(await SearchAsync("durable"));
+            Directory.Delete(atelier.LibraryRoot);
+        }
+        finally
+        {
+            Directory.Move(elsewhere, atelier.LibraryRoot);
+        }
+        Assert.Equal("a-jour", await ReadFolderAsync());
+    }
+
+    [Fact]
+    public async Task An_upload_is_stored_once_and_can_be_played_from_the_middle()
+    {
+        byte[] sound = Encoding.UTF8.GetBytes("un orage lointain");
+        JsonNode first = await ReadAsync(await UploadAsync("Orage: loin?.wav", "fond", sound));
+        Assert.Equal("fond", (string?)first["kind"]);
+        Assert.Equal("ambiances/Orage- loin-.wav", (string?)first["path"]);
+        JsonNode second = await ReadAsync(await UploadAsync("copie.wav", "effet", sound));
+        Assert.Equal((string?)first["path"], (string?)second["path"]);
+        JsonNode homonym = await ReadAsync(await UploadAsync("Orage: loin?.wav", "fond", "autre"u8.ToArray()));
+        Assert.Equal("ambiances/Orage- loin- (2).wav", (string?)homonym["path"]);
+
+        using HttpRequestMessage request = new(HttpMethod.Get, $"/api/medias/{first["id"]}/fichier");
+        request.Headers.Range = new RangeHeaderValue(3, 7);
+        HttpResponseMessage part = await _client.SendAsync(request, Cancellation);
+        Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
+        Assert.Equal("orage", await part.Content.ReadAsStringAsync(Cancellation));
+        Assert.Equal("audio/wav", part.Content.Headers.ContentType!.MediaType);
+
+        await ReadFolderAsync();
+        Assert.Equal(2, (await SearchAsync("orage")).Count);
+        Assert.Empty(Directory.GetFiles(atelier.LibraryRoot, ".envoi-*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }));
+    }
+
+    [Theory]
+    [InlineData("..%2F..%2Fpirate.mp3", HttpStatusCode.OK)]
+    [InlineData("virus.html", HttpStatusCode.BadRequest)]
+    [InlineData("dessin.svg", HttpStatusCode.BadRequest)]
+    public async Task An_upload_cannot_leave_the_library_or_bring_a_page(string name, HttpStatusCode expected)
+    {
+        HttpResponseMessage answer = await _client.PutAsync(
+            $"/api/medias/fichiers/{name}", new ByteArrayContent("contenu"u8.ToArray()), Cancellation);
+        Assert.Equal(expected, answer.StatusCode);
+        if (expected == HttpStatusCode.OK)
+            Assert.Equal("musiques/pirate.mp3", (string?)(await ReadAsync(answer))["path"]);
+    }
+
+    [Fact]
+    public async Task An_image_has_a_thumbnail()
+    {
+        using SKBitmap bitmap = new(2000, 1000);
+        bitmap.Erase(SKColors.DarkRed);
+        using SKData jpeg = bitmap.Encode(SKEncodedImageFormat.Jpeg, 90);
+        JsonNode image = await ReadAsync(await UploadAsync("carte.jpg", "effet", jpeg.ToArray()));
+        Assert.Equal("image", (string?)image["kind"]);
+
+        byte[] thumbnail = await _client.GetByteArrayAsync($"/api/medias/{image["id"]}/vignette", Cancellation);
+        SKImageInfo info = SKBitmap.DecodeBounds(thumbnail);
+        Assert.Equal((480, 240), (info.Width, info.Height));
+
+        image["kind"] = "effet";
+        HttpResponseMessage refused = await _client.PutAsJsonAsync($"/api/medias/{image["id"]}", image, Cancellation);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_image_that_cannot_be_decoded_is_sent_as_it_is()
+    {
+        JsonNode image = await ReadAsync(await UploadAsync("abimee.png", "", "pas une image"u8.ToArray()));
+        Assert.Equal("pas une image", await _client.GetStringAsync($"/api/medias/{image["id"]}/vignette", Cancellation));
+    }
+
+    [Fact]
+    public async Task A_campaign_takes_medias_from_the_library()
+    {
+        JsonNode media = await ReadAsync(await UploadAsync("marche.mp3", "musique", "marche"u8.ToArray()));
+        JsonNode campaign = await ReadAsync(await _client.PostAsJsonAsync("/api/campagnes", new { name = "C", game = "autre" }, Cancellation));
+        string medias = $"/api/campagnes/{campaign["id"]}/medias";
+
+        await _client.PutAsync($"{medias}/{media["id"]}", null, Cancellation);
+        await _client.PutAsync($"{medias}/{media["id"]}", null, Cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsync($"{medias}/inconnu", null, Cancellation)).StatusCode);
+        Assert.Single((await _client.GetFromJsonAsync<JsonArray>(medias, Cancellation))!);
+
+        campaign["text"] = "écrit en même temps";
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"/api/campagnes/{campaign["id"]}", campaign, Cancellation)).StatusCode);
+        Assert.Single((await _client.GetFromJsonAsync<JsonArray>(medias, Cancellation))!);
+
+        await _client.DeleteAsync($"{medias}/{media["id"]}", Cancellation);
+        Assert.Empty((await _client.GetFromJsonAsync<JsonArray>(medias, Cancellation))!);
+    }
+
+    [Fact]
+    public async Task An_ambiance_keeps_its_settings()
+    {
+        JsonNode campaign = await ReadAsync(await _client.PostAsJsonAsync("/api/campagnes", new { name = "C", game = "autre" }, Cancellation));
+        string ambiances = $"/api/campagnes/{campaign["id"]}/ambiances";
+        JsonNode ambiance = await ReadAsync(await _client.PostAsJsonAsync(ambiances, new { name = "Auberge" }, Cancellation));
+        ambiance["music"] = JsonNode.Parse("""{"mode":"jouer","mediaId":"m1","volume":60}""");
+        ambiance["backgrounds"] = JsonNode.Parse("""[{"mediaId":"f1","volume":40},{"mediaId":"f2","volume":0}]""");
+        ambiance["effectIds"] = new JsonArray("e1");
+        ambiance["light"] = JsonNode.Parse("""{"color":"#ffb347","power":80}""");
+        ambiance["general"] = true;
+        Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"{ambiances}/{ambiance["id"]}", ambiance, Cancellation)).StatusCode);
+
+        JsonNode read = Assert.Single((await _client.GetFromJsonAsync<JsonArray>(ambiances, Cancellation))!)!;
+        foreach (string field in new[] { "music", "backgrounds", "effectIds", "light", "general" })
+            Assert.Equal(ambiance[field]!.ToJsonString(), read[field]!.ToJsonString());
+
+        read["light"] = JsonNode.Parse("""{"color":"red","power":80}""");
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"{ambiances}/{read["id"]}", read, Cancellation)).StatusCode);
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions Relaxed =
+        new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private string FullPath(string relative) => Path.Combine(atelier.LibraryRoot, relative);
+
+    /// <summary>Old enough not to be taken for a copy in progress.</summary>
+    private void Write(string relative, string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FullPath(relative))!);
+        File.WriteAllText(FullPath(relative), content);
+        File.SetLastWriteTimeUtc(FullPath(relative), DateTime.UtcNow.AddHours(-1));
+    }
+
+    /// <returns>The state once the reading is over.</returns>
+    private async Task<string> ReadFolderAsync()
+    {
+        // The reading in progress, if any, may have started too early: wait for a whole one after it.
+        for (int i = 0; i < 2; i++)
+        {
+            await _client.PutAsync("/api/medias/lecture", null, Cancellation);
+            await Task.Delay(150, Cancellation);
+            while (await StateAsync() == "lecture")
+                await Task.Delay(20, Cancellation);
+        }
+        return await StateAsync();
+    }
+
+    private async Task<string> StateAsync() =>
+        (string)(await _client.GetFromJsonAsync<JsonNode>("/api/medias/etat", Cancellation))!["state"]!;
+
+    private Task<HttpResponseMessage> UploadAsync(string name, string type, byte[] content) =>
+        _client.PutAsync($"/api/medias/fichiers/{Uri.EscapeDataString(name)}?type={type}", new ByteArrayContent(content), Cancellation);
+
+    private async Task<JsonArray> SearchAsync(string query) =>
+        (JsonArray)(await _client.GetFromJsonAsync<JsonNode>($"/api/medias?recherche={Uri.EscapeDataString(query)}", Cancellation))!["items"]!;
+
+    private async Task<JsonNode> FindOneAsync(string query) => Assert.Single(await SearchAsync(query))!;
+
+    private static async Task<JsonNode> ReadAsync(HttpResponseMessage answer)
+    {
+        Assert.True(answer.IsSuccessStatusCode, $"{answer.StatusCode} {await answer.Content.ReadAsStringAsync(Cancellation)}");
+        return (await answer.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!;
+    }
+}

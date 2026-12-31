@@ -13,11 +13,17 @@ de jeu : l'atelier tourne sur un serveur de la maison, la table sur le Raspberry
 - **Enregistrement automatique**. Si la même fiche est modifiée à deux endroits,
   l'atelier demande quelle version garder.
 
-À venir : images et sons, sessions et scènes, export et envoi vers la table.
+- **Bibliothèque commune** : les images et les sons d'un dossier, avec mots-clés et
+  recherche, partagés par toutes les campagnes.
+- **Images et sons** d'une campagne : choisis dans la bibliothèque ou déposés sur la page.
+- **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
+
+À venir : cartes, sessions et scènes, export et envoi vers la table.
 
 ## Installer avec Dockge ou Komodo
 
-Créer une pile avec le contenu de [`compose.yaml`](compose.yaml), puis la démarrer.
+Créer une pile avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
+lignes marquées « À adapter », puis la démarrer.
 L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
 et prend quelques minutes.
 
@@ -31,7 +37,21 @@ Pour mettre à jour, dans le dossier de la pile :
 docker compose build --pull && docker compose up -d
 ```
 
+## Ranger la bibliothèque
+
+Tous les sous-dossiers sont lus, et leurs noms servent à la recherche. Un son est une
+musique, sauf dans un dossier `ambiances` (ou `fonds`) ou `effets` (ou `bruitages`).
+Le type et les mots-clés se changent ensuite dans l'atelier, qui ne modifie ni ne
+supprime jamais un fichier existant.
+
+- Le dossier est relu toutes les dix minutes, ou avec « Relire le dossier ».
+- Un fichier est reconnu à son contenu : le renommer ou le déplacer ne casse rien.
+- Images : JPEG, PNG, WebP, GIF, AVIF. Sons : WAV, MP3, FLAC, OGG, Opus, M4A, AAC.
+- Si le NAS est monté après le démarrage de la pile, redémarrer la pile.
+
 ## Sauvegarder
+
+La base contient les textes, les ambiances et les mots-clés, pas les fichiers du NAS.
 
 ```sh
 docker compose exec -T mongo mongodump --quiet --archive --gzip --db atelier > atelier.dump
@@ -50,6 +70,8 @@ dotnet run --project server/Atelier.Server
 npm --prefix ui install && npm --prefix ui run dev
 ```
 
+La bibliothèque est alors dans `server/Atelier.Server/donnees/bibliotheque`, à créer.
+
 Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.
 
 ## Choix
@@ -57,4 +79,5 @@ Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.
 - Un document MongoDB par fiche, avec un numéro de version : un enregistrement fait
   depuis une copie dépassée est refusé.
 - Les textes sont en Markdown. Un lien vers une fiche s'écrit `[@Nom](fiche:id)`.
+- Une image ou un son a pour identifiant l'empreinte SHA-256 du fichier.
 - Une suppression garde le document dans la base, avec une date de suppression.

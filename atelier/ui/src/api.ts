@@ -23,6 +23,32 @@ export interface LoreEntry extends Versioned {
   rolls: string;
 }
 
+export type MediaKind = 'image' | 'musique' | 'fond' | 'effet';
+
+export interface Media extends Versioned {
+  kind: MediaKind;
+  tags: string[];
+  /** Null when the file is no longer in the library. */
+  path: string | null;
+  size: number;
+}
+
+export interface Ambiance extends Versioned {
+  campaignId: string;
+  music: { mode: 'garder' | 'silence' | 'jouer'; mediaId: string | null; volume: number };
+  backgrounds: { mediaId: string; volume: number }[];
+  effectIds: string[];
+  light: { color: string; power: number } | null;
+  general: boolean;
+}
+
+export interface LibraryStatus {
+  state: 'lecture' | 'a-jour' | 'introuvable' | 'erreur';
+  done: number;
+  total: number;
+  unreadable: number;
+}
+
 export class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -33,10 +59,11 @@ export class HttpError extends Error {
 }
 
 async function send<T>(method: string, address: string, body?: object): Promise<T> {
+  const isFile = body instanceof Blob;
   const answer = await fetch(address, {
     method,
-    headers: body && { 'Content-Type': 'application/json' },
-    body: body && JSON.stringify(body),
+    headers: body && !isFile ? { 'Content-Type': 'application/json' } : undefined,
+    body: isFile ? body : body && JSON.stringify(body),
   });
   const text = await answer.text();
   const isJson = answer.headers.get('Content-Type')?.includes('json');
@@ -61,3 +88,24 @@ export const collectionAt = <T extends Versioned>(address: string): Collection<T
   remove: (id) => send('DELETE', `${address}/${id}`),
   restore: (id) => send('PUT', `${address}/${id}/restauration`),
 });
+
+export const fileAddress = (id: string) => `/api/medias/${id}/fichier`;
+export const thumbnailAddress = (id: string) => `/api/medias/${id}/vignette`;
+
+export const library = {
+  search: (query: string, kind: MediaKind | null, skip: number) =>
+    send<{ total: number; items: Media[] }>(
+      'GET',
+      `/api/medias?${new URLSearchParams({ recherche: query, type: kind ?? '', depuis: String(skip) })}`,
+    ),
+  status: () => send<LibraryStatus>('GET', '/api/medias/etat'),
+  readFolder: () => send('PUT', '/api/medias/lecture'),
+  upload: (file: File, kind: MediaKind) =>
+    send<Media>('PUT', `/api/medias/fichiers/${encodeURIComponent(file.name)}?type=${kind}`, file),
+};
+
+export const campaignMedias = {
+  list: (campaignId: string) => send<Media[]>('GET', `/api/campagnes/${campaignId}/medias`),
+  add: (campaignId: string, id: string) => send('PUT', `/api/campagnes/${campaignId}/medias/${id}`),
+  remove: (campaignId: string, id: string) => send('DELETE', `/api/campagnes/${campaignId}/medias/${id}`),
+};

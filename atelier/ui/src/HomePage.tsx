@@ -73,7 +73,9 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
           </button>
           {failed && <p role="alert">Le serveur ne répond pas. Rien n’a été créé.</p>}
         </form>
-        <UndoRemoval store={campaigns} />
+        <div className="toasts">
+          <UndoRemoval store={campaigns} />
+        </div>
       </main>
     </>
   );

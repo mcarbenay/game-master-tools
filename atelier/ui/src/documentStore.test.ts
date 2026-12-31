@@ -164,3 +164,10 @@ test('saves the last words before deleting, then undoes the deletion', async () 
   await store.undoRemoval();
   expect(store.getSnapshot().entries).toHaveLength(1);
 });
+
+test('a refresh takes what the server changed without a new version, and keeps the editor open', async () => {
+  server.documents.set('a', note({ text: 'déplacé' }));
+  await store.refresh();
+  expect(entry().document.text).toBe('déplacé');
+  expect(entry().epoch).toBe(0);
+});

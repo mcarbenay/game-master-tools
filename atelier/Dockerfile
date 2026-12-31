@@ -16,6 +16,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=server /app ./
 COPY --from=ui /wwwroot ./wwwroot
+# Ouvert à tous : le compte est choisi dans compose.yaml.
+RUN mkdir -m 777 /vignettes
+ENV Library__Directory=/bibliotheque Library__Thumbnails=/vignettes
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "atelier.dll"]

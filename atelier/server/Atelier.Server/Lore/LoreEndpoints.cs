@@ -1,3 +1,4 @@
+using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
 using MongoDB.Driver;
 
@@ -12,19 +13,7 @@ public static class LoreEndpoints
 {
     public static void MapLore(this IEndpointRouteBuilder routes)
     {
-        RouteGroupBuilder group = routes.MapGroup("/api/campagnes/{campaignId}/fiches");
-        group.AddEndpointFilter(async (context, next) =>
-        {
-            HttpContext http = context.HttpContext;
-            AtelierDatabase database = http.RequestServices.GetRequiredService<AtelierDatabase>();
-            string campaignId = (string)http.GetRouteValue("campaignId")!;
-            return await database.Campaigns.ExistsAsync(campaignId, http.RequestAborted)
-                ? await next(context)
-                : Results.NotFound();
-        });
-
-        group.MapGet("/", (string campaignId, AtelierDatabase database, CancellationToken cancellation) =>
-            database.Lore.ListAsync(In(campaignId), cancellation));
+        RouteGroupBuilder group = routes.MapCampaignCollection("fiches", database => database.Lore);
 
         group.MapPost("/", async (string campaignId, NewLoreEntry input, AtelierDatabase database, CancellationToken cancellation) =>
         {
@@ -46,18 +35,7 @@ public static class LoreEndpoints
                 .Set(entry => entry.KnownToPlayers, input.KnownToPlayers)
                 .Set(entry => entry.Acting, input.Acting)
                 .Set(entry => entry.Rolls, input.Rolls);
-            return (await database.Lore.UpdateAsync(In(campaignId), id, input.Version, changes, cancellation)).ToHttp();
+            return (await database.Lore.UpdateAsync(CampaignCollection.In<LoreEntry>(campaignId), id, input.Version, changes, cancellation)).ToHttp();
         });
-
-        group.MapDelete("/{id}", async (string campaignId, string id, AtelierDatabase database, CancellationToken cancellation) =>
-            await database.Lore.DeleteAsync(In(campaignId), id, cancellation) ? Results.NoContent() : Results.NotFound());
-
-        group.MapPut("/{id}/restauration", async (string campaignId, string id, AtelierDatabase database, CancellationToken cancellation) =>
-            await database.Lore.RestoreAsync(In(campaignId), id, cancellation) is { } entry
-                ? Results.Ok(entry)
-                : Results.NotFound());
     }
-
-    private static FilterDefinition<LoreEntry> In(string campaignId) =>
-        Builders<LoreEntry>.Filter.Eq(entry => entry.CampaignId, campaignId);
 }

@@ -1,9 +1,16 @@
+using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
+using Atelier.Server.Library;
 using Atelier.Server.Lore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<AtelierDatabase>();
+builder.Services.AddSingleton<MediaCatalog>();
+builder.Services.AddSingleton<LibraryFolder>();
+builder.Services.AddSingleton<Thumbnails>();
+builder.Services.AddSingleton<LibraryReader>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LibraryReader>());
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.RespectNullableAnnotations = true;
@@ -17,6 +24,9 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapCampaigns();
 app.MapLore();
+app.MapMedias();
+app.MapCampaignMedias();
+app.MapAmbiances();
 app.MapGet("/sante", async (AtelierDatabase database, CancellationToken cancellation) =>
 {
     await database.PingAsync(cancellation);

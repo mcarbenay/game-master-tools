@@ -1,23 +1,35 @@
-import { collectionAt, type Campaign, type LoreEntry } from './api';
+import { collectionAt, type Ambiance, type Campaign, type LoreEntry, type Media, type Versioned } from './api';
 import { DocumentStore } from './documentStore';
 
 export const campaigns = new DocumentStore<Campaign>(collectionAt('/api/campagnes'));
 
-const loreByCampaign = new Map<string, DocumentStore<LoreEntry>>();
+/** Only the medias seen so far: the library is too large to be loaded whole. */
+export const medias = new DocumentStore<Media>(collectionAt('/api/medias'));
 
-/** Stays in memory when leaving the campaign, so that a save in progress can finish. */
-export function loreOf(campaignId: string) {
-  let store = loreByCampaign.get(campaignId);
-  if (!store) {
-    store = new DocumentStore<LoreEntry>(collectionAt(`/api/campagnes/${campaignId}/fiches`));
-    loreByCampaign.set(campaignId, store);
-  }
-  return store;
+/** One store per campaign. It stays in memory, so that a save in progress can finish. */
+function perCampaign<T extends Versioned>(name: string) {
+  const stores = new Map<string, DocumentStore<T>>();
+  const of = (campaignId: string) => {
+    let store = stores.get(campaignId);
+    if (!store) {
+      store = new DocumentStore<T>(collectionAt(`/api/campagnes/${campaignId}/${name}`));
+      stores.set(campaignId, store);
+    }
+    return store;
+  };
+  return { of, all: () => [...stores.values()] };
 }
 
-const all = () => [campaigns, ...loreByCampaign.values()];
+const lore = perCampaign<LoreEntry>('fiches');
+const ambiances = perCampaign<Ambiance>('ambiances');
 
-export const refreshAll = () => all().forEach((store) => void store.refresh());
+export const loreOf = lore.of;
+export const ambiancesOf = ambiances.of;
+
+const refreshed = () => [campaigns, ...lore.all(), ...ambiances.all()];
+const all = () => [...refreshed(), medias];
+
+export const refreshAll = () => refreshed().forEach((store) => void store.refresh());
 export const flushAll = () => all().forEach((store) => store.flush());
 export const hasUnsavedWork = () =>
   all().some((store) => store.getSnapshot().entries.some((entry) => entry.status !== 'saved'));

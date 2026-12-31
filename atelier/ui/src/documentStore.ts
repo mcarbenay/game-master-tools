@@ -71,15 +71,14 @@ export class DocumentStore<T extends Versioned> {
 
     const listed = new Set(incoming.map((document) => document.id));
     for (const id of known) if (!listed.has(id) && this.entries.get(id)?.status === 'saved') this.entries.delete(id);
-    for (const document of incoming) {
-      const entry = this.entries.get(document.id);
-      if (!entry) {
-        if (!this.removed.has(document.id)) this.entries.set(document.id, { document, status: 'saved', epoch: 0 });
-      } else if (entry.status === 'saved' && document.version > entry.document.version) {
-        this.replace(entry, document);
-      }
-    }
+    this.receive(incoming);
     this.publish({ loading: 'ready' });
+  }
+
+  /** Adds or updates documents that were read some other way than by a refresh. */
+  absorb(incoming: T[]) {
+    this.receive(incoming);
+    this.publish();
   }
 
   async create(body: object): Promise<T> {
@@ -151,6 +150,21 @@ export class DocumentStore<T extends Versioned> {
     if (!entry) return;
     this.rebase(entry, restored);
     await this.save(id);
+  }
+
+  /** What is being edited here is never replaced. */
+  private receive(incoming: T[]) {
+    for (const document of incoming) {
+      const entry = this.entries.get(document.id);
+      if (!entry) {
+        if (!this.removed.has(document.id)) this.entries.set(document.id, { document, status: 'saved', epoch: 0 });
+      } else if (entry.status === 'saved' && document.version > entry.document.version) {
+        this.replace(entry, document);
+      } else if (entry.status === 'saved' && document.version === entry.document.version) {
+        // What the server changes by itself, such as the path of a file, leaves the version alone.
+        this.entries.set(document.id, { ...entry, document });
+      }
+    }
   }
 
   private replace(entry: Entry<T>, document: T) {
@@ -258,7 +272,7 @@ export class DocumentStore<T extends Versioned> {
 function sameContent<T extends Versioned>(sent: T, stored: T) {
   const comparable = (document: T): T => ({ ...document, name: document.name.trim(), version: 0, updatedAt: '' });
   const [a, b] = [comparable(sent), comparable(stored)];
-  return (Object.keys(b) as (keyof T)[]).every((key) => a[key] === b[key]);
+  return (Object.keys(b) as (keyof T)[]).every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 }
 
 export const useStore = <T extends Versioned>(store: DocumentStore<T>) =>

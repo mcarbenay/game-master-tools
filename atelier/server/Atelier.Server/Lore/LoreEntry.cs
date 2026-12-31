@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Atelier.Server.Data;
+using Atelier.Server.Campaigns;
 
 namespace Atelier.Server.Lore;
 
@@ -19,13 +19,9 @@ public enum LoreType
     Secret,
 }
 
-public sealed class LoreEntry : VersionedDocument
+public sealed class LoreEntry : CampaignDocument
 {
-    public required string CampaignId { get; init; }
-
     public required LoreType Type { get; init; }
-
-    public required string Name { get; init; }
 
     /// <summary>Markdown. A link to another entry is written <c>[@Name](fiche:id)</c>.</summary>
     public string Text { get; init; } = "";

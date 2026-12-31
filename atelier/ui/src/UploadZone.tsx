@@ -1,0 +1,75 @@
+import { useRef, useState, type DragEvent } from 'react';
+import type { Media, MediaKind } from './api';
+import { MEDIA_KINDS, soundKinds } from './labels';
+import { forgetFailures, upload, useUploads } from './uploads';
+
+const ACCEPTED = '.jpg,.jpeg,.png,.webp,.gif,.avif,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac';
+
+export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<void> | void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [soundKind, setSoundKind] = useState<MediaKind>('musique');
+  const [over, setOver] = useState(false);
+  const { done, total, failures } = useUploads();
+
+  const send = (files: FileList | null) => {
+    if (files?.length) upload([...files], soundKind, onStored);
+  };
+  const drop = (event: DragEvent) => {
+    event.preventDefault();
+    setOver(false);
+    send(event.dataTransfer.files);
+  };
+
+  return (
+    <div>
+      <div
+        className={over ? 'drop-zone over' : 'drop-zone'}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={drop}
+      >
+        <button onClick={() => picker.current?.click()}>Ajouter des fichiers</button>
+        <span className="quiet">ou dépose-les ici</span>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          accept={ACCEPTED}
+          onChange={(event) => {
+            send(event.target.files);
+            event.target.value = '';
+          }}
+        />
+        <label className="inline">
+          Ranger les sons comme
+          <select value={soundKind} onChange={(event) => setSoundKind(event.target.value as MediaKind)}>
+            {soundKinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {MEDIA_KINDS[kind].one}
+              </option>
+            ))}
+          </select>
+        </label>
+        {done < total && (
+          <span role="status">
+            Envoi du fichier {done + 1} sur {total}…
+          </span>
+        )}
+      </div>
+      {failures.length > 0 && (
+        <div className="notice" role="alert">
+          <ul>
+            {failures.map((failure, index) => (
+              <li key={index}>{failure}</li>
+            ))}
+          </ul>
+          <button onClick={forgetFailures}>Compris</button>
+        </div>
+      )}
+    </div>
+  );
+}

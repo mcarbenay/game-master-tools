@@ -5,10 +5,16 @@ services:
   atelier:
     build: https://github.com/mcarbenay/game-master-tools.git#main:atelier
     restart: unless-stopped
+    # À adapter : le compte qui peut écrire dans le dossier de la bibliothèque.
+    user: "1000:1000"
     ports:
       - "5090:8080"
     environment:
       Mongo__Connection: mongodb://mongo:27017
+    volumes:
+      # À adapter, avant les deux-points : le dossier d'images et de sons, sur le NAS.
+      - /mnt/nas/jdr:/bibliotheque
+      - vignettes:/vignettes
     depends_on:
       mongo:
         condition: service_healthy
@@ -25,3 +31,6 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+
+volumes:
+  vignettes:

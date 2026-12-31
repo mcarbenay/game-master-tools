@@ -1,0 +1,51 @@
+import { QrCode } from './QrCode';
+import type { RoomState } from './types';
+
+/** The screen everyone looks at. It never shows what only the game master may know. */
+export function CommonScreen({ room }: { room: RoomState }) {
+  const { playing, screen, scene, joinAddress, present, needsGameMaster } = room;
+  const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
+
+  if (playing !== null && screen === 'black') return <main className="common-black" aria-label="Écran noir" />;
+
+  if (playing === null || screen === 'join') {
+    return (
+      <main className="common vg vg-screen" onClick={fullScreen}>
+        <img className="common-logo" src="/viginti.svg" alt="Viginti" />
+        <QrCode text={joinAddress} label="QR code pour rejoindre la table" />
+        <p>
+          {needsGameMaster ? 'MJ, scanne ce code avec ta tablette.' : 'Scanne ce code pour rejoindre la table.'}
+          <br />
+          <span className="vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</span>
+        </p>
+        {present.length > 0 && <p>À table : {present.join(', ')}</p>}
+      </main>
+    );
+  }
+
+  return (
+    <main className="common-game vg vg-screen" onClick={fullScreen}>
+      <h1 className="vg-name">{scene?.title ?? (playing || 'Viginti')}</h1>
+      <div className="vg-map">
+        {scene?.image ? <img key={scene.image} src={scene.image} alt="" /> : <div className="vg-grid" />}
+      </div>
+      {/* Timer, counters and rolls: their places, until they exist. */}
+      <aside aria-hidden="true">
+        <div className="vg-dial soon">
+          <strong>0:00</strong>
+        </div>
+        <div className="vg-counter soon">
+          <span>Compteurs</span>
+          <strong>0</strong>
+        </div>
+        <div className="vg-result soon">
+          <div className="vg-dial">
+            <strong>0</strong>
+          </div>
+          <span>Derniers jets</span>
+        </div>
+        <img src="/viginti.svg" alt="" />
+      </aside>
+    </main>
+  );
+}

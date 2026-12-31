@@ -1,0 +1,26 @@
+namespace GameMaster.Server.Table;
+
+/// <summary>What the table is doing. The settings hold null when nothing is running.</summary>
+/// <param name="CampaignId">Null to play with the sounds and scenes of the table alone.</param>
+public sealed record ActiveGame(string? CampaignId, string? SessionId);
+
+/// <summary>The state of the table, sent to every screen.</summary>
+/// <param name="Workshop">Address of the workshop, or null when it is not known yet.</param>
+public sealed record TableStatus(
+    ActiveGame? Active, IReadOnlyList<InstalledCampaign> Campaigns, Installing? Installing, string? Workshop);
+
+/// <param name="LastSessionId">The session launched last, to propose first.</param>
+public sealed record InstalledCampaign(
+    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, string? LastSessionId);
+
+public sealed record InstalledSession(string Id, string Name);
+
+/// <param name="Name">Null while a file sent by a screen has not been opened yet.</param>
+/// <param name="Received">In bytes.</param>
+/// <param name="Unpacking">Everything has arrived.</param>
+public sealed record Installing(string? Name, long Received, bool Unpacking);
+
+/// <param name="Missing">How many images or sounds were missing or damaged.</param>
+public sealed record InstallResult(string Id, string Name, int Missing);
+
+public sealed record WorkshopCampaign(string Id, string Name, string Game);

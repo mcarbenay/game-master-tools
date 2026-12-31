@@ -1,4 +1,132 @@
 # game-master-tools
 
-Outils pour maîtres de jeu de rôle, en commençant par la gestion d'ambiance :
-musique, effets sonores et éclairage.
+Outils pour maîtres de jeu de rôle. Le premier module est la gestion d'ambiance :
+un Raspberry Pi joue le son, et n'importe quel écran du réseau local sert de
+télécommande.
+
+## L'accueil
+
+Quand rien n'est lancé, tous les écrans montrent l'accueil. On y lance une session
+d'une campagne installée, ou l'ambiance seule avec les sons rangés sur la table.
+
+Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe depuis un
+fichier `.campagne`, ou directement depuis l'atelier en indiquant son adresse. La
+réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
+
+## Écran partagé, MJ et joueurs
+
+`http://<adresse du Pi>:5080/ecran` s'ouvre sur la télé. Au repos, il affiche un QR code :
+le premier appareil qui le scanne devient le MJ, les suivants sont des joueurs. En partie,
+il montre le titre et l'illustration de la scène, et le MJ peut rappeler le QR code ou
+passer l'écran au noir. Le MJ ajoute ses autres tablettes et passe la main depuis ses réglages.
+
+Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe dans la box.
+
+## Ce qui marche
+
+- **Musiques** : une à la fois, en boucle ou non, avec fondu enchaîné de 3 s.
+- **Sons de fond** : plusieurs à la fois, en boucle, avec un volume chacun.
+- **Effets** : jusqu'à 16 superposés.
+- **Scènes** : une musique, des sons de fond avec leur volume et les effets utiles,
+  lancés d'un geste. La zone « Ambiance » montre celle du scénario en cours et les
+  ambiances générales, pour quand la partie dérape ; les autres se déplient.
+- **Favoris** : les effets toujours à portée, quelle que soit la scène.
+- **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
+  en joue une au hasard.
+- Un volume par catégorie, un volume général et un bouton « Tout couper ».
+- Le choix de la sortie audio. Si elle est débranchée, le son passe sur une
+  autre, puis revient quand elle est rebranchée.
+- Les écrans connectés restent synchronisés.
+
+Formats : WAV, MP3, FLAC, OGG, Opus, M4A et AAC. Pour une boucle sans raccord,
+préférer WAV, FLAC ou OGG.
+
+## Installer sur le Raspberry Pi
+
+Il faut un système 64 bits. .NET n'a pas besoin d'être installé.
+
+```sh
+tar xzf game-master-tools-pi64.tar.gz
+./game-master-tools/installer.sh
+```
+
+## Mettre à jour
+
+Quand une nouvelle version existe, un point apparaît sur le bouton des réglages de
+la télécommande. « Mettre à jour » la télécharge, la vérifie et redémarre le
+service ; le son s'arrête pendant ce temps. Si elle ne répond pas, le Pi remet
+l'ancienne. Rien ne s'installe tout seul, et sans Internet tout continue de marcher.
+
+L'archive ci-dessus peut aussi se réinstaller à la main. Dans tous les cas, les
+sons, les scènes et les réglages sont conservés.
+
+| Pour | Commande |
+|---|---|
+| Voir les messages | `journalctl --user -u game-master-tools -f` |
+| Redémarrer | `systemctl --user restart game-master-tools` |
+| Arrêter | `systemctl --user stop game-master-tools` |
+
+## Ranger ses sons
+
+Tout est dans `~/game-master-tools` :
+
+```
+sons/musiques/     sons/ambiances/     sons/effets/
+reglages.json
+```
+
+Un sous-dossier devient un groupe à l'écran : `sons/musiques/taverne/danse.flac`
+apparaît dans le groupe « Taverne ». Les nouveaux fichiers sont détectés tout seuls.
+
+### Ajouter un dossier du réseau
+
+Monter d'abord le partage sur le Pi, arrêter le service, puis compléter
+`folders` dans `reglages.json` :
+
+```json
+"folders": [
+  { "path": "/home/pi/game-master-tools/sons" },
+  { "path": "/mnt/nas/jdr", "copyBeforePlaying": true }
+]
+```
+
+`copyBeforePlaying` copie chaque fichier sur le Pi avant de le jouer, pour qu'une
+coupure du réseau n'arrête pas le son. Les ajouts sur un partage ne sont pas
+toujours détectés : utiliser « Relire les dossiers de sons » dans les réglages.
+
+## Sécurité
+
+Il n'y a pas encore de mot de passe. La table reconnaît chaque appareil, et seul le MJ
+peut lancer une partie, piloter le son ou mettre à jour. Mais tant qu'il n'y a pas de MJ,
+le premier appareil du réseau local peut prendre ce rôle. Ne pas exposer le port 5080
+sur Internet.
+
+Si le MJ a perdu tous ses appareils, `touch ~/game-master-tools/nouveau-mj` sur le Pi
+permet au prochain qui ouvre la table de reprendre le rôle.
+
+## Développer
+
+Il faut .NET 10 et Node 22.
+
+```sh
+dotnet run --project server/GameMaster.Server -- --donnees ./donnees
+npm --prefix ui install && npm --prefix ui run dev     # http://localhost:5173
+dotnet test
+deploy/publier-pi.sh 0.3.0                             # archive pour le Pi
+```
+
+À chaque changement de la table sur `main`, GitHub lance les tests, essaie
+l'application sur une machine ARM et met une nouvelle version en téléchargement.
+Les Pi déjà installés la proposent alors.
+
+- `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
+  Chaque futur module aura son dossier à côté.
+- `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
+- `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
+- `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
+  prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
+- `ui/src/storyteller` : l'écran du MJ, avec ses six zones. Ce qui n'existe pas encore
+  est dessiné, mais grisé.
+- `ui/src/ambiance` : le son et les scènes, en React.
+- `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
+  aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.

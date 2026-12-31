@@ -1,0 +1,73 @@
+using GameMaster.Server.Ambiance.Audio;
+using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Remote;
+using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.People;
+using GameMaster.Server.Table;
+using GameMaster.Server.Updates;
+
+// The static files sit next to the program, wherever it is launched from.
+WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
+
+string dataDirectory = builder.Configuration["donnees"]
+    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "game-master-tools");
+if (string.IsNullOrEmpty(builder.Configuration["urls"]))
+    builder.WebHost.UseUrls("http://0.0.0.0:5080");
+
+builder.Services.AddSingleton(services =>
+    new SettingsStore(dataDirectory, services.GetRequiredService<ILogger<SettingsStore>>()));
+builder.Services.AddSingleton<SoundLibrary>();
+builder.Services.AddSingleton<LocalCopies>();
+builder.Services.AddSingleton<SceneStore>();
+builder.Services.AddSingleton<AudioService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AudioService>());
+builder.Services.AddSingleton<CampaignFolder>();
+builder.Services.AddSingleton<TableService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PeopleStore>();
+builder.Services.AddSingleton<Room>();
+builder.Services.AddSingleton<GameMasterConnections>();
+builder.Services.AddSingleton<StateBroadcaster>();
+builder.Services.AddHostedService(services => services.GetRequiredService<StateBroadcaster>());
+builder.Services.AddSingleton<UpdateService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<UpdateService>());
+builder.Services.ConfigureHttpJsonOptions(options => AppJson.Configure(options.SerializerOptions));
+builder.Services.AddSignalR().AddJsonProtocol(options => AppJson.Configure(options.PayloadSerializerOptions));
+
+WebApplication app = builder.Build();
+app.Logger.LogInformation("Données : {Directory}", app.Services.GetRequiredService<SettingsStore>().DataDirectory);
+app.Services.GetRequiredService<SoundLibrary>().Start();
+await app.Services.GetRequiredService<TableService>().StartAsync();
+app.Services.GetRequiredService<Room>(); // It follows the scenes from the start.
+
+// The commands belong to the game master. The accounts and the common screen are for everyone in the house.
+string[] forGameMaster = [RemoteHub.Path, UpdateEndpoints.Path, TableEndpoints.Path];
+string[] forEveryone = [PeopleEndpoints.Path, RoomHub.Path];
+app.Use(async (context, next) =>
+{
+    bool command = forGameMaster.Any(path => context.Request.Path.StartsWithSegments(path));
+    bool guarded = command || forEveryone.Any(path => context.Request.Path.StartsWithSegments(path));
+    if (guarded && !SameOrigin.IsAllowed(context.Request))
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+    else if (command && !context.IsGameMaster())
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+    else
+        await next(context);
+});
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapHub<RemoteHub>(RemoteHub.Path);
+app.MapHub<RoomHub>(RoomHub.Path);
+app.MapPeople();
+app.MapUpdates();
+app.MapTable();
+app.MapFallbackToFile("/ecran", "index.html");
+app.MapGet("/sante", () => Results.Text("ok"));
+app.Run();
+
+public partial class Program;

@@ -65,6 +65,17 @@ public static class FileConventions
         _ => "musiques",
     };
 
+    /// <summary>Removes folders and what Windows shares refuse in a name.</summary>
+    public static string CleanFileName(string name)
+    {
+        // The address keeps an encoded slash as it is.
+        char[] cleaned = [.. name.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase).Split('/', '\\')[^1].Select(c => c < ' ' || "<>:\"|?*".Contains(c) ? '-' : c)];
+        string result = new string(cleaned).TrimStart('.', ' ');
+        string extension = Path.GetExtension(result);
+        string stem = Path.GetFileNameWithoutExtension(result).Trim();
+        return (stem.Length == 0 ? "sans nom" : stem.Length > 80 ? stem[..80].TrimEnd() : stem) + extension;
+    }
+
     public static string TitleOf(string path)
     {
         string name = Path.GetFileNameWithoutExtension(path);

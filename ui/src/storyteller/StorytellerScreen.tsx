@@ -1,0 +1,216 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Icon, type IconName } from '../ambiance/Icon';
+import { SceneEditor, sceneFromCurrentSound } from '../ambiance/SceneEditor';
+import type { AppState, Scene } from '../ambiance/types';
+import type { Remote } from '../ambiance/useRemote';
+import type { RoomState, ScreenMode } from '../people/types';
+import type { InstalledCampaign } from '../table/types';
+import { AmbianceZone } from './AmbianceZone';
+import { MapZone } from './MapZone';
+import { SoundLibrary } from './SoundLibrary';
+import { StoryZone } from './StoryZone';
+import { ActionsZone, CharactersZone, UniverseZone } from './UpcomingZones';
+import { useStory } from './useStory';
+
+const upcomingTools: { icon: IconName; label: string }[] = [
+  { icon: 'rules', label: 'Règles' },
+  { icon: 'edit', label: 'Note' },
+  { icon: 'timer', label: 'Minuteur' },
+  { icon: 'die', label: 'Jet secret' },
+];
+
+const shownToPlayers: Record<ScreenMode, string> = {
+  scene: 'Les joueurs voient la scène',
+  join: 'Les joueurs voient le QR code',
+  black: 'Écran noir',
+};
+
+type Zone = 'story' | 'universe' | 'ambiance' | 'characters' | 'actions' | 'map';
+
+interface Props {
+  remote: Remote;
+  state: AppState;
+  /** The campaign being played, or null with the sounds of the table alone. */
+  campaign: InstalledCampaign | null;
+  updateReady: boolean;
+  onSettings: () => void;
+  room: RoomState;
+}
+
+/** The screen of the game master: immediate tools above, one open zone, the others summed up beside it. */
+export function StorytellerScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
+  const { sounds, scenes, people, connected, error, send } = remote;
+  const [zone, setZone] = useState<Zone>('ambiance');
+  const [library, setLibrary] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [edited, setEdited] = useState<Scene | null>(null);
+  const story = useStory(state, scenes);
+  const content = useRef<HTMLElement>(null);
+
+  const { output, music } = state;
+  const missing = output.selected !== null && !output.available.includes(output.selected);
+  const players = people.filter((p) => !p.gameMaster);
+  const black = room.screen === 'black';
+  const name = campaign?.name ?? 'Ambiance';
+
+  const soundName = (id: string) => sounds.find((s) => s.id === id)?.name ?? [];
+  const heard = [...(music ? [music.soundId] : []), ...state.ambiences].flatMap(soundName).join(', ');
+
+  const open = (next: Zone) => {
+    setZone(next);
+    setLibrary(false);
+    // On a phone, the zone opens under the summaries.
+    requestAnimationFrame(() => content.current?.scrollIntoView({ block: 'start' }));
+  };
+
+  if (edited) {
+    return (
+      <div className="app">
+        <SceneEditor
+          key={edited.id}
+          initial={edited}
+          scenarios={campaign ? null : story.scenarios}
+          sounds={sounds}
+          send={send}
+          onClose={() => setEdited(null)}
+        />
+      </div>
+    );
+  }
+
+  const summary = (id: Zone, title: string, first: ReactNode, second?: ReactNode) => (
+    <button type="button" className="vg-zone" aria-expanded={zone === id} onClick={() => open(id)}>
+      <strong>{title}</strong>
+      <span>{first}</span>
+      {second && <span className="vg-quiet">{second}</span>}
+    </button>
+  );
+  const soon = <span className="vg-quiet">À venir</span>;
+
+  return (
+    <div className="storyteller vg">
+      <header className="vg-tablebar">
+        <button
+          type="button"
+          className="campaign-menu"
+          aria-label={`${name}, réglages${updateReady ? ', mise à jour disponible' : ''}`}
+          data-badge={updateReady}
+          onClick={onSettings}
+        >
+          <Icon name="menu" />
+          <img className="vg-emblem" src="/embleme.svg" alt="" />
+          <span className="vg-name">{name}</span>
+        </button>
+        <div className="tools">
+          <button
+            type="button"
+            className="vg-button"
+            aria-label={music?.paused ? 'Reprendre' : 'Pause'}
+            aria-pressed={music?.paused ?? false}
+            disabled={!music}
+            onClick={() => void send('PauseMusic', !music?.paused)}
+          >
+            <Icon name={music?.paused ? 'play' : 'pause'} />
+            <span>{music?.paused ? 'Reprendre' : 'Pause'}</span>
+          </button>
+          {upcomingTools.map((tool) => (
+            <button key={tool.label} type="button" className="vg-button" aria-label={tool.label} disabled>
+              <Icon name={tool.icon} />
+              <span>{tool.label}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="vg-button"
+            aria-label="Écran noir"
+            aria-pressed={black}
+            onClick={() => void send('SetScreen', black ? 'scene' : 'black')}
+          >
+            <Icon name="screen" />
+            <span>Écran noir</span>
+          </button>
+          <button
+            type="button"
+            className="vg-button is-stop"
+            aria-label="Tout couper"
+            onClick={() => void send('Silence')}
+          >
+            <Icon name="mute" />
+            <span>Tout couper</span>
+          </button>
+        </div>
+      </header>
+
+      <div role="status" className="notices">
+        {!connected && <p className="notice">Connexion perdue. Nouvelle tentative en cours…</p>}
+        {connected && !output.active && <p className="notice">Aucune sortie audio ne répond.</p>}
+        {connected && output.active && missing && (
+          <p className="notice">
+            {output.selected} est débranchée. Le son sort par {output.active}.
+          </p>
+        )}
+        {error && <p className="notice">{error}</p>}
+      </div>
+
+      <div className="zones">
+        <nav aria-label="Zones de l'écran">
+          {summary(
+            'story',
+            'Scénario',
+            story.current?.name ?? story.scenario ?? 'Aucun scénario',
+            story.current && story.scenes.includes(story.current)
+              ? `Scène ${story.scenes.indexOf(story.current) + 1} sur ${story.scenes.length}`
+              : story.scenes.length > 0 && 'Pas encore commencé',
+          )}
+          {summary('universe', 'Univers et PNJ', soon)}
+          {summary(
+            'ambiance',
+            'Ambiance',
+            scenes.find((s) => s.id === state.sceneId)?.name ?? 'Aucune scène',
+            heard || 'Silence',
+          )}
+          {summary(
+            'characters',
+            'Personnages',
+            players.map((p) => p.name).join(', ') || 'Aucun joueur',
+            'Fiches à venir',
+          )}
+          {summary('actions', 'Actions', soon)}
+          {summary('map', 'Table virtuelle', room.scene?.title ?? name, shownToPlayers[room.screen])}
+        </nav>
+        <main ref={content}>
+          {zone === 'story' && <StoryZone story={story} send={send} />}
+          {zone === 'universe' && <UniverseZone />}
+          {zone === 'ambiance' &&
+            (library ? (
+              <SoundLibrary
+                state={state}
+                sounds={sounds}
+                editing={editing}
+                onEditing={setEditing}
+                onClose={() => setLibrary(false)}
+                send={send}
+              />
+            ) : (
+              <AmbianceZone
+                state={state}
+                story={story}
+                scenes={scenes}
+                sounds={sounds}
+                editing={editing}
+                onEditing={setEditing}
+                onLibrary={() => setLibrary(true)}
+                onEdit={(scene) =>
+                  setEdited(scene ?? sceneFromCurrentSound(state, sounds, campaign ? null : story.scenario))
+                }
+                send={send}
+              />
+            ))}
+          {zone === 'characters' && <CharactersZone players={players} />}
+          {zone === 'actions' && <ActionsZone players={players} />}
+          {zone === 'map' && <MapZone room={room} send={send} />}
+        </main>
+      </div>
+    </div>
+  );
+}

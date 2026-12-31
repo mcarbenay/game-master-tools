@@ -5,15 +5,18 @@ import type { Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { GAMES } from './labels';
 import { campaigns } from './stores';
+import { ExportCampaign } from './ExportCampaign';
 import { TextEditor } from './TextEditor';
+import type { CampaignMedias } from './useCampaignMedias';
 
 interface Props {
   campaign: Entry<Campaign>;
   lore: LoreEntry[];
+  medias: CampaignMedias;
   root: string;
 }
 
-export function CampaignSettings({ campaign, lore, root }: Props) {
+export function CampaignSettings({ campaign, lore, medias, root }: Props) {
   const { document } = campaign;
   const [, navigate] = useLocation();
   const [confirming, setConfirming] = useState(false);
@@ -53,6 +56,7 @@ export function CampaignSettings({ campaign, lore, root }: Props) {
         onChange={(text) => edit({ text })}
         onOpen={(id) => navigate(`${root}/univers?fiche=${id}`)}
       />
+      <ExportCampaign campaign={document} medias={medias.entries.map((entry) => entry.document)} />
       {confirming ? (
         <div className="notice" role="alert">
           <p>Supprimer la campagne « {document.name} » et ses {lore.length} fiches ?</p>

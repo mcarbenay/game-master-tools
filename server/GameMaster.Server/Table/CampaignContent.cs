@@ -1,0 +1,97 @@
+using System.IO.Compression;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace GameMaster.Server.Table;
+
+/// <summary>Something about a campaign that cannot be done, with the reason to show.</summary>
+public sealed class CampaignException(string reason) : Exception(reason);
+
+/// <summary>
+/// What the table reads in the campagne.json of a .campagne file, written by the workshop.
+/// The rest of the file is kept on disk, for the screens to come.
+/// </summary>
+public sealed partial record CampaignContent(
+    int Format,
+    DateTimeOffset ExportedAt,
+    CampaignContent.Header Campaign,
+    IReadOnlyList<CampaignContent.Session> Sessions,
+    IReadOnlyList<CampaignContent.Scene> Scenes,
+    IReadOnlyList<CampaignContent.Ambiance> Ambiances,
+    IReadOnlyList<CampaignContent.Media> Medias)
+{
+    public const string FileName = "campagne.json";
+    private const int KnownFormat = 1;
+    private const long MaxLength = 200_000_000;
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
+
+    public sealed record Header(string Id, string Name, string Game);
+
+    public sealed record Session(string Id, string Name, double Position);
+
+    /// <param name="SessionId">Null for a generic step, offered in every session.</param>
+    /// <param name="ImageId">The picture shown on the common screen.</param>
+    public sealed record Scene(string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position);
+
+    /// <param name="General">For when the game takes an unexpected turn.</param>
+    public sealed record Ambiance(
+        string Id, string Name, Music Music, IReadOnlyList<Background> Backgrounds, IReadOnlyList<string> EffectIds, bool General);
+
+    /// <param name="Mode">"garder", "silence" or "jouer".</param>
+    /// <param name="Volume">From 0 to 100.</param>
+    public sealed record Music(string Mode, string? MediaId, float Volume);
+
+    public sealed record Background(string MediaId, float Volume);
+
+    /// <param name="Id">The SHA-256 of the file.</param>
+    /// <param name="Kind">"image", "musique", "fond" or "effet".</param>
+    /// <param name="Path">Null when the workshop had lost the file.</param>
+    public sealed record Media(string Id, string Name, string Kind, string? Path, long Size)
+    {
+        public string FileName => Id + System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
+        public string EntryName => $"medias/{FileName}";
+    }
+
+    public static async Task<CampaignContent> ReadAsync(ZipArchive archive, CancellationToken cancellation)
+    {
+        if (archive.GetEntry(FileName) is not { Length: <= MaxLength } entry)
+            throw new CampaignException("Ce fichier n'est pas une campagne.");
+        await using Stream stream = await entry.OpenAsync(cancellation);
+        return await ReadAsync(stream, cancellation);
+    }
+
+    public static async Task<CampaignContent> ReadAsync(Stream stream, CancellationToken cancellation)
+    {
+        try
+        {
+            using JsonDocument json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
+            // Checked first: the rest of a newer file may not have the expected shape.
+            if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > KnownFormat)
+                throw new CampaignException("Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie.");
+            CampaignContent? content = json.Deserialize<CampaignContent>(Options);
+            // The identifiers become names of folders and files.
+            if (content is not null
+                && Identifier().IsMatch(content.Campaign.Id)
+                && content.Medias.All(media => MediaFileName().IsMatch(media.FileName)))
+                return content;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
+        {
+            // Told below.
+        }
+        throw new CampaignException("Ce fichier de campagne est abîmé.");
+    }
+
+    public static bool IsIdentifier(string id) => Identifier().IsMatch(id);
+
+    [GeneratedRegex(@"\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z")]
+    private static partial Regex Identifier();
+
+    [GeneratedRegex(@"\A[0-9a-f]{64}(\.[a-z0-9]{1,8})?\z")]
+    private static partial Regex MediaFileName();
+}

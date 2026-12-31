@@ -1,0 +1,210 @@
+/* Couleurs, tailles et styles de texte de Viginti.
+   Deux thèmes, mêmes noms : atelier (clair, souris) et table (sombre, doigt). */
+:root,
+[data-theme='atelier'] {
+  --ground: #f4f3fa; /* Fond de page. Porte text, quiet, accent. */
+  --paper: #ffffff; /* Surface posée sur le fond : cartes, menu, champs de l’atelier ; tuiles et barre de lecture de la table. */
+  --control: #ffffff; /* Remplissage d’un bouton ordinaire. */
+  --soft: #e9e7fb; /* Élément choisi ou survolé dans une liste ou un menu, fond des liens de fiche. À la table, aussi la zone ouverte. */
+  --well: #f4f3fa; /* Creux : rail d’un choix à segments, fond de l’écran commun. */
+  --line: #dde1ec; /* Filet de séparation et bord de carte. Décoratif : ne suffit pas à délimiter un champ. */
+  --field: #8b92a8; /* Bord des champs de saisie. */
+  --text: #1d2233; /* Texte courant sur ground, paper, control, soft. */
+  --quiet: #565d74; /* Texte secondaire : type d’une fiche, compteur, aide. Sur ground, paper, soft. */
+  --accent: #453da8; /* Action principale et choix actif : le violet du logo, éclairci à la table. Porte on-accent. Pour un texte violet, prends link. */
+  --on-accent: #ffffff; /* Texte posé sur accent. */
+  --link: #453da8; /* Texte violet : lien, nom d’une fiche citée. Sur ground, paper, soft. */
+  --focus: #453da8; /* Anneau de focus. Violet à l’atelier, or à la table. */
+  --on-signal: #ffffff; /* Texte posé sur ready, warn, alert, effect ou un pion. */
+  --bronze: #c98130; /* Repère de ce qui est ouvert : entrée du menu à l’atelier, zone du conteur à la table. Jamais en texte à l’atelier. */
+  --ready: #0d5a45; /* C’est bon : scène prête, jet réussi, visible des joueurs. Sur paper et ground. */
+  --warn: #8a4b00; /* À compléter, demande en attente, improvisation. Sur paper, ground, soft. */
+  --alert: #8a2c1c; /* Suppression, erreur, désastre, blessure. Sur paper, ground, alert-ground. */
+  --alert-ground: #fff4f1; /* Fond d’un avis qui demande une décision. À la table, la même surface que paper. */
+  --music: #453da8; /* Musique : nom, curseur, avancement. À l’atelier, valeur proposée, pas encore utilisée. */
+  --ambience: #0d5a45; /* Fond sonore. À l’atelier, valeur proposée, pas encore utilisée. */
+  --effect: #8a4b00; /* Effet sonore. À l’atelier, valeur proposée, pas encore utilisée. */
+  --map-ground: #dfe3ee; /* Fond d’une carte, autour des pièces. */
+  --map-room: #ffffff; /* Pièce visible des joueurs. */
+  --map-hidden: #b3b9ca; /* Pièce cachée, vue du conteur. */
+  --map-wall: #565d74; /* Murs et bords de pièce. À l’atelier, une pièce visible prend accent. */
+  --pawn-players: #0d6b52; /* Pion rond des joueurs, initiales en on-signal. */
+  --pawn-foes: #a32626; /* Pion carré des PNJ et adversaires, initiales en on-signal. */
+  --alarm: #ff8f80; /* Lumière d’alarme en cours (désastre), à la table seulement. Sur paper. */
+  --alarm-ground: #5a1f22; /* Fond de l’écran commun pendant l’alarme. */
+  --brand-violet: #453da8; /* Violet du logo. Ne change pas selon le thème. */
+  --brand-night: #191d2b; /* Nuit du logo et de la barre du haut. */
+  --brand-gold: #f7c56a; /* Or du logo : liseré, graduations. Uniquement sur violet ou nuit. */
+  --brand-gold-light: #fff0c4; /* Reflet de l’or, début du liseré. */
+  --brand-gold-dark: #7a4217; /* Ombre de l’or, fin du liseré. */
+}
+
+[data-theme='table'] {
+  --ground: #161626;
+  --paper: #212138;
+  --control: #313152;
+  --soft: #343165;
+  --well: #0e0f1c;
+  --line: #3b3a5e;
+  --field: #7e7bab;
+  --text: #f0eefb;
+  --quiet: #b3b0d6;
+  --accent: #6b65d0;
+  --link: #c9c4ff;
+  --focus: #f7c56a;
+  --on-signal: #161626;
+  --bronze: #f7c56a;
+  --ready: #5cc8b0;
+  --warn: #f2b45c;
+  --alert: #ffb3a6;
+  --alert-ground: #212138;
+  --music: #aba5ff;
+  --ambience: #5cc8b0;
+  --effect: #f2b45c;
+  --map-ground: #0e0f1c;
+  --map-room: #3c3c64;
+  --map-hidden: #1c1b30;
+  --map-wall: #b3b0d6;
+  --pawn-players: #5cc8b0;
+  --pawn-foes: #ffb3a6;
+}
+
+:root {
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-display: Cinzel, Georgia, serif;
+  --space-4: 4px; /* Entre un libellé et son champ, entre segments. */
+  --space-6: 6px; /* Entre boutons d’un même groupe, entre lignes d’une liste. */
+  --space-8: 8px; /* Entre tuiles et entre pads. */
+  --space-10: 10px; /* Marge verticale des avis et des barres. */
+  --space-12: 12px; /* Entre champs d’une même ligne, marge des cartes. */
+  --space-14: 14px; /* Marge horizontale d’un bouton ou d’une tuile. */
+  --space-16: 16px; /* Entre blocs d’une fiche, marge d’écran à la table. */
+  --space-20: 20px; /* Haut de page, marge d’une zone ouverte. */
+  --space-24: 24px; /* Marge d’écran à l’atelier. */
+  --space-28: 28px; /* Entre colonnes à la table, marge de l’écran commun. */
+  --radius-sm: 4px; /* Lien de fiche, vignette, étiquette. */
+  --radius-md: 6px; /* Boutons et champs de l’atelier. */
+  --radius-lg: 8px; /* Cartes et listes ; boutons, champs et tuiles de la table. */
+  --radius-xl: 10px; /* Zones de l’écran du conteur, rail de segments. */
+  --radius-2xl: 12px; /* Blocs de l’écran commun. */
+  --radius-round: 50%; /* Pions des joueurs, pastilles de couleur. */
+  --size-compact: 36px; /* Hauteur d’un bouton de l’atelier (souris). */
+  --size-field: 40px; /* Hauteur d’un champ de l’atelier. */
+  --size-touch: 44px; /* Hauteur minimale de tout ce qu’on touche à la table. */
+  --size-main: 52px; /* Action principale à la table, ligne de jet. */
+  --size-pad: 88px; /* Pad d’effet sonore. */
+  --size-bar: 64px; /* Barre du haut de l’atelier. */
+  --shadow-popover: 0 6px 20px rgba(29, 34, 51, 0.18); /* Liste de choix flottante. Les cartes n’ont jamais d’ombre. */
+  --shadow-medallion: 0 3px 6px rgba(18, 20, 42, 0.45); /* Médaillon du logo, sous la barre du haut. */
+}
+
+/* Noms propres, à la table */
+/* Nom du personnage en tête de sa fiche, titre de la scène chez le conteur. Jamais dans un bouton ni une liste. */
+.vg-text-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+/* Titre de la scène ou du lieu sur l’écran commun, et le mot Pause. */
+.vg-text-name-screen {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+/* Écrans de travail */
+/* Titre de page ou de zone, un seul par écran. */
+.vg-text-title {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+/* Titre de la fiche ouverte à côté d’une liste, score d’un jet. */
+.vg-text-subtitle {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+/* Titre d’un groupe à la table, nom d’une zone. */
+.vg-text-heading {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+/* Libellé de champ, titre de groupe à l’atelier, nom dans une liste. */
+.vg-text-label {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+/* Texte de scénario ou de lore lu pendant la partie. */
+.vg-text-reading {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+/* Tout le reste : texte, boutons, champs. */
+.vg-text-body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+/* Texte secondaire, en `quiet` ou dans une couleur d’état. */
+.vg-text-small {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+/* Plus petite taille permise : étiquettes de carte, cases serrées. */
+.vg-text-tiny {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 400;
+}
+/* Valeur d’une jauge qu’on lit d’un coup d’œil. */
+.vg-text-value {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 600;
+}
+
+/* Écran commun */
+/* Texte de l’écran commun, lu à trois mètres. */
+.vg-text-screen-body {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 400;
+}
+/* Compteur partagé. */
+.vg-text-screen-value {
+  font-family: var(--font-sans);
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 600;
+}
+/* Minuteur montré aux joueurs. */
+.vg-text-screen-timer {
+  font-family: var(--font-sans);
+  font-size: 84px;
+  line-height: 1;
+  font-weight: 600;
+}
+/* Le mot Pause, plein écran. */
+.vg-text-screen-pause {
+  font-family: var(--font-sans);
+  font-size: 120px;
+  line-height: 1;
+  font-weight: 600;
+}

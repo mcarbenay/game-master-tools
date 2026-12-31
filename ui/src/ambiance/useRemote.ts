@@ -1,5 +1,6 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { TableStatus } from '../table/types';
 import type { AppState, Scene, Sound } from './types';
 
 const RETRY_MS = 2000;
@@ -11,6 +12,7 @@ export function useRemote() {
   const [receivedAt, setReceivedAt] = useState(0);
   const [sounds, setSounds] = useState<Sound[]>([]);
   const [scenes, setScenes] = useState<Scene[]>([]);
+  const [table, setTable] = useState<TableStatus | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +31,7 @@ export function useRemote() {
     });
     connection.on('Library', setSounds);
     connection.on('Scenes', setScenes);
+    connection.on('Table', setTable);
 
     // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
     const connect = async () => {
@@ -73,7 +76,8 @@ export function useRemote() {
     [connection],
   );
 
-  return { state, receivedAt, sounds, scenes, connected, error, send };
+  return { state, receivedAt, sounds, scenes, table, connected, error, send };
 }
 
+export type Remote = ReturnType<typeof useRemote>;
 export type Send = ReturnType<typeof useRemote>['send'];

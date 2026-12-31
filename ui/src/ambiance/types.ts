@@ -18,6 +18,8 @@ export interface Scene {
   music: { mode: 'keep' | 'silence' | 'play'; soundId: string | null; volume: number };
   ambiences: { soundId: string; volume: number }[];
   effects: string[];
+  /** Comes from a campaign: it is modified in the workshop, not here. */
+  locked: boolean;
 }
 
 export interface Volumes {

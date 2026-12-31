@@ -18,12 +18,14 @@ export function sceneFromCurrentSound(state: AppState, sounds: Sound[], scenario
     music: { mode: music ? 'play' : 'keep', soundId: music, volume: music ? volume(music) : 1 },
     ambiences: state.ambiences.map((id) => ({ soundId: id, volume: volume(id) })),
     effects: [],
+    locked: false,
   };
 }
 
 interface Props {
   initial: Scene;
-  scenarios: string[];
+  /** null: during a campaign, a scene made here fits anywhere. */
+  scenarios: string[] | null;
   sounds: Sound[];
   send: Send;
   onClose: () => void;
@@ -80,22 +82,24 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
               onChange={(event) => change({ name: event.target.value })}
             />
           </label>
-          <label>
-            Scénario
-            <input
-              type="text"
-              maxLength={60}
-              list="scenarios"
-              placeholder="Vide : ambiance générale"
-              value={scene.scenario ?? ''}
-              onChange={(event) => change({ scenario: event.target.value || null })}
-            />
-            <datalist id="scenarios">
-              {scenarios.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </label>
+          {scenarios && (
+            <label>
+              Scénario
+              <input
+                type="text"
+                maxLength={60}
+                list="scenarios"
+                placeholder="Vide : ambiance générale"
+                value={scene.scenario ?? ''}
+                onChange={(event) => change({ scenario: event.target.value || null })}
+              />
+              <datalist id="scenarios">
+                {scenarios.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </label>
+          )}
           <label>
             Musique
             <select

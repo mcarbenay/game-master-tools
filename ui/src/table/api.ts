@@ -1,0 +1,23 @@
+import type { InstallResult, WorkshopCampaign } from './types';
+
+/** Throws an error whose message can be shown. */
+async function call<T>(path: string, options?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/table${path}`, options);
+  } catch {
+    throw new Error('La table ne répond pas. Vérifie le Wi-Fi, puis réessaie.');
+  }
+  if (!response.ok) {
+    const reason = response.status === 400 ? await response.text() : '';
+    throw new Error(reason || "La table n'a pas pu le faire. Réessaie.");
+  }
+  return (await response.json()) as T;
+}
+
+export const installFile = (file: File) => call<InstallResult>('/campagnes', { method: 'POST', body: file });
+
+export const listWorkshop = () => call<WorkshopCampaign[]>('/atelier');
+
+export const installFromWorkshop = ({ id, name }: WorkshopCampaign) =>
+  call<InstallResult>(`/atelier/${id}?name=${encodeURIComponent(name)}`, { method: 'POST' });

@@ -118,6 +118,18 @@ public sealed class AudioService : BackgroundService
         }
     }
 
+    /// <summary>Another game begins, or none: everything stops and no scene is current.</summary>
+    public void LeaveScenes()
+    {
+        lock (_lock)
+        {
+            _sceneId = null;
+            _storySceneId = null;
+        }
+        Silence();
+        Changed?.Invoke();
+    }
+
     public async Task PlayMusicAsync(string soundId)
     {
         Sound sound = Require(soundId);

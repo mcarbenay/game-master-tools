@@ -55,3 +55,5 @@ export function useUpdates() {
   const install = useCallback(() => run('/installer'), [run]);
   return { status, check, install };
 }
+
+export type Updates = ReturnType<typeof useUpdates>;

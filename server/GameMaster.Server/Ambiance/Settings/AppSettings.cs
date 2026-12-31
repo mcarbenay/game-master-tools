@@ -1,5 +1,6 @@
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.Table;
 
 namespace GameMaster.Server.Ambiance.Settings;
 
@@ -19,6 +20,15 @@ public sealed class AppSettings
 
     /// <summary>Scenes, in the order in which they were created.</summary>
     public List<Scene> Scenes { get; set; } = [];
+
+    /// <summary>What is being played, or null when the table is free.</summary>
+    public ActiveGame? Active { get; set; }
+
+    /// <summary>The session launched last, by campaign id.</summary>
+    public Dictionary<string, string> LastSessions { get; set; } = [];
+
+    /// <summary>Address of the workshop, where campaigns are prepared.</summary>
+    public string? Workshop { get; set; }
 }
 
 /// <summary>A folder scanned for sounds, on the machine or on a mounted network share.</summary>

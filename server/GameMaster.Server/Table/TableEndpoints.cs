@@ -1,0 +1,35 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace GameMaster.Server.Table;
+
+public static class TableEndpoints
+{
+    public const string Path = "/table";
+
+    /// <summary>What takes too long for the live link, where commands wait for one another.</summary>
+    public static void MapTable(this WebApplication app)
+    {
+        RouteGroupBuilder group = app.MapGroup(Path);
+
+        // A .campagne file as the raw body, from a screen or from the workshop.
+        group.MapPost("/campagnes", (HttpRequest request, TableService table, CancellationToken cancellation) =>
+            ExplainAsync(() => table.InstallAsync(request.Body, cancellation)))
+            .WithMetadata(new DisableRequestSizeLimitAttribute());
+
+        group.MapGet("/atelier", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
+        group.MapPost("/atelier/{id}", (string id, string name, TableService table) =>
+            ExplainAsync(() => table.InstallFromWorkshopAsync(id, name)));
+    }
+
+    private static async Task<IResult> ExplainAsync<T>(Func<Task<T>> action)
+    {
+        try
+        {
+            return Results.Ok(await action());
+        }
+        catch (CampaignException refusal)
+        {
+            return Results.Text(refusal.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+}

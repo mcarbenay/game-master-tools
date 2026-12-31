@@ -5,10 +5,26 @@ namespace GameMaster.Server.Ambiance.Scenes;
 public sealed class SceneStore(SettingsStore settings)
 {
     private const int MaxNameLength = 60;
+    private volatile IReadOnlyList<Scene>? _campaign;
 
     public event Action? Changed;
 
-    public IReadOnlyList<Scene> All => settings.Read(s => s.Scenes.ToArray());
+    /// <summary>During a campaign: its scenes, then those made here that fit anywhere.</summary>
+    public IReadOnlyList<Scene> All
+    {
+        get
+        {
+            Scene[] own = settings.Read(s => s.Scenes.ToArray());
+            return _campaign is { } campaign ? [.. campaign, .. own.Where(scene => scene.Scenario is null)] : own;
+        }
+    }
+
+    /// <param name="scenes">Null when no campaign is being played.</param>
+    public void ShowCampaign(IReadOnlyList<Scene>? scenes)
+    {
+        _campaign = scenes;
+        Changed?.Invoke();
+    }
 
     public Scene Require(string id) =>
         All.FirstOrDefault(s => s.Id == id) ?? throw new KeyNotFoundException("Cette scène n'existe plus.");
@@ -16,6 +32,8 @@ public sealed class SceneStore(SettingsStore settings)
     /// <summary>Adds the scene, or replaces the one with the same id at the same place.</summary>
     public Scene Save(Scene scene)
     {
+        if (scene.Locked)
+            throw new ArgumentException("Cette scène se modifie dans l'atelier.");
         Scene clean = Clean(scene);
         settings.Update(s =>
         {

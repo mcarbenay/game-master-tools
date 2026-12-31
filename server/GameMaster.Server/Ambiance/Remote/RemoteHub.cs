@@ -2,6 +2,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.Ambiance.Remote;
@@ -12,6 +13,7 @@ public interface IRemoteClient
     Task State(AppState state);
     Task Library(IReadOnlyList<LibrarySound> sounds);
     Task Scenes(IReadOnlyList<Scene> scenes);
+    Task Table(TableStatus table);
 }
 
 public sealed record LibrarySound(
@@ -29,6 +31,7 @@ public sealed class RemoteHub(
     SoundLibrary library,
     SceneStore scenes,
     SettingsStore settings,
+    TableService table,
     StateBroadcaster broadcaster,
     ILogger<RemoteHub> logger) : Hub<IRemoteClient>
 {
@@ -36,6 +39,7 @@ public sealed class RemoteHub(
     {
         await Clients.Caller.Library(broadcaster.CurrentLibrary());
         await Clients.Caller.Scenes(scenes.All);
+        await Clients.Caller.Table(table.Status);
         await Clients.Caller.State(audio.State);
     }
 
@@ -74,6 +78,17 @@ public sealed class RemoteHub(
         broadcaster.SendLibrary();
     }
 
+    public Task Launch(string? campaignId, string? sessionId) => TellErrors(() => Do(() => table.Launch(campaignId, sessionId)));
+    public void CloseGame() => table.Close();
+    public Task DeleteCampaign(string campaignId) => TellErrors(() => Do(() => table.Delete(campaignId)));
+    public Task SetWorkshop(string address) => TellErrors(() => Do(() => table.SetWorkshop(address)));
+
+    private static Task Do(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
+
     /// <summary>SignalR hides exceptions from clients, except this type.</summary>
     private Task TellErrors(Func<Task> action) => TellErrors(async () =>
     {
@@ -90,7 +105,7 @@ public sealed class RemoteHub(
         catch (Exception exception)
         {
             logger.LogWarning("Commande refusée : {Reason}", exception.Message);
-            throw new HubException(exception is KeyNotFoundException or FileNotFoundException or ArgumentException
+            throw new HubException(exception is KeyNotFoundException or FileNotFoundException or ArgumentException or CampaignException
                 ? exception.Message
                 : "Ce fichier est illisible ou son format n'est pas reconnu.");
         }

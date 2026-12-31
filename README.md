@@ -4,6 +4,15 @@ Outils pour maîtres de jeu de rôle. Le premier module est la gestion d'ambianc
 un Raspberry Pi joue le son, et n'importe quel écran du réseau local sert de
 télécommande.
 
+## L'accueil
+
+Quand rien n'est lancé, tous les écrans montrent l'accueil. On y lance une session
+d'une campagne installée, ou l'ambiance seule avec les sons rangés sur la table.
+
+Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe depuis un
+fichier `.campagne`, ou directement depuis l'atelier en indiquant son adresse. La
+réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
+
 ## Ce qui marche
 
 - **Musiques** : une à la fois, en boucle ou non, avec fondu enchaîné de 3 s.
@@ -98,6 +107,7 @@ Les Pi déjà installés la proposent alors.
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
+- `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/ambiance` : la télécommande, en React.

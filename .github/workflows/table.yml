@@ -3,9 +3,9 @@ name: Application de la table
 on:
   push:
     branches: [main]
-    paths: [server/**, tests/**, ui/**, deploy/**, .github/workflows/table.yml]
+    paths: [server/**, tests/**, ui/**, design-system/**, deploy/**, .github/workflows/table.yml]
   pull_request:
-    paths: [server/**, tests/**, ui/**, deploy/**, .github/workflows/table.yml]
+    paths: [server/**, tests/**, ui/**, design-system/**, deploy/**, .github/workflows/table.yml]
 
 permissions:
   contents: write

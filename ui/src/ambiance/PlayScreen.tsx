@@ -13,12 +13,13 @@ interface Props {
   sounds: Sound[];
   /** The settings are open: every scene can be modified. */
   editing: boolean;
+  inCampaign: boolean;
   send: Send;
   onEdit: (scene: Scene | null, scenario: string | null) => void;
 }
 
 /** The screen used during a game: only what the current scene needs. */
-export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Props) {
+export function PlayScreen({ state, scenes, sounds, editing, inCampaign, send, onEdit }: Props) {
   // Looking at another scenario lasts until the next scene of the story.
   const [picked, setPicked] = useState<{ name: string; during?: string } | null>(null);
   const [unfolded, setUnfolded] = useState(false);
@@ -54,7 +55,7 @@ export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Pro
           <button type="button" aria-pressed={scene.id === state.sceneId} onClick={() => activate(scene)}>
             {scene.name}
           </button>
-          {editing && (
+          {editing && !scene.locked && (
             <button
               type="button"
               className="icon"
@@ -119,7 +120,7 @@ export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Pro
             </select>
           )}
           {showOthers && others.length > 0 && sceneList(others)}
-          <button type="button" className="quiet" onClick={() => onEdit(null, scenario)}>
+          <button type="button" className="quiet" onClick={() => onEdit(null, inCampaign ? null : scenario)}>
             <Icon name="add" />
             Nouvelle scène
           </button>
@@ -137,9 +138,11 @@ export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Pro
           effectPads(sceneEffects)
         ) : (
           <p className="empty">
-            {current
-              ? "Cette scène n'a pas encore d'effet. Ouvre les réglages, puis modifie-la pour en ajouter."
-              : 'Lance une scène pour voir ses effets.'}
+            {current?.locked
+              ? "Cette scène n'a pas d'effet. Tu peux en ajouter dans l'atelier, ou chercher ci-dessous."
+              : current
+                ? "Cette scène n'a pas encore d'effet. Ouvre les réglages, puis modifie-la pour en ajouter."
+                : 'Lance une scène pour voir ses effets.'}
           </p>
         )}
         <h2>Favoris</h2>
@@ -158,7 +161,9 @@ export function PlayScreen({ state, scenes, sounds, editing, send, onEdit }: Pro
         />
         {found.length > 0 && effectPads(found.slice(0, MAX_RESULTS))}
         {search.trim() !== '' && found.length === 0 && <p className="empty">Aucun effet ne porte ce nom.</p>}
-        {found.length > MAX_RESULTS && <p className="empty">Et {found.length - MAX_RESULTS} autres : précise le nom.</p>}
+        {found.length > MAX_RESULTS && (
+          <p className="empty">Et {found.length - MAX_RESULTS} autres : précise le nom.</p>
+        )}
       </section>
 
       <section aria-label="Sons en cours">

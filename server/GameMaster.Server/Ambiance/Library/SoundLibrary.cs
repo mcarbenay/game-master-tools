@@ -13,6 +13,7 @@ public sealed class SoundLibrary : IDisposable
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly Timer _rescan;
     private readonly Dictionary<string, List<Sound>> _byFolder = [];
+    private IReadOnlyList<Sound> _campaign = [];
     private volatile IReadOnlyDictionary<string, Sound> _sounds = new Dictionary<string, Sound>();
 
     public SoundLibrary(SettingsStore settings, ILogger<SoundLibrary> logger)
@@ -39,6 +40,17 @@ public sealed class SoundLibrary : IDisposable
             Watch(folder.Path);
     }
 
+    /// <summary>Adds the sounds of the campaign being played to those of the folders.</summary>
+    public void ShowCampaign(IReadOnlyList<Sound> sounds)
+    {
+        lock (_scanLock)
+        {
+            _campaign = sounds;
+            Combine();
+        }
+        Changed?.Invoke();
+    }
+
     public void Rescan()
     {
         lock (_scanLock)
@@ -55,7 +67,7 @@ public sealed class SoundLibrary : IDisposable
                     _logger.LogWarning("Dossier inaccessible {Folder} : {Reason}", folder.Path, exception.Message);
                 }
             }
-            _sounds = _byFolder.Values.SelectMany(s => s).DistinctBy(s => s.Id).ToDictionary(s => s.Id);
+            Combine();
             _logger.LogInformation("{Count} son(s) dans la bibliothèque", _sounds.Count);
         }
         Changed?.Invoke();
@@ -77,6 +89,12 @@ public sealed class SoundLibrary : IDisposable
             watcher.Dispose();
         _rescan.Dispose();
     }
+
+    private void Combine() =>
+        _sounds = _byFolder.Values.SelectMany(s => s)
+            .Concat(_campaign.Select(s => s with { Category = _settings.ReadSound(s.Id).Category ?? s.Category }))
+            .DistinctBy(s => s.Id)
+            .ToDictionary(s => s.Id);
 
     private List<SoundFolder> Folders() => _settings.Read(s => s.Folders.ToList());
 

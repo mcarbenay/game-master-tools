@@ -5,23 +5,30 @@ import { SceneEditor, sceneFromCurrentSound } from './SceneEditor';
 import { SoundPanel, categories } from './SoundPanel';
 import { Transport } from './Transport';
 import { matches } from './search';
-import type { Category, Scene } from './types';
-import { useRemote } from './useRemote';
+import type { InstalledCampaign } from '../table/types';
+import type { AppState, Category, Scene } from './types';
+import type { Remote } from './useRemote';
 import { UpdatePanel } from '../updates/UpdatePanel';
-import { useUpdates } from '../updates/useUpdates';
+import type { Updates } from '../updates/useUpdates';
 
 const DEFAULT_OUTPUT = '';
 
-export function AmbianceScreen() {
-  const { state, receivedAt, sounds, scenes, connected, error, send } = useRemote();
-  const updates = useUpdates();
+interface Props {
+  remote: Remote;
+  state: AppState;
+  /** The campaign being played, or null with the sounds of the table alone. */
+  campaign: InstalledCampaign | null;
+  updates: Updates;
+}
+
+export function AmbianceScreen({ remote, state, campaign, updates }: Props) {
+  const { receivedAt, sounds, scenes, connected, error, send } = remote;
   const [view, setView] = useState<'play' | 'sounds'>('play');
   const [scene, setScene] = useState<Scene | null>(null);
   const [tab, setTab] = useState<Category>('music');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
-
-  if (!state) return <p className="waiting">Connexion au serveur…</p>;
+  const [leaving, setLeaving] = useState(false);
 
   const visible = sounds.filter((s) => matches(s, search));
   const scenarios = [...new Set(scenes.flatMap((s) => s.scenario ?? []))];
@@ -32,7 +39,8 @@ export function AmbianceScreen() {
     <div className="app">
       {!scene && (
         <header className="top">
-          <h1>Ambiance</h1>
+          <img className="emblem" src="/embleme.svg" alt="" />
+          <h1>{campaign?.name ?? 'Ambiance'}</h1>
           <nav className="views" aria-label="Écrans">
             <button type="button" aria-pressed={view === 'play'} onClick={() => setView('play')}>
               Jouer
@@ -74,6 +82,20 @@ export function AmbianceScreen() {
           <button type="button" onClick={() => void send('Rescan')}>
             Relire les dossiers
           </button>
+          {leaving ? (
+            <>
+              <button type="button" className="danger" onClick={() => void send('CloseGame')}>
+                Couper le son et revenir à l'accueil
+              </button>
+              <button type="button" className="quiet" onClick={() => setLeaving(false)}>
+                Annuler
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setLeaving(true)}>
+              Quitter la partie
+            </button>
+          )}
           <UpdatePanel {...updates} />
         </div>
       )}
@@ -93,7 +115,7 @@ export function AmbianceScreen() {
         <SceneEditor
           key={scene.id}
           initial={scene}
-          scenarios={scenarios}
+          scenarios={campaign ? null : scenarios}
           sounds={sounds}
           send={send}
           onClose={() => setScene(null)}
@@ -104,6 +126,7 @@ export function AmbianceScreen() {
           scenes={scenes}
           sounds={sounds}
           editing={editing}
+          inCampaign={campaign !== null}
           send={send}
           onEdit={(edited, scenario) => setScene(edited ?? sceneFromCurrentSound(state, sounds, scenario))}
         />

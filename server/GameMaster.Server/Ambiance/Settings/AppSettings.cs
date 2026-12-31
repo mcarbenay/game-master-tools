@@ -1,0 +1,60 @@
+using GameMaster.Server.Ambiance.Library;
+
+namespace GameMaster.Server.Ambiance.Settings;
+
+/// <summary>Everything the application remembers, stored in <c>reglages.json</c>.</summary>
+public sealed class AppSettings
+{
+    public List<SoundFolder> Folders { get; set; } = [];
+
+    /// <summary>Name of the chosen output, or null to follow the system default.</summary>
+    public string? OutputName { get; set; }
+
+    public BusVolumes Volumes { get; set; } = new();
+    public bool LoopMusic { get; set; } = true;
+
+    /// <summary>Choices made for individual sounds, by sound id.</summary>
+    public Dictionary<string, SoundPreferences> Sounds { get; set; } = [];
+}
+
+/// <summary>A folder scanned for sounds, on the machine or on a mounted network share.</summary>
+public sealed class SoundFolder
+{
+    public string Path { get; set; } = "";
+
+    /// <summary>Forces the category of the whole folder. Otherwise the first subfolder decides.</summary>
+    public SoundCategory? Category { get; set; }
+
+    /// <summary>Copies a file locally before playing it, so a network cut does not stop the sound.</summary>
+    public bool CopyBeforePlaying { get; set; }
+}
+
+public sealed class SoundPreferences
+{
+    public SoundCategory? Category { get; set; }
+    public float? Volume { get; set; }
+}
+
+public enum VolumeControl
+{
+    Master,
+    Music,
+    Ambience,
+    Effects,
+}
+
+public sealed record BusVolumes
+{
+    public float Master { get; init; } = 0.9f;
+    public float Music { get; init; } = 0.9f;
+    public float Ambience { get; init; } = 0.9f;
+    public float Effects { get; init; } = 0.9f;
+
+    public BusVolumes With(VolumeControl control, float value) => control switch
+    {
+        VolumeControl.Master => this with { Master = value },
+        VolumeControl.Music => this with { Music = value },
+        VolumeControl.Ambience => this with { Ambience = value },
+        _ => this with { Effects = value },
+    };
+}

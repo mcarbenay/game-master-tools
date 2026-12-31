@@ -1,4 +1,85 @@
 # game-master-tools
 
-Outils pour maîtres de jeu de rôle, en commençant par la gestion d'ambiance :
-musique, effets sonores et éclairage.
+Outils pour maîtres de jeu de rôle. Le premier module est la gestion d'ambiance :
+un Raspberry Pi joue le son, et n'importe quel écran du réseau local sert de
+télécommande.
+
+## Ce qui marche
+
+- **Musiques** : une à la fois, en boucle ou non, avec fondu enchaîné de 3 s.
+- **Sons de fond** : plusieurs à la fois, en boucle, avec un volume chacun.
+- **Effets** : jusqu'à 16 superposés.
+- Un volume par catégorie, un volume général et un bouton « Tout couper ».
+- Le choix de la sortie audio. Si elle est débranchée, le son passe sur une
+  autre, puis revient quand elle est rebranchée.
+- Les écrans connectés restent synchronisés.
+
+Formats : WAV, MP3, FLAC, OGG, Opus, M4A et AAC. Pour une boucle sans raccord,
+préférer WAV ou FLAC.
+
+## Installer sur le Raspberry Pi
+
+Il faut un système 64 bits. .NET n'a pas besoin d'être installé.
+
+```sh
+tar xzf game-master-tools-pi64.tar.gz
+./game-master-tools/installer.sh
+```
+
+La même commande sert aux mises à jour : les sons et les réglages sont conservés.
+
+| Pour | Commande |
+|---|---|
+| Voir les messages | `journalctl --user -u game-master-tools -f` |
+| Redémarrer | `systemctl --user restart game-master-tools` |
+| Arrêter | `systemctl --user stop game-master-tools` |
+
+## Ranger ses sons
+
+Tout est dans `~/game-master-tools` :
+
+```
+sons/musiques/     sons/ambiances/     sons/effets/
+reglages.json
+```
+
+Un sous-dossier devient un groupe à l'écran : `sons/musiques/taverne/danse.flac`
+apparaît dans le groupe « Taverne ». Les nouveaux fichiers sont détectés tout seuls.
+
+### Ajouter un dossier du réseau
+
+Monter d'abord le partage sur le Pi, arrêter le service, puis compléter
+`folders` dans `reglages.json` :
+
+```json
+"folders": [
+  { "path": "/home/pi/game-master-tools/sons" },
+  { "path": "/mnt/nas/jdr", "copyBeforePlaying": true }
+]
+```
+
+`copyBeforePlaying` copie chaque fichier sur le Pi avant de le jouer, pour qu'une
+coupure du réseau n'arrête pas le son. Les ajouts sur un partage ne sont pas
+toujours détectés : utiliser « Relire les dossiers » dans les réglages.
+
+## Sécurité
+
+Il n'y a pas de mot de passe : toute personne connectée au réseau local peut
+piloter le son. Ne pas exposer le port 5080 sur Internet.
+
+## Développer
+
+Il faut .NET 10 et Node 22.
+
+```sh
+dotnet run --project server/GameMaster.Server -- --donnees ./donnees
+npm --prefix ui install && npm --prefix ui run dev     # http://localhost:5173
+dotnet test
+deploy/publier-pi.sh                                   # archive pour le Pi
+```
+
+- `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
+  Chaque futur module aura son dossier à côté.
+- `ui/src/ambiance` : la télécommande, en React.
+- `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
+  aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.

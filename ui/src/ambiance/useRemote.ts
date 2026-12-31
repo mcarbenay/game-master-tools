@@ -1,0 +1,75 @@
+import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AppState, Sound } from './types';
+
+const RETRY_MS = 2000;
+const ERROR_MS = 6000;
+
+/** Live link with the server: it owns the state, the screen only displays it. */
+export function useRemote() {
+  const [state, setState] = useState<AppState | null>(null);
+  const [receivedAt, setReceivedAt] = useState(0);
+  const [sounds, setSounds] = useState<Sound[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const connection = useMemo(
+    () => new HubConnectionBuilder().withUrl('/ambiance/direct').configureLogging(LogLevel.None).build(),
+    [],
+  );
+
+  useEffect(() => {
+    let closed = false;
+    let timer: number | undefined;
+
+    connection.on('State', (next: AppState) => {
+      setState(next);
+      setReceivedAt(performance.now());
+    });
+    connection.on('Library', setSounds);
+
+    // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
+    const connect = async () => {
+      try {
+        await connection.start();
+        if (!closed) setConnected(true);
+      } catch {
+        if (!closed) timer = window.setTimeout(connect, RETRY_MS);
+      }
+    };
+    connection.onclose(() => {
+      setConnected(false);
+      if (!closed) timer = window.setTimeout(connect, RETRY_MS);
+    });
+    void connect();
+
+    return () => {
+      closed = true;
+      window.clearTimeout(timer);
+      void connection.stop();
+    };
+  }, [connection]);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(null), ERROR_MS);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
+  const send = useCallback(
+    async (command: string, ...args: unknown[]) => {
+      if (connection.state !== HubConnectionState.Connected) return;
+      try {
+        await connection.invoke(command, ...args);
+      } catch (exception) {
+        const text = exception instanceof Error ? exception.message : '';
+        setError(text.split('HubException: ')[1] ?? "La commande n'a pas abouti.");
+      }
+    },
+    [connection],
+  );
+
+  return { state, receivedAt, sounds, connected, error, send };
+}
+
+export type Send = ReturnType<typeof useRemote>['send'];

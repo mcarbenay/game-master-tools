@@ -31,8 +31,7 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 
 Créer une pile `viginti` avec le contenu de [`compose.yaml`](compose.yaml), adapter les deux
 lignes marquées « À adapter », puis la démarrer.
-L'atelier est sur `http://<serveur>:5090`. Le premier démarrage construit l'image
-et prend quelques minutes.
+L'atelier est sur `http://<serveur>:5090`.
 
 - MongoDB est en 4.4, la dernière version qui tourne sans les instructions AVX. Elle ne
   reçoit plus de correctifs : garder l'atelier sur le réseau local, sans ouvrir le port
@@ -42,8 +41,11 @@ et prend quelques minutes.
 Pour mettre à jour, dans le dossier de la pile :
 
 ```sh
-docker compose build --pull && docker compose up -d
+docker compose pull && docker compose up -d
 ```
+
+GitHub publie l'image `ghcr.io/mcarbenay/viginti-atelier` à chaque changement de
+`main`. Pour revenir en arrière, remplacer `latest` par l'identifiant complet d'un commit.
 
 ## Ranger la bibliothèque
 

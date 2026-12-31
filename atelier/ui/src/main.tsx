@@ -1,5 +1,4 @@
-import '@fontsource/atkinson-hyperlegible-next/400.css';
-import '@fontsource/atkinson-hyperlegible-next/600.css';
+import '../../../design-system/index.css';
 import './style.css';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';

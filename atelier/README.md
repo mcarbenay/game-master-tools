@@ -47,7 +47,7 @@ Pour mettre à jour, dans le dossier de la pile :
 docker compose pull && docker compose up -d
 ```
 
-GitHub publie l'image `ghcr.io/mcarbenay/viginti-atelier` à chaque changement de
+GitHub publie l'image `ghcr.io/viginti-app/viginti-atelier` à chaque changement de
 `main`. Pour revenir en arrière, remplacer `latest` par l'identifiant complet d'un commit.
 
 ## Ranger la bibliothèque
@@ -99,6 +99,12 @@ npm --prefix ui install && npm --prefix ui run dev
 ```
 
 La bibliothèque est alors dans `server/Atelier.Server/donnees/bibliotheque`, à créer.
+
+L'image se construit depuis la racine du dépôt :
+
+```sh
+docker build --build-context design=design-system -t viginti-atelier atelier
+```
 
 Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.
 

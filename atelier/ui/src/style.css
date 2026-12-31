@@ -1,15 +1,5 @@
 :root {
-  --ground: #f4f3fa;
-  --paper: #ffffff;
-  --line: #dde1ec;
-  --field: #8b92a8;
-  --text: #1d2233;
-  --quiet: #565d74;
-  --accent: #453da8;
-  --soft: #e9e7fb;
-  --alert: #8a2c1c;
-  --bronze: #c98130;
-  font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.4;
   color: var(--text);
   background: var(--ground);
@@ -162,10 +152,10 @@ label > * {
   height: 64px;
   padding: 0 24px;
   border-bottom: 3px solid;
-  border-image: linear-gradient(90deg, #fff0c4, #f7c56a 20%, var(--bronze) 60%, #7a4217) 1;
+  border-image: linear-gradient(90deg, var(--brand-gold-light), var(--brand-gold) 20%, var(--bronze) 60%, var(--brand-gold-dark)) 1;
   background:
     radial-gradient(ellipse 620px 130px at 64% 100%, #4a41ad, transparent),
-    linear-gradient(90deg, #2f2880, #1f1b52 340px, #191d2b);
+    linear-gradient(90deg, #2f2880, #1f1b52 340px, var(--brand-night));
   color: #ffffff;
 }
 
@@ -509,7 +499,7 @@ label > * {
   padding: 12px 14px;
   border: 1px solid var(--alert);
   border-radius: 8px;
-  background: #fff4f1;
+  background: var(--alert-ground);
 }
 
 .notice p {
@@ -808,12 +798,12 @@ select.add {
 }
 
 .warn {
-  color: #8a4b00;
+  color: var(--warn);
   font-size: 0.9375rem;
 }
 
 .ready {
-  color: #0d5a45;
+  color: var(--ready);
   font-size: 0.9375rem;
 }
 
@@ -929,7 +919,7 @@ select.add {
   container-type: size;
   overflow: hidden;
   border-radius: 8px;
-  background: #dfe3ee;
+  background: var(--map-ground);
   cursor: crosshair;
   user-select: none;
   touch-action: none;
@@ -957,7 +947,7 @@ select.add {
   padding: 4px;
   overflow: hidden;
   border: 2px solid var(--quiet);
-  background: #b3b9ca;
+  background: var(--map-hidden);
   font-size: 0.875rem;
   line-height: 1.25;
 }
@@ -998,7 +988,7 @@ select.add {
   display: grid;
   place-items: center;
   border-radius: 20%;
-  background: #a32626;
+  background: var(--pawn-foes);
   color: #ffffff;
   font-size: min(0.9375rem, 45cqw / var(--columns));
   font-weight: 600;
@@ -1007,7 +997,7 @@ select.add {
 
 .token.players > span {
   border-radius: 50%;
-  background: #0d6b52;
+  background: var(--pawn-players);
 }
 
 .token.chosen > span {

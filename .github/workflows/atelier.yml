@@ -3,9 +3,9 @@ name: Image de l'atelier
 on:
   push:
     branches: [main]
-    paths: [atelier/**, .github/workflows/atelier.yml]
+    paths: [atelier/**, design-system/**, .github/workflows/atelier.yml]
   pull_request:
-    paths: [atelier/**, .github/workflows/atelier.yml]
+    paths: [atelier/**, design-system/**, .github/workflows/atelier.yml]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/mcarbenay/viginti-atelier
+  IMAGE: ghcr.io/viginti-app/viginti-atelier
 
 jobs:
   image:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Construire
         run: >
-          docker build --pull
+          docker build --pull --build-context design=design-system
           --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           --tag "$IMAGE:latest" --tag "$IMAGE:${{ github.sha }}" atelier
       - name: Vérifier le démarrage

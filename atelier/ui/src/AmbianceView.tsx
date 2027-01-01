@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'wouter';
-import { fileAddress, type Ambiance, type Media, type MediaKind, type Scene } from './api';
+import { fileAddress, type Ambiance, type LightMovement, type Media, type MediaKind, type Scene } from './api';
 import { soundsOf } from './ambianceSounds';
 import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { SceneLinks } from './SceneLinks';
 import type { CampaignMedias } from './useCampaignMedias';
 import { locale, plural, t } from './i18n';
+
+const movements: Record<LightMovement, string> = {
+  fixe: t`Fixe`,
+  bougie: t`Bougie`,
+  flammes: t`Flammes`,
+  orage: t`Orage`,
+  respiration: t`Respiration`,
+  eau: t`Eau`,
+};
 
 interface Props {
   root: string;
@@ -231,7 +240,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
           <input
             type="checkbox"
             checked={light !== null}
-            onChange={(event) => edit({ light: event.target.checked ? { color: '#ffb35c', power: 60 } : null })}
+            onChange={(event) => edit({ light: event.target.checked ? { color: '#ffb35c', power: 60, movement: 'fixe' } : null })}
           />
           {t`Changer la lumière`}
         </label>
@@ -245,6 +254,19 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
                 onChange={(event) => edit({ light: { ...light, color: event.target.value } })}
               />
             </label>
+            <label>
+              {t`Mouvement`}
+              <select
+                value={light.movement}
+                onChange={(event) => edit({ light: { ...light, movement: event.target.value as LightMovement } })}
+              >
+                {Object.entries(movements).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="grow">
               {t`Puissance : ${light.power} %`}
               <input
@@ -257,6 +279,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             </label>
           </div>
         )}
+        {light?.movement === 'orage' && <p className="quiet">{t`La couleur est celle du ciel : les éclairs sont blancs.`}</p>}
         <p className="quiet">
           {t`Tu choisis une couleur, pas des lampes : chaque table l’envoie aux siennes, donc l’ambiance marche aussi chez les autres.`}
         </p>

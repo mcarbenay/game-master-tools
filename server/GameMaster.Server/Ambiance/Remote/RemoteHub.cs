@@ -1,5 +1,6 @@
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
@@ -22,6 +23,7 @@ public interface IRemoteClient
     Task Characters(CharactersState characters);
     Task People(IReadOnlyList<Person> people);
     Task Tools(ToolsState tools);
+    Task Lights(LightsState lights);
 }
 
 public sealed record LibrarySound(
@@ -36,6 +38,7 @@ public sealed record LibrarySound(
 /// <summary>Commands received from the remote controls.</summary>
 public sealed class RemoteHub(
     AudioService audio,
+    LightService lights,
     SoundLibrary library,
     SceneStore scenes,
     SettingsStore settings,
@@ -66,6 +69,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Maps(maps.State);
         await Clients.Caller.Characters(characters.State);
         await Clients.Caller.Tools(tools.State);
+        await Clients.Caller.Lights(lights.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -75,7 +79,9 @@ public sealed class RemoteHub(
 
     public Task ActivateScene(string sceneId) => TellErrors(() =>
     {
-        Task activation = audio.ActivateSceneAsync(scenes.Require(sceneId));
+        Scene scene = scenes.Require(sceneId);
+        lights.Show(scene.Light);
+        Task activation = audio.ActivateSceneAsync(scene);
         broadcaster.SendLibrary(); // The scene has set the volume of its sounds.
         return activation;
     });
@@ -93,6 +99,14 @@ public sealed class RemoteHub(
         audio.SetSoundVolume(soundId, volume);
         broadcaster.SendLibrary();
     }
+
+    public void SwitchLights(bool on) => lights.Switch(on);
+    public void SetLightBrightness(float brightness) => lights.SetBrightness(brightness);
+    public Task<IReadOnlyList<FoundLamp>> FindLamps() => TellErrors(() => lights.SearchAsync(Context.ConnectionAborted));
+    public Task AddLamp(string address) => TellErrors(() => lights.AddAsync(address, Context.ConnectionAborted));
+    public Task RemoveLamp(string lampId) => TellErrors(() => lights.RemoveAsync(lampId));
+    public Task SetLampUses(string lampId, LampUse[] uses) => TellErrors(() => lights.SetUsesAsync(lampId, uses));
+    public Task TryLamp(string lampId, int? segment) => TellErrors(() => lights.BlinkAsync(lampId, segment));
 
     public void SelectOutput(string? name) => audio.SelectOutput(name);
     public void SetCategory(string soundId, SoundCategory category) => library.SetCategory(soundId, category);

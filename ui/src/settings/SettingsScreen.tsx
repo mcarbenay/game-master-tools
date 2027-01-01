@@ -7,6 +7,7 @@ import { SoundCooldown } from '../teams/PlayersSounds';
 import { TeamScreen } from '../teams/TeamScreen';
 import { UpdatePanel } from '../updates/UpdatePanel';
 import type { Updates } from '../updates/useUpdates';
+import { LampSettings } from './LampSettings';
 import { PlayerRow } from './PlayerRow';
 import { LANGUAGES, t } from '../i18n';
 
@@ -130,6 +131,8 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
             </button>
           </div>
         </section>
+
+        <LampSettings lights={remote.lights} send={send} ask={ask} />
 
         <section aria-labelledby="devices">
           <h2 id="devices">{t`Tablettes du MJ`}</h2>

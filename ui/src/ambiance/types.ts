@@ -22,6 +22,40 @@ export interface Scene {
   locked: boolean;
 }
 
+export type LightMovement = 'fixed' | 'candle' | 'flames' | 'storm' | 'breathing' | 'water';
+
+export type LightRole = 'ambiance';
+
+/** segment: null for the whole lamp. */
+export interface LampUse {
+  segment: number | null;
+  role: LightRole;
+}
+
+export interface Lamp {
+  id: string;
+  name: string;
+  address: string;
+  reachable: boolean;
+  uses: LampUse[];
+  segments: { id: number; name: string; start: number; stop: number }[];
+}
+
+export interface LightsState {
+  lamps: Lamp[];
+  /** The one of the scene, or null when no scene has changed it. */
+  light: { color: string; power: number; movement: LightMovement } | null;
+  /** False when the game master has switched the lamps off. */
+  on: boolean;
+  brightness: number;
+}
+
+/** A lamp of the house that the table does not use. */
+export interface FoundLamp {
+  name: string;
+  address: string;
+}
+
 export interface Volumes {
   master: number;
   music: number;

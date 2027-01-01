@@ -75,8 +75,15 @@ public sealed partial record CampaignContent(
         IReadOnlyList<string>? ImageIds = null);
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
+    /// <param name="Light">Null leaves the lamps as they are.</param>
     public sealed record Ambiance(
-        string Id, string Name, Music Music, IReadOnlyList<Background> Backgrounds, IReadOnlyList<string> EffectIds, bool General);
+        string Id, string Name, Music Music, IReadOnlyList<Background> Backgrounds, IReadOnlyList<string> EffectIds, bool General,
+        Light? Light = null);
+
+    /// <param name="Color">As #rrggbb.</param>
+    /// <param name="Power">From 0 to 100.</param>
+    /// <param name="Movement">"fixe", "bougie", "flammes", "orage", "respiration" or "eau". Null in the files of an older workshop.</param>
+    public sealed record Light(string Color, float Power, string? Movement = null);
 
     /// <param name="Mode">"garder", "silence" or "jouer".</param>
     /// <param name="Volume">From 0 to 100.</param>

@@ -1,4 +1,5 @@
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
@@ -22,6 +23,11 @@ public sealed class AppSettings
 
     /// <summary>Choices made for individual sounds, by sound id.</summary>
     public Dictionary<string, SoundPreferences> Sounds { get; set; } = [];
+
+    public List<Lamp> Lamps { get; set; } = [];
+
+    /// <summary>From 0 to 1, over the power of each scene.</summary>
+    public float LightBrightness { get; set; } = 1f;
 
     /// <summary>Scenes, in the order in which they were created.</summary>
     public List<Scene> Scenes { get; set; } = [];

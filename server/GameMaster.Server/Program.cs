@@ -1,6 +1,7 @@
 using GameMaster.Server;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Remote;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
@@ -30,6 +31,9 @@ builder.Services.AddSingleton<LocalCopies>();
 builder.Services.AddSingleton<SceneStore>();
 builder.Services.AddSingleton<AudioService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<AudioService>());
+builder.Services.AddSingleton<ILampFinder, LampFinder>();
+builder.Services.AddSingleton<LightService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LightService>());
 builder.Services.AddSingleton<CampaignFolder>();
 builder.Services.AddSingleton<TableService>();
 builder.Services.AddSingleton(TimeProvider.System);

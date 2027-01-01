@@ -853,6 +853,70 @@ button.token > .vg-pawn {
   font-size: 1em;
 }
 
+/* The map takes the whole screen. The rest lies over it, smaller. */
+
+.common-game.over-map.vg-screen {
+  display: block;
+  padding: 0;
+  background: var(--map-ground);
+}
+
+.over-map > .map-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.over-map > .map-frame > .board {
+  border: 0;
+  border-radius: 0;
+}
+
+.over-map > .vg-name,
+.common-game.over-map > aside {
+  position: absolute;
+  z-index: 1;
+  top: 2vh;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--map-ground) 72%, transparent);
+}
+
+.over-map.vg-screen > .vg-name {
+  left: 2vh;
+  max-width: 60vw;
+  padding: 0.25em 0.6em;
+  font-size: max(20px, 3.4vh);
+}
+
+.common-game.over-map > aside {
+  right: 2vh;
+  width: max(150px, 21vh);
+  gap: 1vh;
+  padding: 1vh;
+  font-size: max(13px, 1.8vh);
+}
+
+.common-game.over-map > aside > .vg-dial {
+  width: 11vh;
+}
+
+.common-game.over-map > aside .vg-dial strong,
+.common-game.over-map > aside .vg-counter strong {
+  font-size: 2.6vh;
+}
+
+.common-game.over-map > aside :is(.vg-counter, .vg-result) {
+  gap: 1vh;
+  padding: 0.8vh 1.2vh;
+}
+
+.common-game.over-map > aside .vg-result .vg-dial {
+  width: 5.5vh;
+}
+
+.common-game.over-map > aside > img {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .token {
     transition: none;

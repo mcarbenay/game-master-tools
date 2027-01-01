@@ -26,7 +26,7 @@ export function CommonScreen({ room }: { room: RoomState }) {
   }
 
   return (
-    <main className="common-game vg vg-screen" onClick={fullScreen}>
+    <main className={`common-game vg vg-screen${map ? ' over-map' : ''}`} onClick={fullScreen}>
       <h1 className="vg-name">{scene?.title ?? (playing || 'Viginti')}</h1>
       {map ? (
         <div className="map-frame">

@@ -28,17 +28,16 @@ export function CommonScreen({ room }: { room: RoomState }) {
     );
   }
 
+  // What is shown takes the whole screen. The rest lies over it, smaller.
   return (
-    <main className={`common-game vg vg-screen${map ? ' over-map' : ''}`} onClick={fullScreen}>
+    <main className={`common-game vg vg-screen${map || image ? ' is-filled' : ''}`} onClick={fullScreen}>
       <h1 className="vg-name">{picture?.title ?? scene?.title ?? (playing || 'Viginti')}</h1>
       {map ? (
         <div className="map-frame">
           <PlayersMap map={map} />
         </div>
       ) : (
-        <div className="vg-map">
-          {image ? <img key={image} src={image} alt="" /> : <div className="vg-grid" />}
-        </div>
+        image && <img key={image} className="full-picture" src={image} alt="" />
       )}
       {/* Timer and counters: their places, until they exist. */}
       <aside>
@@ -52,7 +51,6 @@ export function CommonScreen({ room }: { room: RoomState }) {
         {rolls.slice(0, 2).map((roll) => (
           <RollResult key={roll.id} {...roll} />
         ))}
-        <img src="/viginti.svg" alt="" />
       </aside>
     </main>
   );

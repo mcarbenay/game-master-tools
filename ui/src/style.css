@@ -724,23 +724,6 @@ main > .version {
   cursor: none;
 }
 
-/* Common screen during a game */
-
-.common-game.vg-screen {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
-  gap: 3vh 3vw;
-  height: 100dvh;
-  padding: 5vh 3vw;
-  font-size: max(18px, 2.6vh);
-  cursor: none;
-}
-
-.common-game.vg-screen .vg-name {
-  margin: 0;
-  font-size: max(32px, 7vh);
-}
-
 .vg-segments .vg-button {
   white-space: nowrap;
 }
@@ -754,11 +737,6 @@ main > .version {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.common-game > .vg-map {
-  height: 100%;
-  aspect-ratio: auto;
 }
 
 /* Maps: rooms and tokens over a grid that depends on the map */
@@ -1200,102 +1178,98 @@ a.vg-button {
   width: auto;
 }
 
-/* The map takes the whole screen. The rest lies over it, smaller. */
+/* Common screen during a game: the map or the picture fills it, the rest lies over, smaller */
 
-.common-game.over-map.vg-screen {
-  display: block;
+.common-game.vg-screen {
+  height: 100dvh;
   padding: 0;
+  cursor: none;
+}
+
+.common-game.is-filled {
   background: var(--map-ground);
 }
 
-.over-map > .map-frame {
+.common-game > .map-frame,
+.common-game > .full-picture {
   position: absolute;
   inset: 0;
 }
 
-.over-map > .map-frame > .board {
+.common-game > .full-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.common-game > .map-frame > .board {
   border: 0;
   border-radius: 0;
 }
 
-.over-map > .vg-name,
-.common-game.over-map > aside {
+.common-game > .vg-name,
+.common-game > aside {
   position: absolute;
   z-index: 1;
-  top: 2vh;
+  top: 2vmin;
   border-radius: var(--radius-xl);
   background: color-mix(in srgb, var(--map-ground) 72%, transparent);
 }
 
-.over-map.vg-screen > .vg-name {
-  left: 2vh;
+.common-game.vg-screen > .vg-name {
+  left: 2vmin;
   max-width: 60vw;
+  margin: 0;
   padding: 0.25em 0.6em;
-  font-size: max(20px, 3.4vh);
+  font-size: max(20px, 3.4vmin);
 }
 
-.common-game.over-map > aside {
-  right: 2vh;
-  width: max(150px, 21vh);
-  gap: 1vh;
-  padding: 1vh;
-  font-size: max(13px, 1.8vh);
+.common-game > aside {
+  right: 2vmin;
+  display: flex;
+  flex-direction: column;
+  gap: 1vmin;
+  width: max(170px, 25vmin);
+  max-height: 96vh;
+  overflow: hidden;
+  padding: 1vmin;
+  font-size: max(13px, 1.8vmin);
 }
 
-.common-game.over-map > aside > .vg-dial {
-  width: 11vh;
+.common-game > aside > .vg-dial {
+  width: 11vmin;
+  margin: 0 auto;
 }
 
-.common-game.over-map > aside .vg-dial strong,
-.common-game.over-map > aside .vg-counter strong {
-  font-size: 2.6vh;
+.common-game > aside .vg-dial strong,
+.common-game > aside .vg-counter strong {
+  font-size: 2.6vmin;
 }
 
-.common-game.over-map > aside :is(.vg-counter, .vg-result) {
-  gap: 1vh;
-  padding: 0.8vh 1.2vh;
+.common-game > aside :is(.vg-counter, .vg-result) {
+  gap: 1vmin;
+  padding: 0.8vmin 1.2vmin;
 }
 
-.common-game.over-map > aside .vg-result .vg-dial {
-  width: 5.5vh;
+/* The dice have the whole width, under the dial and the words. */
+.common-game > aside .vg-result {
+  display: block;
 }
 
-.common-game.over-map > aside > img {
-  display: none;
+.common-game > aside .vg-result .vg-dial {
+  float: left;
+  width: 5.5vmin;
+  margin: 0 1vmin 0.5vmin 0;
+}
+
+.common-game > aside .dice {
+  clear: left;
+  font-size: 0.85em;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .token {
     transition: none;
-  }
-}
-
-.common-game aside {
-  grid-area: 1 / 2 / 3 / 3;
-  display: flex;
-  flex-direction: column;
-  gap: 2.5vh;
-  min-height: 0;
-}
-
-.common-game aside > .vg-dial {
-  width: min(34vh, 24vw);
-  margin: 0 auto;
-}
-
-.common-game aside > img {
-  height: 3vh;
-  margin: auto auto 0;
-  opacity: 0.8;
-}
-
-@media (orientation: portrait) {
-  .common-game.vg-screen {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  }
-
-  .common-game aside {
-    grid-area: 3 / 1;
   }
 }
 

@@ -75,15 +75,21 @@ app.Use(async (context, next) =>
     else
         await next(context);
 });
+// A page names its own scripts: kept by the browser, it would bring back the look of an older version.
+StaticFileOptions pages = new()
+{
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
+        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+};
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(pages);
 app.MapHub<RemoteHub>(RemoteHub.Path);
 app.MapHub<RoomHub>(RoomHub.Path);
 app.MapPeople();
 app.MapTeamMedias();
 app.MapUpdates();
 app.MapTable();
-app.MapFallbackToFile("/screen", "index.html");
+app.MapFallbackToFile("/screen", "index.html", pages);
 app.MapGet("/health", () => Results.Text("ok"));
 app.Run();
 

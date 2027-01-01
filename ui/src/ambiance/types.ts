@@ -44,7 +44,7 @@ export interface Lamp {
 export interface LightsState {
   lamps: Lamp[];
   /** The one of the scene, or null when no scene has changed it. */
-  light: { color: string; power: number; movement: LightMovement } | null;
+  light: { color: string; color2: string | null; color3: string | null; power: number; movement: LightMovement } | null;
   /** False when the game master has switched the lamps off. */
   on: boolean;
   brightness: number;

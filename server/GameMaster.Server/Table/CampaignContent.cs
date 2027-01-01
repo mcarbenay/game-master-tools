@@ -83,7 +83,8 @@ public sealed partial record CampaignContent(
     /// <param name="Color">As #rrggbb.</param>
     /// <param name="Power">From 0 to 100.</param>
     /// <param name="Movement">"fixe", "bougie", "flammes", "orage", "respiration" or "eau". Null in the files of an older workshop.</param>
-    public sealed record Light(string Color, float Power, string? Movement = null);
+    /// <param name="Color2">The second and the third colours are optional.</param>
+    public sealed record Light(string Color, float Power, string? Movement = null, string? Color2 = null, string? Color3 = null);
 
     /// <param name="Mode">"garder", "silence" or "jouer".</param>
     /// <param name="Volume">From 0 to 100.</param>

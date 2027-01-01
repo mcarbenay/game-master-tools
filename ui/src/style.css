@@ -1632,6 +1632,10 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
   gap: 10px;
 }
 
+.light-now i + i {
+  margin-left: -16px;
+}
+
 .light-now i {
   width: 22px;
   height: 22px;

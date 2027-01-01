@@ -45,10 +45,11 @@ public enum LightMovement
     Water,
 }
 
-/// <summary>A colour and a movement, not lamps: each table sends them to its own.</summary>
+/// <summary>One to three colours and a movement, not lamps: each table sends them to its own.</summary>
 /// <param name="Color">As #rrggbb.</param>
 /// <param name="Power">From 0 to 100.</param>
-public sealed record AmbianceLight(string Color, int Power, LightMovement Movement = LightMovement.Fixed);
+/// <param name="Color2">Never null when there is a third one.</param>
+public sealed record AmbianceLight(string Color, int Power, LightMovement Movement = LightMovement.Fixed, string? Color2 = null, string? Color3 = null);
 
 /// <summary>What starts together at the table, and the effects to keep at hand.</summary>
 public sealed class Ambiance : CampaignDocument

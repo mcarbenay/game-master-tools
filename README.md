@@ -55,7 +55,7 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
   à l'autre, même si la campagne est réinstallée ; la retirer de la table l'efface.
-- **Lumière** : lancer une scène donne sa couleur et son mouvement (bougie, flammes, orage,
+- **Lumière** : lancer une scène donne ses couleurs (une à trois) et son mouvement (bougie, flammes, orage,
   respiration, eau) aux lampes [WLED](https://kno.wled.ge) de la table. Elles se cherchent et
   s'ajoutent dans les réglages. Le rôle « Éclairage d'ambiance » se donne à un WLED entier ou à
   certains de ses segments ; la table ne touche pas aux autres. Le MJ règle la luminosité ou

@@ -72,6 +72,21 @@ public sealed class LightTests : IAsyncLifetime
         Assert.Equal(0, (int)_lamp.State["seg"]![0]!["fx"]!);
     }
 
+    [Theory]
+    [InlineData(LightMovement.Fixed, "#0000ff", null, 6, 3, "[[255,128,0],[0,0,255],[0,0,0]]")]
+    [InlineData(LightMovement.Flames, "#0000ff", "#00ff00", 5, 4, "[[255,128,0],[0,0,255],[0,255,0]]")]
+    [InlineData(LightMovement.Breathing, "#0000ff", null, 2, 0, "[[255,128,0],[0,0,255],[0,0,0]]")]
+    [InlineData(LightMovement.Storm, "#0000ff", null, 4, 0, "[[0,0,255],[102,51,0],[0,0,0]]")]
+    [InlineData(LightMovement.Storm, null, null, 4, 0, "[[255,255,255],[102,51,0],[0,0,0]]")]
+    public async Task Several_colours_are_blended_by_the_lamp(LightMovement movement, string? second, string? third, int effect, int palette, string colors)
+    {
+        await PlayAsync();
+        _lights.Show(Tavern with { Movement = movement, Color2 = second, Color3 = third });
+        await UntilAsync(() => _lamp.Received.Count == 1);
+        JsonNode segment = _lamp.State["seg"]![0]!;
+        Assert.Equal((effect, palette, colors), ((int)segment["fx"]!, (int)segment["pal"]!, segment["col"]!.ToJsonString()));
+    }
+
     [Fact]
     public async Task The_brightness_and_the_switch_apply_to_the_current_light()
     {
@@ -251,6 +266,7 @@ public sealed class LightTests : IAsyncLifetime
     {
         Assert.Equal(new SceneLight("#ff8000", 0.5f, expected), SceneLight.Of(color, power, movement));
         Assert.Null(SceneLight.Of("red", power, movement));
+        Assert.Equal(new SceneLight("#ff8000", 0.5f, expected, "#00ff00"), SceneLight.Of(color, power, movement, "red", "#00FF00"));
     }
 
     private string Segment(int index) => _lamp.State["seg"]![index]!.ToJsonString();

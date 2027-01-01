@@ -189,7 +189,7 @@ public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
         ambiance["music"] = JsonNode.Parse("""{"mode":"jouer","mediaId":"m1","volume":60}""");
         ambiance["backgrounds"] = JsonNode.Parse("""[{"mediaId":"f1","volume":40},{"mediaId":"f2","volume":0}]""");
         ambiance["effectIds"] = new JsonArray("e1");
-        ambiance["light"] = JsonNode.Parse("""{"color":"#ffb347","power":80,"movement":"bougie"}""");
+        ambiance["light"] = JsonNode.Parse("""{"color":"#ffb347","power":80,"movement":"bougie","color2":"#ff0000","color3":null}""");
         ambiance["general"] = true;
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"{ambiances}/{ambiance["id"]}", ambiance, Cancellation)).StatusCode);
 
@@ -197,8 +197,11 @@ public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
         foreach (string field in new[] { "music", "backgrounds", "effectIds", "light", "general" })
             Assert.Equal(ambiance[field]!.ToJsonString(), read[field]!.ToJsonString());
 
-        read["light"] = JsonNode.Parse("""{"color":"red","power":80}""");
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"{ambiances}/{read["id"]}", read, Cancellation)).StatusCode);
+        foreach (string light in new[] { """{"color":"red","power":80}""", """{"color":"#ffffff","color2":"red","power":80}""", """{"color":"#ffffff","color3":"#ffffff","power":80}""" })
+        {
+            read["light"] = JsonNode.Parse(light);
+            Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"{ambiances}/{read["id"]}", read, Cancellation)).StatusCode);
+        }
     }
 
     [Fact]

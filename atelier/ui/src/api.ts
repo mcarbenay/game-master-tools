@@ -56,6 +56,15 @@ export interface Media extends Versioned {
   size: number;
 }
 
+export interface AmbianceLight {
+  color: string;
+  /** null or absent without it. There is no third colour without a second one. */
+  color2?: string | null;
+  color3?: string | null;
+  power: number;
+  movement: LightMovement;
+}
+
 export type LightMovement = 'fixe' | 'bougie' | 'flammes' | 'orage' | 'respiration' | 'eau';
 
 export interface Ambiance extends Versioned {
@@ -63,7 +72,7 @@ export interface Ambiance extends Versioned {
   music: { mode: 'garder' | 'silence' | 'jouer'; mediaId: string | null; volume: number };
   backgrounds: { mediaId: string; volume: number }[];
   effectIds: string[];
-  light: { color: string; power: number; movement: LightMovement } | null;
+  light: AmbianceLight | null;
   general: boolean;
 }
 

@@ -10,14 +10,18 @@ interface Props {
   note?: string;
   /** Left out of what was written before they were kept. */
   dice?: Die[] | null;
+  /** What was needed. Players do not receive it when it is hidden. */
+  expected?: string | null;
+  expectedHidden?: boolean;
 }
 
 const classes: Record<RollTone, string> = { neutral: '', good: ' is-good', bad: '', disaster: ' is-disaster' };
 
 /** The result of a roll, the same on every screen. */
-export function RollResult({ total, verdict, tone, roll, who, note, dice }: Props) {
+export function RollResult({ total, verdict, tone, roll, who, note, dice, expected, expectedHidden }: Props) {
   // A word does not fit in the dial.
   const number = /\d/.test(total);
+  const told = [expected && expectedHidden ? t`${expected} (caché aux joueurs)` : expected, note].filter(Boolean).join(' ');
   return (
     <div className={`vg-result${classes[tone]}`} role="status">
       <div className="vg-dial">
@@ -46,10 +50,10 @@ export function RollResult({ total, verdict, tone, roll, who, note, dice }: Prop
             ))}
           </span>
         )}
-        {note && (
+        {told && (
           <>
             {!dice?.length && <br />}
-            <span className="vg-quiet">{note}</span>
+            <span className="vg-quiet">{told}</span>
           </>
         )}
       </span>

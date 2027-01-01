@@ -114,7 +114,7 @@ public sealed class Journal(SettingsStore settings, TeamStore teams, TimeProvide
         count = Math.Clamp(count, 1, 1_000_000);
         List<JournalLine> lines = (all.GetValueOrDefault(teamId) ?? throw TeamStore.Gone()).Journal;
         JournalLine[] found = [.. lines.Where(line => withSecrets || !line.Secret).Reverse().Take(count + 1)];
-        return new JournalPage([.. found.Take(count)], found.Length > count);
+        return new JournalPage([.. found.Take(count).Select(line => withSecrets ? line : line with { Reading = line.Reading?.ForPlayers() })], found.Length > count);
     });
 
     private static JournalLine New(DateTimeOffset now, LineKind kind, string text) => new(Guid.NewGuid().ToString("N"), now, kind, text);

@@ -102,7 +102,7 @@ export interface JournalEntry {
   id: string;
   who: string;
   roll: string;
-  reading: { total: string; verdict: string; tone: RollTone; note: string; dice?: Die[] | null };
+  reading: { total: string; verdict: string; tone: RollTone; note: string; dice?: Die[] | null; expected?: string | null; expectedHidden?: boolean };
   secret: boolean;
 }
 
@@ -130,6 +130,7 @@ export interface PublicRoll {
   verdict: string;
   tone: RollTone;
   dice?: Die[] | null;
+  expected?: string | null;
 }
 
 export interface RollRequest {

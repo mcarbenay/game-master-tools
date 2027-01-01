@@ -124,5 +124,7 @@ public static class Texts
         ["Jet demandé par le MJ."] = "Roll asked for by the GM.",
         ["Raté ({0} succès)"] = "Failure (hits: {0})",
         ["Réussi ({0} succès)"] = "Success (hits: {0})",
+        ["Il fallait atteindre {0}."] = "{0} was needed.",
+        ["Il fallait {0} succès."] = "Hits needed: {0}.",
     };
 }

@@ -222,7 +222,6 @@ export const en: Record<string, string> = {
   "Demander un jet": "Ask for a roll",
   "Jet demandé": "Roll to ask for",
   "Difficulté": "Difficulty",
-  "(invisible)": "(hidden)",
   "Demander": "Ask",
   "Jet du MJ": "GM roll",
   "Bonus": "Bonus",
@@ -420,4 +419,6 @@ export const en: Record<string, string> = {
   "Revenir aux réglages": "Back to the settings",
   "Les personnages, leurs joueurs, leurs images et leurs sons.": "The characters, their players, their pictures and their sounds.",
   "Préparer « {0} »": "Prepare “{0}”",
+  "{0} (caché aux joueurs)": "{0} (hidden from the players)",
+  "Cacher aux joueurs ce qu'il fallait": "Hide from the players what was needed",
 };

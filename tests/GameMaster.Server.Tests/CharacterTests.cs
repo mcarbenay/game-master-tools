@@ -66,7 +66,7 @@ public sealed class CharacterTests : IAsyncDisposable
     {
         Person bob = await PlayAsync("ars-magica");
         Characters.RollInSecret("stress", 4242);
-        Characters.Ask([Characters.CharacterOf(bob)], "perception", 4243);
+        Characters.Ask([Characters.CharacterOf(bob)], "perception", 4243, hidden: true);
 
         Assert.Equal("perception", Characters.SheetFor(bob).Sheet!.Ask!.RollId);
         string sent = JsonSerializer.Serialize(Characters.SheetFor(bob), AppJson.File)
@@ -77,9 +77,19 @@ public sealed class CharacterTests : IAsyncDisposable
         Assert.True(Assert.Single(Characters.State.Journal).Secret);
 
         // The answer tells whether the difficulty was reached, and the request is over.
-        Assert.Equal("Raté", Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(), [6])).Entry!.Reading.Verdict);
+        RollRequest request = new("perception", ["per", "awareness"], null, new RollOptions(), [6]);
+        Reading reading = Characters.Roll(bob, request).Entry!.Reading;
+        Assert.Equal(("Raté", null), (reading.Verdict, reading.Expected));
         Assert.Null(Characters.SheetFor(bob).Sheet!.Ask);
-        Assert.Single(Characters.LastRolls);
+        Assert.Null(Assert.Single(Characters.LastRolls).Expected);
+        Journal journal = _application.Services.GetRequiredService<Journal>();
+        Assert.Null(Assert.Single(journal.ForPlayers(50).Lines, line => line.Kind == LineKind.Roll).Reading!.Expected);
+        Assert.Equal("Il fallait atteindre 4243.", Characters.State.Journal[0].Reading.Expected);
+
+        // Unless it is hidden, everyone learns what was needed.
+        Characters.Ask([Characters.CharacterOf(bob)], "perception", 9, hidden: false);
+        Assert.Equal("Il fallait atteindre 9.", Characters.Roll(bob, request).Entry!.Reading.Expected);
+        Assert.Equal("Il fallait atteindre 9.", Characters.LastRolls[0].Expected);
     }
 
     [Fact]

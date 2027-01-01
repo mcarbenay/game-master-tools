@@ -57,7 +57,7 @@ public sealed class CharacterTable
         _voices.State);
 
     public IReadOnlyList<PublicRoll> LastRolls => [.. _journal.Rolls(5, withSecrets: false).Select(entry => new PublicRoll(
-        entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone))];
+        entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone, entry.Reading.Dice))];
 
     public SheetState SheetFor(Person? person)
     {

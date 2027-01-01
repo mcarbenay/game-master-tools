@@ -1017,6 +1017,37 @@ a.vg-button {
   font-size: 36px;
 }
 
+.dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  margin: 0.35em 0;
+}
+
+.dice i {
+  display: grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.25em;
+  border: 1px solid var(--line);
+  border-radius: 0.35em;
+  background: var(--control);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.dice i[data-tone='good'] {
+  border-color: var(--ready);
+  color: var(--ready);
+  font-weight: 600;
+}
+
+.dice i[data-tone='bad'] {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
 /* Pictures and sounds of the characters */
 
 .portrait {

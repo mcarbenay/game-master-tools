@@ -63,9 +63,6 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
       <section className="roll-panel">
         {head}
         <RollResult {...answer.entry.reading} roll={answer.entry.roll} />
-        {answer.entry.reading.faces.length > 0 && !typed && (
-          <p className="vg-quiet">{t`Dés : ${answer.entry.reading.faces.join(', ')}`}</p>
-        )}
         <button type="button" className="vg-button is-primary main-action" onClick={again}>
           {t`Refaire ce jet`}
         </button>

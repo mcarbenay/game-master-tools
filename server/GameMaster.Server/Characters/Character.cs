@@ -75,7 +75,7 @@ public sealed record CharactersState(
 public sealed record JournalEntry(string Id, string Who, string Roll, Reading Reading, bool Secret);
 
 /// <summary>What everyone may see of a roll.</summary>
-public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone);
+public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone, IReadOnlyList<Die>? Dice);
 
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
 /// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>

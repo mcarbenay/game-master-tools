@@ -90,13 +90,19 @@ export interface SheetState {
   mine: OwnMedias[];
 }
 
+/** A die as it fell. tone: good for a hit, bad for what may hurt. */
+export interface Die {
+  face: number;
+  tone: RollTone;
+}
+
 export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';
 
 export interface JournalEntry {
   id: string;
   who: string;
   roll: string;
-  reading: { total: string; verdict: string; tone: RollTone; note: string; faces: number[] };
+  reading: { total: string; verdict: string; tone: RollTone; note: string; dice?: Die[] | null };
   secret: boolean;
 }
 
@@ -123,6 +129,7 @@ export interface PublicRoll {
   total: string;
   verdict: string;
   tone: RollTone;
+  dice?: Die[] | null;
 }
 
 export interface RollRequest {

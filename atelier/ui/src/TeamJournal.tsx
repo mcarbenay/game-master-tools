@@ -63,7 +63,7 @@ function Line({ line: { kind, text, who, secret, reading, before, after } }: { l
     case 'roll':
       return (
         <div>
-          <strong>{who}</strong>, {text} : {[reading?.total, reading?.verdict, reading?.note].filter(Boolean).join(', ')}
+          <strong>{who}</strong>, {text} : {[reading?.total, reading?.verdict, reading?.dice && t`dés ${reading.dice.map((die) => die.face).join(' ')}`, reading?.note].filter(Boolean).join(', ')}
         </div>
       );
     case 'gauge':

@@ -1,0 +1,179 @@
+{
+  "format": 1,
+  "id": "ars-magica",
+  "version": 1,
+  "name": "Ars Magica 5e",
+  "traits": [
+    {
+      "id": "characteristics",
+      "name": { "fr": "Caractéristiques", "en": "Characteristics" },
+      "min": -5,
+      "max": 5,
+      "start": 0,
+      "traits": [
+        { "id": "int", "name": "Intelligence" },
+        { "id": "per", "name": "Perception" },
+        { "id": "str", "name": {"fr": "Force", "en": "Strength"} },
+        { "id": "sta", "name": {"fr": "Énergie", "en": "Stamina"} },
+        { "id": "pre", "name": {"fr": "Présence", "en": "Presence"} },
+        { "id": "com", "name": "Communication" },
+        { "id": "dex", "name": {"fr": "Dextérité", "en": "Dexterity"} },
+        { "id": "qik", "name": {"fr": "Vivacité", "en": "Quickness"} }
+      ]
+    },
+    {
+      "id": "abilities",
+      "name": { "fr": "Compétences", "en": "Abilities" },
+      "min": 0,
+      "max": 20,
+      "start": 0,
+      "traits": [
+        { "id": "area-lore", "name": {"fr": "Connaissance d’une région", "en": "Area Lore"} },
+        { "id": "athletics", "name": {"fr": "Athlétisme", "en": "Athletics"} },
+        { "id": "awareness", "name": {"fr": "Vigilance", "en": "Awareness"} },
+        { "id": "bargain", "name": {"fr": "Marchandage", "en": "Bargain"} },
+        { "id": "bows", "name": {"fr": "Arcs", "en": "Bows"} },
+        { "id": "brawl", "name": {"fr": "Bagarre", "en": "Brawl"} },
+        { "id": "carouse", "name": {"fr": "Festoyer", "en": "Carouse"} },
+        { "id": "charm", "name": {"fr": "Charme", "en": "Charm"} },
+        { "id": "chirurgy", "name": {"fr": "Chirurgie", "en": "Chirurgy"} },
+        { "id": "concentration", "name": "Concentration" },
+        { "id": "craft", "name": {"fr": "Artisanat", "en": "Craft"} },
+        { "id": "animal-handling", "name": {"fr": "Dressage", "en": "Animal Handling"} },
+        { "id": "etiquette", "name": {"fr": "Étiquette", "en": "Etiquette"} },
+        { "id": "folk-ken", "name": {"fr": "Connaissance des gens", "en": "Folk Ken"} },
+        { "id": "great-weapon", "name": {"fr": "Armes à deux mains", "en": "Great Weapon"} },
+        { "id": "guile", "name": {"fr": "Duperie", "en": "Guile"} },
+        { "id": "hunt", "name": {"fr": "Chasse", "en": "Hunt"} },
+        { "id": "intrigue", "name": "Intrigue" },
+        { "id": "language", "name": {"fr": "Langue", "en": "Language"} },
+        { "id": "leadership", "name": {"fr": "Commandement", "en": "Leadership"} },
+        { "id": "legerdemain", "name": {"fr": "Escamotage", "en": "Legerdemain"} },
+        { "id": "music", "name": {"fr": "Musique", "en": "Music"} },
+        { "id": "profession", "name": {"fr": "Métier", "en": "Profession"} },
+        { "id": "ride", "name": {"fr": "Équitation", "en": "Ride"} },
+        { "id": "single-weapon", "name": {"fr": "Armes à une main", "en": "Single Weapon"} },
+        { "id": "stealth", "name": {"fr": "Furtivité", "en": "Stealth"} },
+        { "id": "survival", "name": {"fr": "Survie", "en": "Survival"} },
+        { "id": "swim", "name": {"fr": "Natation", "en": "Swim"} },
+        { "id": "teaching", "name": {"fr": "Enseignement", "en": "Teaching"} },
+        { "id": "thrown-weapon", "name": {"fr": "Armes de jet", "en": "Thrown Weapon"} }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": { "fr": "Savoirs", "en": "Knowledge" },
+      "min": 0,
+      "max": 20,
+      "start": 0,
+      "traits": [
+        { "id": "artes-liberales", "name": "Artes Liberales" },
+        { "id": "law", "name": {"fr": "Droit", "en": "Law"} },
+        { "id": "medicine", "name": {"fr": "Médecine", "en": "Medicine"} },
+        { "id": "philosophiae", "name": "Philosophiae" },
+        { "id": "theology", "name": {"fr": "Théologie", "en": "Theology"} },
+        { "id": "code-of-hermes", "name": {"fr": "Code d’Hermès", "en": "Code of Hermes"} },
+        { "id": "dominion-lore", "name": {"fr": "Connaissance du Dominion", "en": "Dominion Lore"} },
+        { "id": "faerie-lore", "name": {"fr": "Connaissance des fées", "en": "Faerie Lore"} },
+        { "id": "infernal-lore", "name": {"fr": "Connaissance de l’infernal", "en": "Infernal Lore"} },
+        { "id": "magic-lore", "name": {"fr": "Connaissance de la magie", "en": "Magic Lore"} },
+        { "id": "magic-theory", "name": {"fr": "Théorie de la magie", "en": "Magic Theory"} },
+        { "id": "finesse", "name": "Finesse" },
+        { "id": "parma-magica", "name": "Parma Magica" },
+        { "id": "penetration", "name": {"fr": "Pénétration", "en": "Penetration"} }
+      ]
+    },
+    {
+      "id": "techniques",
+      "name": "Techniques",
+      "min": 0,
+      "max": 50,
+      "start": 0,
+      "traits": [
+        { "id": "creo", "name": "Creo" },
+        { "id": "intellego", "name": "Intellego" },
+        { "id": "muto", "name": "Muto" },
+        { "id": "perdo", "name": "Perdo" },
+        { "id": "rego", "name": "Rego" }
+      ]
+    },
+    {
+      "id": "forms",
+      "name": { "fr": "Formes", "en": "Forms" },
+      "min": 0,
+      "max": 50,
+      "start": 0,
+      "traits": [
+        { "id": "animal", "name": "Animal" },
+        { "id": "aquam", "name": "Aquam" },
+        { "id": "auram", "name": "Auram" },
+        { "id": "corpus", "name": "Corpus" },
+        { "id": "herbam", "name": "Herbam" },
+        { "id": "ignem", "name": "Ignem" },
+        { "id": "imaginem", "name": "Imaginem" },
+        { "id": "mentem", "name": "Mentem" },
+        { "id": "terram", "name": "Terram" },
+        { "id": "vim", "name": "Vim" }
+      ]
+    }
+  ],
+  "gauges": [
+    {
+      "id": "fatigue",
+      "name": "Fatigue",
+      "type": "levels",
+      "levels": [
+        { "name": {"fr": "Reposé", "en": "Fresh"} },
+        { "name": {"fr": "Essoufflé", "en": "Winded"} },
+        { "name": {"fr": "Las", "en": "Weary"}, "penalty": -1 },
+        { "name": {"fr": "Fatigué", "en": "Tired"}, "penalty": -3 },
+        { "name": {"fr": "Hébété", "en": "Dazed"}, "penalty": -5 },
+        { "name": {"fr": "Inconscient", "en": "Unconscious"} }
+      ]
+    },
+    {
+      "id": "wounds",
+      "name": { "fr": "Blessures", "en": "Wounds" },
+      "type": "wounds",
+      "levels": [
+        { "name": {"fr": "Légère", "en": "Light"}, "penalty": -1 },
+        { "name": {"fr": "Moyenne", "en": "Medium"}, "penalty": -3 },
+        { "name": {"fr": "Grave", "en": "Heavy"}, "penalty": -5 }
+      ]
+    },
+    { "id": "confidence", "name": {"fr": "Confiance", "en": "Confidence"}, "type": "points", "start": 3, "max": 9 }
+  ],
+  "dice": {
+    "stress": { "name": {"fr": "Dé de stress", "en": "Stress die"}, "method": "sum", "die": 10, "doubleOn": 1, "botchOn": 10 },
+    "simple": { "name": {"fr": "Dé simple", "en": "Simple die"}, "method": "sum", "die": 10 }
+  },
+  "rolls": [
+    {
+      "id": "ability",
+      "name": { "fr": "Jet de stress", "en": "Stress roll" },
+      "dice": "stress",
+      "add": ["characteristics", ["abilities", "knowledge"]]
+    },
+    {
+      "id": "ability-simple",
+      "name": { "fr": "Jet simple", "en": "Simple roll" },
+      "dice": "simple",
+      "add": ["characteristics", ["abilities", "knowledge"]]
+    },
+    { "id": "perception", "name": "Perception", "dice": "stress", "add": ["per", "awareness"] },
+    {
+      "id": "formulaic",
+      "name": { "fr": "Sort formel", "en": "Formulaic spell" },
+      "dice": "stress",
+      "add": ["techniques", "forms", "sta"]
+    },
+    {
+      "id": "spontaneous",
+      "name": { "fr": "Sort spontané", "en": "Spontaneous spell" },
+      "dice": "stress",
+      "add": ["techniques", "forms", "sta"],
+      "divide": 2
+    },
+    { "id": "initiative", "name": "Initiative", "dice": "stress", "add": ["qik"] }
+  ]
+}

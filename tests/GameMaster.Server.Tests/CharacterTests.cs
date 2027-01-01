@@ -1,0 +1,137 @@
+using System.IO.Compression;
+using System.Text.Json;
+using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
+using GameMaster.Server.People;
+using GameMaster.Server.Table;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace GameMaster.Server.Tests;
+
+/// <summary>A campaign with the real Ars Magica pack, as the workshop sends it.</summary>
+public sealed class CharacterTests : IAsyncDisposable
+{
+    private const string Campaign = "01a2cd87-347f-77f8-91be-7e2c1b53da97";
+
+    private readonly TemporaryFolder _data = new();
+    private readonly WebApplicationFactory<Program> _application;
+
+    public CharacterTests() => _application = Start();
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+    private CharacterTable Characters => _application.Services.GetRequiredService<CharacterTable>();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _application.DisposeAsync();
+        _data.Dispose();
+    }
+
+    [Theory]
+    [InlineData("ars-magica")]
+    [InlineData("cthulhu")]
+    [InlineData("shadowrun")]
+    public async Task Every_roll_of_every_pack_can_be_made(string pack)
+    {
+        Person bob = await PlayAsync(pack);
+        SystemPack system = Characters.System!;
+        foreach (Roll roll in system.Rolls)
+        {
+            string[] picks = [.. roll.Add.Select(part => system.Traits.FirstOrDefault(group => group.Id == part.From[0])?.Traits[^1].Id ?? part.From[0])];
+            Assert.NotNull(Characters.Roll(bob, new RollRequest(roll.Id, picks, null, new RollOptions(), null)).Entry);
+        }
+    }
+
+    [Fact]
+    public async Task The_sheet_counts_in_the_roll()
+    {
+        Person bob = await PlayAsync("ars-magica");
+        Characters.SetTrait(bob.Id, "per", 2);
+        Characters.SetTrait(bob.Id, "awareness", 99); // at most 20
+        Characters.SetGauge(bob.Id, "fatigue", new GaugeState(3));
+        Characters.SetGauge(bob.Id, "wounds", new GaugeState(0, null, [2, 0, 1]));
+        Assert.Equal(-3 - 2 - 5, Characters.SheetFor(bob).Sheet!.Penalty);
+
+        JournalEntry entry = Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(Bonus: 1), [6])).Entry!;
+        Assert.Equal($"{2 + 20 - 10 + 1 + 6}", entry.Reading.Total);
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, new RollRequest("perception", ["per", "int"], null, new RollOptions(), null)));
+    }
+
+    [Fact]
+    public async Task What_the_game_master_keeps_secret_does_not_leave()
+    {
+        Person bob = await PlayAsync("ars-magica");
+        Characters.RollInSecret("stress", 4242);
+        Characters.Ask([bob.Id], "perception", 4243);
+
+        Assert.Equal("perception", Characters.SheetFor(bob).Sheet!.Ask!.RollId);
+        string sent = JsonSerializer.Serialize(Characters.SheetFor(bob), AppJson.File)
+            + JsonSerializer.Serialize(_application.Services.GetRequiredService<Room>().State, AppJson.File);
+        Assert.DoesNotContain("424", sent);
+        Assert.Empty(Characters.LastRolls);
+        Assert.True(Assert.Single(Characters.State.Journal).Secret);
+
+        // The answer tells whether the difficulty was reached, and the request is over.
+        Assert.Equal("Raté", Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(), [6])).Entry!.Reading.Verdict);
+        Assert.Null(Characters.SheetFor(bob).Sheet!.Ask);
+        Assert.Single(Characters.LastRolls);
+    }
+
+    [Fact]
+    public async Task The_game_master_has_no_sheet()
+    {
+        await PlayAsync("ars-magica");
+        Person ada = _application.Services.GetRequiredService<PeopleStore>().All.Single(person => person.GameMaster);
+        Assert.Null(Characters.SheetFor(ada).Sheet);
+        Assert.Throws<CampaignException>(() => Characters.SetTrait(ada.Id, "per", 1));
+    }
+
+    [Fact]
+    public async Task Sheets_survive_a_restart_and_a_change_of_system()
+    {
+        Person bob = await PlayAsync("ars-magica");
+        Characters.Rename(bob.Id, " Gautier  le Roux ");
+        Characters.SetTrait(bob.Id, "str", 3);
+        await InstallAsync(_application, "shadowrun");
+        Assert.Equal(1, Characters.SheetFor(bob).Sheet!.Traits["body"]);
+        await InstallAsync(_application, "ars-magica");
+
+        _application.Services.GetRequiredService<SettingsStore>().Dispose(); // Writes at once.
+        await using WebApplicationFactory<Program> restarted = Start();
+        CharacterSheet sheet = restarted.Services.GetRequiredService<CharacterTable>().SheetFor(bob).Sheet!;
+        Assert.Equal(("Gautier le Roux", 3), (sheet.Name, sheet.Traits["str"]));
+    }
+
+    private WebApplicationFactory<Program> Start() =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("donnees", _data.Path));
+
+    private async Task<Person> PlayAsync(string pack)
+    {
+        PeopleStore people = _application.Services.GetRequiredService<PeopleStore>();
+        people.BecomeGameMaster("Ada");
+        people.Join("Bob");
+        await InstallAsync(_application, pack);
+        _application.Services.GetRequiredService<TableService>().Launch(Campaign, null);
+        return people.All.Single(person => person.Name == "Bob");
+    }
+
+    private static async Task InstallAsync(WebApplicationFactory<Program> application, string pack)
+    {
+        string system = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Packs", $"{pack}.json"), Cancellation);
+        using MemoryStream file = new();
+        await using (ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using StreamWriter writer = new(archive.CreateEntry("campagne.json").Open());
+            await writer.WriteAsync($$"""
+                {"format":1,"exportedAt":"2026-12-31T19:00:00Z","lore":[],"sessions":[],"ambiances":[],"scenes":[],"medias":[],
+                 "campaign":{"id":"{{Campaign}}","name":"La cloche","game":"{{pack}}"},"system":{{system}}}
+                """);
+        }
+        file.Position = 0;
+        await application.Services.GetRequiredService<TableService>().InstallAsync(file, Cancellation);
+    }
+}

@@ -5,12 +5,14 @@ import type { AppState, Scene } from '../ambiance/types';
 import type { Remote } from '../ambiance/useRemote';
 import type { RoomState, ScreenMode } from '../people/types';
 import type { InstalledCampaign } from '../table/types';
+import { signed, useSystem } from '../characters/useSystem';
+import { ActionsZone } from './ActionsZone';
 import { AmbianceZone } from './AmbianceZone';
+import { CharactersZone } from './CharactersZone';
 import { MapZone } from './MapZone';
 import { SoundLibrary } from './SoundLibrary';
 import { StoryZone } from './StoryZone';
 import { UniverseZone } from './UniverseZone';
-import { ActionsZone, CharactersZone } from './UpcomingZones';
 import { useCampaignTexts } from './useCampaignTexts';
 import { useStory } from './useStory';
 import { t } from '../i18n';
@@ -19,7 +21,6 @@ const upcomingTools: { icon: IconName; label: string }[] = [
   { icon: 'rules', label: t`Règles` },
   { icon: 'edit', label: t`Note` },
   { icon: 'timer', label: t`Minuteur` },
-  { icon: 'die', label: t`Jet secret` },
 ];
 
 const shownToPlayers: Record<ScreenMode, string> = {
@@ -43,7 +44,7 @@ interface Props {
 
 /** The screen of the game master: immediate tools above, one open zone, the others summed up beside it. */
 export function StorytellerScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
-  const { sounds, scenes, maps, people, connected, error, send } = remote;
+  const { sounds, scenes, maps, characters, connected, error, send } = remote;
   const [zone, setZone] = useState<Zone>('ambiance');
   const [library, setLibrary] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -55,7 +56,8 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
 
   const { output, music } = state;
   const missing = output.selected !== null && !output.available.includes(output.selected);
-  const players = people.filter((p) => !p.gameMaster);
+  const system = useSystem(characters.system);
+  const { sheets, journal } = characters;
   const black = room.screen === 'black';
   const beforeBlack = useRef<ScreenMode>('scene');
   if (!black) beforeBlack.current = room.screen;
@@ -98,7 +100,6 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
       {second && <span className="vg-quiet">{second}</span>}
     </button>
   );
-  const soon = <span className="vg-quiet">{t`À venir`}</span>;
 
   return (
     <div className="storyteller vg">
@@ -132,6 +133,16 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               <span>{tool.label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="vg-button"
+            aria-label={t`Jet secret`}
+            disabled={!characters.system}
+            onClick={() => open('actions')}
+          >
+            <Icon name="die" />
+            <span>{t`Jet secret`}</span>
+          </button>
           <button
             type="button"
             className="vg-button"
@@ -190,10 +201,15 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           {summary(
             'characters',
             t`Personnages`,
-            players.map((p) => p.name).join(', ') || t`Aucun joueur`,
-            t`Fiches à venir`,
+            sheets.map((s) => `${s.name || s.player}${s.penalty ? ` ${signed(s.penalty)}` : ''}`).join(', ') || t`Aucun joueur`,
+            !characters.system && t`Pas de système de jeu`,
           )}
-          {summary('actions', t`Actions`, soon)}
+          {summary(
+            'actions',
+            t`Actions`,
+            journal[0] ? t`${journal[0].roll} : ${journal[0].reading.total}` : t`Aucun jet`,
+            sheets.some((s) => s.ask) && t`Jet attendu : ${sheets.filter((s) => s.ask).map((s) => s.name || s.player).join(', ')}`,
+          )}
           {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
@@ -226,8 +242,8 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
                 send={send}
               />
             ))}
-          {zone === 'characters' && <CharactersZone players={players} />}
-          {zone === 'actions' && <ActionsZone players={players} />}
+          {zone === 'characters' && <CharactersZone characters={characters} system={system} send={send} />}
+          {zone === 'actions' && <ActionsZone key={characters.system} characters={characters} system={system} send={send} />}
           {zone === 'map' && <MapZone room={room} maps={maps} send={send} />}
         </main>
       </div>

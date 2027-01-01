@@ -853,6 +853,103 @@ button.token > .vg-pawn {
   font-size: 1em;
 }
 
+/* Characters and rolls */
+
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.gauges > .is-wide {
+  grid-column: 1 / -1;
+}
+
+.card .gauges > .is-wide {
+  grid-column: span 2;
+}
+
+.boxes {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+}
+
+.boxes i {
+  flex: 1;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--control);
+}
+
+.boxes i[data-ticked='true'] {
+  background: var(--alert);
+}
+
+.steps .vg-input {
+  width: 64px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.sheet-editor,
+.roll-panel,
+.journal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sheet-editor details > .gauge-line {
+  padding: 4px 0;
+}
+
+.sheet-editor summary {
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+
+.roll-panel .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.faces {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.faces .vg-button {
+  min-height: 56px;
+  font-size: 20px;
+}
+
+:is(.player, .zone-body) .vg-result {
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+:is(.player, .zone-body) .vg-result .vg-dial {
+  width: 64px;
+}
+
+:is(.player, .zone-body) .vg-result .vg-dial strong {
+  font-size: 22px;
+}
+
+.roll-panel .vg-result .vg-dial {
+  width: 110px;
+}
+
+.roll-panel .vg-result .vg-dial strong {
+  font-size: 36px;
+}
+
 /* The map takes the whole screen. The rest lies over it, smaller. */
 
 .common-game.over-map.vg-screen {

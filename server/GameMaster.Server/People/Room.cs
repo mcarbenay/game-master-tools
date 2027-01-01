@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using GameMaster.Server.Ambiance.Audio;
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
 using GameMaster.Server.Updates;
@@ -16,6 +17,7 @@ public sealed class Room : IDisposable
     private readonly PeopleStore _people;
     private readonly TableService _table;
     private readonly MapTable _maps;
+    private readonly CharacterTable _characters;
     private readonly AudioService _audio;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
@@ -26,12 +28,13 @@ public sealed class Room : IDisposable
     private volatile string? _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, AudioService audio, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, AudioService audio, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
         _table = table;
         _maps = maps;
+        _characters = characters;
         _audio = audio;
         _hub = hub;
         _version = updates.Status.Current;
@@ -39,6 +42,7 @@ public sealed class Room : IDisposable
         _people.Changed += Send;
         _table.Changed += OnTableChanged;
         _maps.Changed += Send;
+        _characters.Changed += SendSheets;
         _audio.Changed += OnAudioChanged;
     }
 
@@ -59,7 +63,8 @@ public sealed class Room : IDisposable
                 Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
                 map,
                 JoinAddress,
-                [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)]);
+                [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
+                _characters.LastRolls);
         }
     }
 
@@ -100,10 +105,19 @@ public sealed class Room : IDisposable
         _people.Changed -= Send;
         _table.Changed -= OnTableChanged;
         _maps.Changed -= Send;
+        _characters.Changed -= SendSheets;
         _audio.Changed -= OnAudioChanged;
     }
 
     private void Send() => _ = SendAsync();
+
+    private void SendSheets()
+    {
+        Send();
+        Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
+        foreach ((string connection, string? personId) in _connections)
+            _ = _hub.Clients.Client(connection).Sheet(_characters.SheetFor(people.GetValueOrDefault(personId ?? "")));
+    }
 
     private void OnTableChanged()
     {

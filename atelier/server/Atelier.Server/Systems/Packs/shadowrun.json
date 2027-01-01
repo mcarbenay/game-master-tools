@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "id": "shadowrun",
+  "version": 1,
+  "name": "Shadowrun 5e",
+  "traits": [
+    {
+      "id": "attributes",
+      "name": { "fr": "Attributs", "en": "Attributes" },
+      "min": 0,
+      "max": 20,
+      "start": 1,
+      "traits": [
+        { "id": "body", "name": {"fr": "Constitution", "en": "Body"} },
+        { "id": "agility", "name": {"fr": "Agilité", "en": "Agility"} },
+        { "id": "reaction", "name": {"fr": "Réaction", "en": "Reaction"} },
+        { "id": "strength", "name": {"fr": "Force", "en": "Strength"} },
+        { "id": "willpower", "name": {"fr": "Volonté", "en": "Willpower"} },
+        { "id": "logic", "name": {"fr": "Logique", "en": "Logic"} },
+        { "id": "intuition", "name": "Intuition" },
+        { "id": "charisma", "name": {"fr": "Charisme", "en": "Charisma"} },
+        { "id": "magic", "name": {"fr": "Magie", "en": "Magic"}, "start": 0 },
+        { "id": "resonance", "name": {"fr": "Résonance", "en": "Resonance"}, "start": 0 }
+      ]
+    },
+    {
+      "id": "limits",
+      "name": { "fr": "Limites", "en": "Limits" },
+      "min": 0,
+      "max": 30,
+      "start": 3,
+      "traits": [
+        { "id": "physical-limit", "name": {"fr": "Limite physique", "en": "Physical limit"} },
+        { "id": "mental-limit", "name": {"fr": "Limite mentale", "en": "Mental limit"} },
+        { "id": "social-limit", "name": {"fr": "Limite sociale", "en": "Social limit"} },
+        { "id": "gear-limit", "name": {"fr": "Précision ou indice", "en": "Accuracy or rating"} }
+      ]
+    },
+    {
+      "id": "skills",
+      "name": { "fr": "Compétences", "en": "Skills" },
+      "min": 0,
+      "max": 20,
+      "start": 0,
+      "traits": [
+        { "id": "pistols", "name": {"fr": "Armes de poing", "en": "Pistols"} },
+        { "id": "automatics", "name": {"fr": "Armes automatiques", "en": "Automatics"} },
+        { "id": "longarms", "name": {"fr": "Fusils", "en": "Longarms"} },
+        { "id": "blades", "name": {"fr": "Armes tranchantes", "en": "Blades"} },
+        { "id": "clubs", "name": {"fr": "Armes contondantes", "en": "Clubs"} },
+        { "id": "unarmed", "name": {"fr": "Combat à mains nues", "en": "Unarmed Combat"} },
+        { "id": "throwing", "name": {"fr": "Armes de jet", "en": "Throwing Weapons"} },
+        { "id": "gymnastics", "name": {"fr": "Gymnastique", "en": "Gymnastics"} },
+        { "id": "running", "name": {"fr": "Course", "en": "Running"} },
+        { "id": "sneaking", "name": {"fr": "Discrétion", "en": "Sneaking"} },
+        { "id": "disguise", "name": {"fr": "Déguisement", "en": "Disguise"} },
+        { "id": "palming", "name": {"fr": "Escamotage", "en": "Palming"} },
+        { "id": "locksmith", "name": {"fr": "Serrurerie", "en": "Locksmith"} },
+        { "id": "perception", "name": "Perception" },
+        { "id": "survival", "name": {"fr": "Survie", "en": "Survival"} },
+        { "id": "tracking", "name": {"fr": "Pistage", "en": "Tracking"} },
+        { "id": "con", "name": {"fr": "Escroquerie", "en": "Con"} },
+        { "id": "etiquette", "name": {"fr": "Étiquette", "en": "Etiquette"} },
+        { "id": "intimidation", "name": "Intimidation" },
+        { "id": "leadership", "name": "Leadership" },
+        { "id": "negotiation", "name": {"fr": "Négociation", "en": "Negotiation"} },
+        { "id": "impersonation", "name": {"fr": "Imposture", "en": "Impersonation"} },
+        { "id": "computer", "name": {"fr": "Informatique", "en": "Computer"} },
+        { "id": "hacking", "name": "Hacking" },
+        { "id": "cybercombat", "name": "Cybercombat" },
+        { "id": "electronic-warfare", "name": {"fr": "Guerre électronique", "en": "Electronic Warfare"} },
+        { "id": "software", "name": {"fr": "Logiciels", "en": "Software"} },
+        { "id": "hardware", "name": {"fr": "Électronique", "en": "Hardware"} },
+        { "id": "first-aid", "name": {"fr": "Premiers soins", "en": "First Aid"} },
+        { "id": "medicine", "name": {"fr": "Médecine", "en": "Medicine"} },
+        { "id": "demolitions", "name": {"fr": "Explosifs", "en": "Demolitions"} },
+        { "id": "ground-craft", "name": {"fr": "Véhicules terrestres", "en": "Pilot Ground Craft"} },
+        { "id": "aircraft", "name": {"fr": "Véhicules aériens", "en": "Pilot Aircraft"} },
+        { "id": "gunnery", "name": {"fr": "Armes de véhicule", "en": "Gunnery"} },
+        { "id": "spellcasting", "name": {"fr": "Lancement de sorts", "en": "Spellcasting"} },
+        { "id": "counterspelling", "name": {"fr": "Contresort", "en": "Counterspelling"} },
+        { "id": "summoning", "name": {"fr": "Invocation", "en": "Summoning"} },
+        { "id": "banishing", "name": {"fr": "Bannissement", "en": "Banishing"} },
+        { "id": "assensing", "name": {"fr": "Lecture d’aura", "en": "Assensing"} }
+      ]
+    }
+  ],
+  "gauges": [
+    {
+      "id": "physical",
+      "name": { "fr": "Dommages physiques", "en": "Physical damage" },
+      "type": "boxes",
+      "max": 10,
+      "penaltyEvery": 3
+    },
+    {
+      "id": "stun",
+      "name": { "fr": "Dommages étourdissants", "en": "Stun damage" },
+      "type": "boxes",
+      "max": 10,
+      "penaltyEvery": 3
+    },
+    { "id": "edge", "name": {"fr": "Chance", "en": "Edge"}, "type": "points", "start": 2, "max": 7 }
+  ],
+  "dice": {
+    "pool": {
+      "name": { "fr": "Réserve de dés", "en": "Dice pool" },
+      "method": "pool",
+      "die": 6,
+      "hitOn": 5,
+      "glitchOn": 1,
+      "explodeOn": 6
+    },
+    "initiative": { "name": "Initiative", "method": "sum", "die": 6 }
+  },
+  "rolls": [
+    {
+      "id": "skill",
+      "name": { "fr": "Attribut + compétence", "en": "Attribute + skill" },
+      "dice": "pool",
+      "add": ["attributes", "skills"],
+      "limit": "limits"
+    },
+    {
+      "id": "attributes",
+      "name": { "fr": "Deux attributs", "en": "Two attributes" },
+      "dice": "pool",
+      "add": ["attributes", "attributes"]
+    },
+    {
+      "id": "perception",
+      "name": "Perception",
+      "dice": "pool",
+      "add": ["intuition", "perception"],
+      "limit": "mental-limit"
+    },
+    {
+      "id": "sneaking",
+      "name": { "fr": "Discrétion", "en": "Sneaking" },
+      "dice": "pool",
+      "add": ["agility", "sneaking"],
+      "limit": "physical-limit"
+    },
+    {
+      "id": "composure",
+      "name": { "fr": "Sang-froid", "en": "Composure" },
+      "dice": "pool",
+      "add": ["charisma", "willpower"]
+    },
+    { "id": "initiative", "name": "Initiative", "dice": "initiative", "add": ["reaction", "intuition"] }
+  ]
+}

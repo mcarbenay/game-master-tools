@@ -15,7 +15,7 @@ import { t } from './i18n';
 const isCommonScreen = location.pathname.startsWith('/screen');
 
 export function App() {
-  const { room, me, reconnect } = useRoom();
+  const { room, me, sheet, ask, problem: refusal, reconnect } = useRoom();
   const [invitation] = useState(() => new URLSearchParams(location.search).get('invite'));
   const [accepting, setAccepting] = useState(invitation !== null);
   const [problem, setProblem] = useState('');
@@ -33,7 +33,7 @@ export function App() {
   if (isCommonScreen) return <CommonScreen room={room} />;
   if (me === undefined) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (me?.gameMaster) return <GameMasterApp room={room} />;
-  if (me && !room.needsGameMaster) return <PlayerScreen me={me} room={room} onLeft={reconnect} />;
+  if (me && !room.needsGameMaster) return <PlayerScreen me={me} room={room} sheet={sheet} ask={ask} problem={refusal} onLeft={reconnect} />;
   return <WelcomeScreen key={problem} room={room} problem={problem} onArrived={reconnect} />;
 }
 

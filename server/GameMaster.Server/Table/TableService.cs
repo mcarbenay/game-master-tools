@@ -47,7 +47,8 @@ public sealed class TableService(
                             content.Campaign.Game,
                             content.ExportedAt,
                             [.. content.Sessions.OrderBy(s => s.Position).Select(s => new InstalledSession(s.Id, s.Name))],
-                            last.GetValueOrDefault(content.Campaign.Id)))],
+                            last.GetValueOrDefault(content.Campaign.Id),
+                            content.System?.Name))],
                     _progress,
                     workshop);
             }

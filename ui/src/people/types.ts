@@ -1,3 +1,4 @@
+import type { PublicRoll } from '../characters/types';
 import type { Language } from '../i18n';
 
 export interface Person {
@@ -47,4 +48,6 @@ export interface RoomState {
   map: ShownMap | null;
   joinAddress: string;
   present: string[];
+  /** The latest first. */
+  rolls: PublicRoll[];
 }

@@ -7,10 +7,12 @@ using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
+using Atelier.Server.Systems;
 
 namespace Atelier.Server.Exchange;
 
 /// <summary>Everything a campaign is made of, as written in the exchange file. The media files come next to it.</summary>
+/// <param name="System">The pack of its game: the table needs nothing else to play it.</param>
 public sealed partial record CampaignContent(
     int Format,
     DateTime ExportedAt,
@@ -20,7 +22,8 @@ public sealed partial record CampaignContent(
     List<GameMap> Maps,
     List<Session> Sessions,
     List<Scene> Scenes,
-    List<Media> Medias)
+    List<Media> Medias,
+    SystemPack? System = null)
 {
     /// <summary>To raise when an older application would misread the file.</summary>
     public const int CurrentFormat = 1;
@@ -28,7 +31,7 @@ public sealed partial record CampaignContent(
     private IEnumerable<CampaignDocument> Documents => [.. Lore, .. Ambiances, .. Maps, .. Sessions, .. Scenes];
 
     public static async Task<CampaignContent?> ReadAsync(
-        AtelierDatabase database, MediaCatalog catalog, string campaignId, CancellationToken cancellation)
+        AtelierDatabase database, MediaCatalog catalog, SystemCatalog systems, string campaignId, CancellationToken cancellation)
     {
         if (await database.Campaigns.FindAsync(campaignId, cancellation) is not { } campaign)
             return null;
@@ -45,7 +48,8 @@ public sealed partial record CampaignContent(
             sessions,
             // The scenes of a deleted session are only kept to come back with it.
             [.. scenes.Where(scene => scene.SessionId is null || sessionIds.Contains(scene.SessionId))],
-            await catalog.GetAsync(campaign.MediaIds, cancellation));
+            await catalog.GetAsync(campaign.MediaIds, cancellation),
+            await systems.FindAsync(campaign.Game, cancellation));
     }
 
     /// <summary>Whether the identifiers are safe to use in addresses, paths and links.</summary>
@@ -54,6 +58,8 @@ public sealed partial record CampaignContent(
         string[] ids = [Campaign.Id, .. Documents.Select(document => document.Id)];
         return ids.All(id => WholeIdentifier().IsMatch(id))
             && ids.Distinct().Count() == ids.Length
+            && PackFile.IsIdentifier(Campaign.Game)
+            && (System is null || System.Id == Campaign.Game)
             && Documents.All(document => document.CampaignId == Campaign.Id)
             && Medias.All(media => MediaIdentifier().IsMatch(media.Id));
     }

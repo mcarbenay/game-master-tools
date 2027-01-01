@@ -1,3 +1,4 @@
+using GameMaster.Server.Characters;
 using Microsoft.AspNetCore.StaticFiles;
 
 namespace GameMaster.Server.People;
@@ -39,6 +40,10 @@ public static class PeopleEndpoints
     {
         app.MapGet(Room.ImageAddress, (HttpContext context, Room room) => context.Picture(room.ImagePath));
         app.MapGet(Room.MapImageAddress, (HttpContext context, Room room) => context.Picture(room.DrawMap()));
+
+        // The rules of the game hold no secret.
+        app.MapGet(CharacterTable.SystemAddress, (CharacterTable characters) =>
+            characters.System is { } system ? Results.Ok(system) : Results.NotFound());
 
         RouteGroupBuilder group = app.MapGroup(Path);
 

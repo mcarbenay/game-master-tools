@@ -7,10 +7,27 @@ export interface Versioned {
   updatedAt: string;
 }
 
-export type GameSystem = 'ars-magica' | 'cthulhu' | 'shadowrun' | 'autre';
+/** A text of a pack, in each language. */
+export interface LocalText {
+  fr: string;
+  en: string;
+}
+
+/** A pack, as the lists show it. */
+export interface GameSystem {
+  id: string;
+  name: LocalText;
+  version: number;
+  builtIn: boolean;
+  /** Whether removing it gives the one of Viginti back. */
+  replaces: boolean;
+  /** How many use it. */
+  campaigns: number;
+}
 
 export interface Campaign extends Versioned {
-  game: GameSystem;
+  /** The id of a game system. */
+  game: string;
   text: string;
 }
 
@@ -181,6 +198,19 @@ export const exchange = {
   receive: (file: File) => send<WaitingImport>('POST', '/api/imports', file),
   accept: (id: string, asCopy: boolean) => send<{ campaignId: string }>('PUT', `/api/imports/${id}`, { asCopy }),
   cancel: (id: string) => send('DELETE', `/api/imports/${id}`),
+};
+
+/** A name that is the same in every language is sent as a single text. */
+type SentName<T> = Omit<T, 'name'> & { name: LocalText | string };
+const withName = <T extends { name: LocalText }>(sent: SentName<T>) =>
+  ({ ...sent, name: typeof sent.name === 'string' ? { fr: sent.name, en: sent.name } : sent.name }) as T;
+
+export const systems = {
+  list: async () => (await send<SentName<GameSystem>[]>('GET', '/api/systems')).map(withName<GameSystem>),
+  import: async (file: File) =>
+    withName<Pick<GameSystem, 'id' | 'name' | 'version'>>(await send('POST', '/api/systems', file)),
+  remove: (id: string) => send('DELETE', `/api/systems/${id}`),
+  fileAddress: (id: string) => `/api/systems/${id}/file`,
 };
 
 export const campaignMedias = {

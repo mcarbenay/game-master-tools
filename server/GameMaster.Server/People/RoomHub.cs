@@ -1,4 +1,6 @@
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
+using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.People;
@@ -19,6 +21,7 @@ public enum ScreenMode
 /// <param name="Map">Null unless the screen shows it. Then, only what the game master has revealed.</param>
 /// <param name="JoinAddress">What the QR code contains.</param>
 /// <param name="Present">Names of those whose screen is on.</param>
+/// <param name="Rolls">The last ones, the latest first, without those of the game master.</param>
 public sealed record RoomState(
     string Version,
     string Language,
@@ -28,7 +31,8 @@ public sealed record RoomState(
     ShownScene? Scene,
     ShownMap? Map,
     string JoinAddress,
-    IReadOnlyList<string> Present);
+    IReadOnlyList<string> Present,
+    IReadOnlyList<PublicRoll> Rolls);
 
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
@@ -36,10 +40,13 @@ public sealed record ShownScene(string Title, string? Image);
 public interface IRoomClient
 {
     Task Room(RoomState state);
+
+    /// <summary>To each device, the sheet of whoever holds it.</summary>
+    Task Sheet(SheetState sheet);
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -48,7 +55,37 @@ public sealed class RoomHub(Room room) : Hub<IRoomClient>
         HttpContext http = Context.GetHttpContext()!;
         room.Enter(Context.ConnectionId, http.Person()?.Id, http.Connection.LocalPort);
         await Clients.Caller.Room(room.State);
+        await Clients.Caller.Sheet(characters.SheetFor(http.Person()));
         await room.SendAsync();
+    }
+
+    public void RenameCharacter(string name) => Explain(() => characters.Rename(Me.Id, name));
+    public void SetTrait(string traitId, int value) => Explain(() => characters.SetTrait(Me.Id, traitId, value));
+    public void SetGauge(string gaugeId, GaugeState state) => Explain(() => characters.SetGauge(Me.Id, gaugeId, state));
+
+    public RollAnswer Roll(RollRequest request)
+    {
+        RollAnswer? answer = null;
+        Explain(() => answer = characters.Roll(Me, request));
+        return answer!;
+    }
+
+    /// <summary>Everyone only touches their own sheet.</summary>
+    private Person Me => Context.GetHttpContext()!.Person() is { GameMaster: false } person
+        ? person
+        : throw new CampaignException(Texts.Say($"Cet appareil n'a pas de fiche."));
+
+    /// <summary>SignalR hides exceptions from clients, except this type.</summary>
+    private static void Explain(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception refusal) when (refusal is CampaignException or ArgumentException)
+        {
+            throw new HubException(refusal.Message);
+        }
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)

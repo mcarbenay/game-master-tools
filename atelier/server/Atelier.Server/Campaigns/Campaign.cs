@@ -3,27 +3,15 @@ using Atelier.Server.Data;
 
 namespace Atelier.Server.Campaigns;
 
-[JsonConverter(typeof(JsonStringEnumConverter<GameSystem>))]
-public enum GameSystem
-{
-    [JsonStringEnumMemberName("ars-magica")]
-    ArsMagica,
-
-    [JsonStringEnumMemberName("cthulhu")]
-    Cthulhu,
-
-    [JsonStringEnumMemberName("shadowrun")]
-    Shadowrun,
-
-    [JsonStringEnumMemberName("autre")]
-    Other,
-}
-
 public sealed class Campaign : VersionedDocument
 {
     public required string Name { get; set; }
 
-    public required GameSystem Game { get; init; }
+    /// <summary>Of a campaign played without a pack.</summary>
+    public const string OtherGame = "autre";
+
+    /// <summary>The id of a pack, see <see cref="Systems.SystemCatalog"/>.</summary>
+    public required string Game { get; init; }
 
     /// <summary>Markdown.</summary>
     public string Text { get; init; } = "";

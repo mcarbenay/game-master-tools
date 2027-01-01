@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
+import { say } from '../characters/useSystem';
 import { gameName, type InstalledCampaign } from './types';
 import { locale, t } from '../i18n';
 
@@ -16,7 +17,7 @@ export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; 
     <article className="campaign" aria-label={name}>
       <h3>{name}</h3>
       <p className="vg-quiet">
-        {t`${gameName(campaign.game)}, version du ${day.format(new Date(campaign.exportedAt))}`}
+        {t`${campaign.system ? say(campaign.system) : gameName(campaign.game)}, version du ${day.format(new Date(campaign.exportedAt))}`}
       </p>
       <div className="campaign-actions">
         <button

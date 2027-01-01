@@ -1,11 +1,12 @@
 using Atelier.Server.Data;
+using Atelier.Server.Systems;
 using MongoDB.Driver;
 
 namespace Atelier.Server.Campaigns;
 
-public sealed record NewCampaign(string Name, GameSystem Game);
+public sealed record NewCampaign(string Name, string Game);
 
-public sealed record CampaignChanges(int Version, string Name, GameSystem Game, string Text);
+public sealed record CampaignChanges(int Version, string Name, string Game, string Text);
 
 public static class CampaignEndpoints
 {
@@ -22,6 +23,8 @@ public static class CampaignEndpoints
         {
             if (TextRules.Check(input.Name) is { } refusal)
                 return Results.BadRequest(refusal);
+            if (!PackFile.IsIdentifier(input.Game))
+                return Results.BadRequest(Texts.Say($"Ce jeu n’existe pas."));
             Campaign campaign = new() { Name = input.Name.Trim(), Game = input.Game };
             await database.Campaigns.InsertAsync(campaign, cancellation);
             return Results.Created($"/api/campaigns/{campaign.Id}", campaign);
@@ -31,6 +34,8 @@ public static class CampaignEndpoints
         {
             if (TextRules.Check(input.Name, input.Text) is { } refusal)
                 return Results.BadRequest(refusal);
+            if (!PackFile.IsIdentifier(input.Game))
+                return Results.BadRequest(Texts.Say($"Ce jeu n’existe pas."));
             UpdateDefinition<Campaign> changes = Builders<Campaign>.Update
                 .Set(campaign => campaign.Name, input.Name.Trim())
                 .Set(campaign => campaign.Game, input.Game)

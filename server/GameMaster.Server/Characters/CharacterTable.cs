@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using GameMaster.Server.Ambiance.Settings;
-using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Characters;
 
@@ -10,90 +10,130 @@ namespace GameMaster.Server.Characters;
 public sealed class CharacterTable
 {
     public const string SystemAddress = "/room/system";
-    private const int MaxNameLength = 60;
     private const int MaxJournal = 50;
 
     private readonly SettingsStore _settings;
     private readonly TableService _table;
-    private readonly PeopleStore _people;
-    private readonly Lock _lock = new();
-    private readonly List<JournalEntry> _journal = [];
+    private readonly TeamStore _teams;
+    private readonly Journal _journal;
     private readonly ConcurrentDictionary<string, (string RollId, int Difficulty)> _asked = [];
     private ActiveGame? _game;
 
-    public CharacterTable(SettingsStore settings, TableService table, PeopleStore people)
+    public CharacterTable(SettingsStore settings, TableService table, TeamStore teams, Journal journal)
     {
         _settings = settings;
         _table = table;
-        _people = people;
+        _teams = teams;
+        _journal = journal;
         _game = settings.Read(s => s.Active);
         table.Changed += OnTableChanged;
+        teams.Changed += () => Changed?.Invoke();
+        journal.Changed += () => Changed?.Invoke();
     }
 
     public event Action? Changed;
 
     public SystemPack? System => _table.Playing?.System;
 
+    private string? TeamId => _settings.Read(s => s.Active)?.TeamId;
+
     private string? Address => _table.Playing is { System: { } system } content
         ? $"{SystemAddress}?v={system.Id}-{system.Version}-{content.ExportedAt.ToUnixTimeSeconds()}"
         : null;
 
-    public CharactersState State
+    public CharactersState State => new(
+        Address,
+        System is { } system && TeamId is { } id
+            ? _teams.Read(all => (all.GetValueOrDefault(id)?.Characters ?? []).Select(character => SheetOf(system, character)).ToArray())
+            : [],
+        _journal.Rolls(MaxJournal, withSecrets: true),
+        TeamId,
+        _journal.PlayedScenes(),
+        _journal.Version);
+
+    public IReadOnlyList<PublicRoll> LastRolls => [.. _journal.Rolls(5, withSecrets: false).Select(entry => new PublicRoll(
+        entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone))];
+
+    public SheetState SheetFor(Person? person)
     {
-        get
+        SystemPack? system = System;
+        if (person is null or { GameMaster: true } || TeamId is not { } id)
+            return new SheetState(Address, null, [], null, _journal.Version);
+        return _teams.Read(all =>
         {
-            lock (_lock)
-                return new CharactersState(Address, [.. Players.Select(SheetOf).OfType<CharacterSheet>()], [.. _journal]);
-        }
+            if (all.GetValueOrDefault(id) is not { } team)
+                return new SheetState(Address, null, [], null, _journal.Version);
+            Character? playing = PlayedBy(team, person);
+            return new SheetState(
+                Address,
+                system is null || playing is null ? null : SheetOf(system, playing),
+                [.. team.Characters.Where(one => _teams.Plays(person, one)).Select(one => new OwnCharacter(one.Id, one.Name, AskOf(system, one.Id)))],
+                team.Name,
+                _journal.Version);
+        });
     }
 
-    public IReadOnlyList<PublicRoll> LastRolls
+    /// <summary>The character that this player is playing.</summary>
+    public string CharacterOf(Person person) =>
+        TeamId is { } id && _teams.Read(all => all.GetValueOrDefault(id) is { } team ? PlayedBy(team, person)?.Id : null) is { } found
+            ? found
+            : throw new CampaignException(Texts.Say($"Tu n'as pas de personnage dans cette équipe."));
+
+    /// <summary>Someone new in the team, for this player.</summary>
+    public void Create(Person person, string name)
     {
-        get
+        string teamId = RequireTeam();
+        string id = _teams.AddCharacter(teamId, name, [person.Id]);
+        _teams.Update(teamId, team => team.Playing[person.Id] = id);
+        Changed?.Invoke();
+    }
+
+    /// <summary>A player who has several characters takes another one.</summary>
+    public void Play(Person person, string characterId)
+    {
+        _teams.Update(RequireTeam(), team =>
         {
-            lock (_lock)
-            {
-                return [.. _journal.Where(entry => !entry.Secret).Take(5).Select(entry => new PublicRoll(
-                    entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone))];
-            }
-        }
+            if (!team.Characters.Exists(one => one.Id == characterId && _teams.Plays(person, one)))
+                throw TeamStore.NoCharacter();
+            team.Playing[person.Id] = characterId;
+        });
+        Changed?.Invoke();
     }
 
-    public SheetState SheetFor(Person? person) => new(Address, person is { GameMaster: false } ? SheetOf(person) : null);
-
-    public void Rename(string personId, string name)
-    {
-        string clean = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (clean.Length > MaxNameLength)
-            throw new CampaignException(Texts.Say($"Ce nom est trop long ({MaxNameLength} lettres au plus)."));
-        Change(personId, (character, _) => character.Name = clean);
-    }
-
-    public void SetTrait(string personId, string traitId, int value) => Change(personId, (character, system) =>
+    public void SetTrait(string characterId, string traitId, int value) => Change(characterId, (character, system) =>
     {
         TraitGroup group = system.Traits.FirstOrDefault(group => group.Traits.Any(trait => trait.Id == traitId)) ?? throw Unknown();
         character.Traits[traitId] = Math.Clamp(value, group.Min, group.Max);
     });
 
-    public void SetGauge(string personId, string gaugeId, GaugeState state) => Change(personId, (character, system) =>
+    public void SetGauge(string characterId, string gaugeId, GaugeState state)
     {
-        Gauge gauge = system.Gauges.FirstOrDefault(gauge => gauge.Id == gaugeId) ?? throw Unknown();
-        character.Gauges[gaugeId] = Complete(gauge, state);
-    });
+        Action? told = null;
+        Change(characterId, (character, system) =>
+        {
+            Gauge gauge = system.Gauges.FirstOrDefault(gauge => gauge.Id == gaugeId) ?? throw Unknown();
+            string before = Tell(gauge, Complete(gauge, character.Gauges.GetValueOrDefault(gaugeId) ?? new GaugeState(gauge.Start)));
+            character.Gauges[gaugeId] = Complete(gauge, state);
+            string after = Tell(gauge, character.Gauges[gaugeId]);
+            if (before != after)
+                told = () => _journal.Gauge(character, gauge, before, after);
+        });
+        told?.Invoke();
+    }
 
-    /// <summary>The roll appears on the phone of each of them.</summary>
+    /// <summary>The roll appears on the phone of those who play them.</summary>
     /// <param name="difficulty">In the terms of the dice: a total to reach, a degree of success, or a number of hits.</param>
-    public void Ask(IReadOnlyList<string> personIds, string rollId, int difficulty)
+    public void Ask(IReadOnlyList<string> characterIds, string rollId, int difficulty)
     {
         _ = RollOf(Require(), rollId);
-        foreach (Person person in Players.Where(person => personIds.Contains(person.Id)))
-            _asked[person.Id] = (rollId, difficulty);
+        foreach (string id in characterIds)
+            _asked[id] = (rollId, difficulty);
         Changed?.Invoke();
     }
 
-    public void CancelAsk(string personId)
+    public void CancelAsk(string characterId)
     {
-        _asked.TryRemove(personId, out _);
+        _asked.TryRemove(characterId, out _);
         Changed?.Invoke();
     }
 
@@ -101,7 +141,7 @@ public sealed class CharacterTable
     {
         SystemPack system = Require();
         Roll roll = RollOf(system, request.RollId);
-        CharacterSheet sheet = SheetOf(person) ?? throw Unknown();
+        CharacterSheet sheet = SheetFor(person).Sheet ?? throw Unknown();
         if (request.Picks.Count != roll.Add.Count || request.Picks.Where((id, index) => !roll.Add[index].From.Any(from => Offers(system, from, id))).Any())
             throw Unknown();
         int? limit = null;
@@ -112,18 +152,18 @@ public sealed class CharacterTable
         int score = request.Picks.Sum(id => sheet.Traits.TryGetValue(id, out int value) ? value : sheet.Gauges[id].Value);
         if (dice.Method != ReadingMethod.Under)
             score += sheet.Penalty;
-        bool wasAsked = _asked.TryGetValue(person.Id, out (string RollId, int Difficulty) asked) && asked.RollId == roll.Id;
+        bool wasAsked = _asked.TryGetValue(sheet.Id, out (string RollId, int Difficulty) asked) && asked.RollId == roll.Id;
         (Reading? reading, NeededDie? next) = Dice.Throw(
             dice, score, roll.Divide, limit, wasAsked ? asked.Difficulty : null, request.Options, request.Typed);
         if (reading is null)
             return new RollAnswer(null, next);
 
         if (wasAsked)
-            _asked.TryRemove(person.Id, out _);
+            _asked.TryRemove(sheet.Id, out _);
         // A generic roll is better told by what was picked.
         string[] picked = [.. request.Picks.Where((_, index) => IsChoice(system, roll.Add[index])).Select(id => NameOf(system, id))];
         string name = picked.Length > 0 ? string.Join(", ", picked) : $"{roll.Name}";
-        return new RollAnswer(Write(sheet.Name.Length > 0 ? sheet.Name : person.Name, name, reading, secret: false), null);
+        return new RollAnswer(_journal.Roll(sheet.Name, name, reading, secret: false), null);
     }
 
     /// <summary>A roll of the game master, that nobody else hears about.</summary>
@@ -132,10 +172,16 @@ public sealed class CharacterTable
     {
         DiceMethod dice = Require().Dice.GetValueOrDefault(diceId) ?? throw Unknown();
         (Reading? reading, _) = Dice.Throw(dice, Math.Clamp(score, -1000, 1000), 1, null, null, new RollOptions(), null);
-        return Write(Texts.Say($"MJ"), Texts.Say($"Jet secret"), reading!, secret: true);
+        return _journal.Roll(Texts.Say($"MJ"), Texts.Say($"Jet secret"), reading!, secret: true);
     }
 
-    private IEnumerable<Person> Players => _people.All.Where(person => !person.GameMaster);
+    private Character? PlayedBy(Team team, Person person)
+    {
+        Character[] own = [.. team.Characters.Where(one => _teams.Plays(person, one))];
+        return own.FirstOrDefault(one => one.Id == team.Playing.GetValueOrDefault(person.Id)) ?? own.FirstOrDefault();
+    }
+
+    private string RequireTeam() => TeamId ?? throw new CampaignException(Texts.Say($"Aucune équipe ne joue en ce moment."));
 
     private static CampaignException Unknown() => new(Texts.Say($"La fiche a changé. Réessaie."));
 
@@ -153,43 +199,35 @@ public sealed class CharacterTable
     private static string NameOf(SystemPack system, string id) =>
         $"{system.AllTraits.FirstOrDefault(trait => trait.Id == id)?.Name ?? system.Gauges.First(gauge => gauge.Id == id).Name}";
 
-    private JournalEntry Write(string who, string roll, Reading reading, bool secret)
-    {
-        JournalEntry entry = new(Guid.NewGuid().ToString("N"), who, roll, reading, secret);
-        lock (_lock)
-        {
-            _journal.Insert(0, entry);
-            if (_journal.Count > MaxJournal)
-                _journal.RemoveAt(MaxJournal);
-        }
-        Changed?.Invoke();
-        return entry;
-    }
+    private AskedRoll? AskOf(SystemPack? system, string characterId) =>
+        _asked.TryGetValue(characterId, out (string RollId, int Difficulty) asked)
+            && system?.Rolls.FirstOrDefault(roll => roll.Id == asked.RollId) is { } waiting
+                ? new AskedRoll(waiting.Id, $"{waiting.Name}")
+                : null;
 
-    private CharacterSheet? SheetOf(Person person)
+    private CharacterSheet SheetOf(SystemPack system, Character character)
     {
-        if (_table.Playing is not { System: { } system } content)
-            return null;
-        (string name, Dictionary<string, int> traits, Dictionary<string, GaugeState> gauges) = _settings.Read(s =>
-        {
-            Character? character = s.Progress.GetValueOrDefault(content.Campaign.Id)?.Characters.GetValueOrDefault(person.Id);
-            return (character?.Name ?? "", new Dictionary<string, int>(character?.Traits ?? []), new Dictionary<string, GaugeState>(character?.Gauges ?? []));
-        });
         Dictionary<string, int> allTraits = [];
         foreach (TraitGroup group in system.Traits)
         {
             foreach (Trait trait in group.Traits)
-                allTraits[trait.Id] = Math.Clamp(traits.GetValueOrDefault(trait.Id, trait.Start ?? group.Start), group.Min, group.Max);
+                allTraits[trait.Id] = Math.Clamp(character.Traits.GetValueOrDefault(trait.Id, trait.Start ?? group.Start), group.Min, group.Max);
         }
         Dictionary<string, GaugeState> allGauges = system.Gauges.ToDictionary(
-            gauge => gauge.Id, gauge => Complete(gauge, gauges.GetValueOrDefault(gauge.Id) ?? new GaugeState(gauge.Start)));
-        AskedRoll? ask = _asked.TryGetValue(person.Id, out (string RollId, int Difficulty) asked)
-            && system.Rolls.FirstOrDefault(roll => roll.Id == asked.RollId) is { } waiting
-                ? new AskedRoll(waiting.Id, $"{waiting.Name}")
-                : null;
+            gauge => gauge.Id, gauge => Complete(gauge, character.Gauges.GetValueOrDefault(gauge.Id) ?? new GaugeState(gauge.Start)));
         return new CharacterSheet(
-            person.Id, person.Name, name, allTraits, allGauges, system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), ask);
+            character.Id, character.Name, _teams.PlayersOf(character), allTraits, allGauges,
+            system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id));
     }
+
+    /// <summary>A state in words, for the journal.</summary>
+    private static string Tell(Gauge gauge, GaugeState state) => gauge.Type switch
+    {
+        GaugeType.Levels => $"{gauge.Levels![state.Value].Name}",
+        GaugeType.Wounds => string.Join(", ", gauge.Levels!.Select((level, i) => (level.Name, Count: state.Counts![i]))
+            .Where(wound => wound.Count > 0).Select(wound => $"{wound.Count} {wound.Name}")) is { Length: > 0 } wounds ? wounds : "0",
+        _ => $"{state.Value} / {state.Max}",
+    };
 
     /// <summary>Also fits what an older version of the pack left there.</summary>
     private static GaugeState Complete(Gauge gauge, GaugeState state)
@@ -215,24 +253,15 @@ public sealed class CharacterTable
         _ => 0,
     };
 
-    private void Change(string personId, Action<Character, SystemPack> change)
+    private void Change(string characterId, Action<Character, SystemPack> change)
     {
         SystemPack system = Require();
-        string campaignId = _table.Playing!.Campaign.Id;
-        if (Players.All(person => person.Id != personId))
-            throw Unknown();
-        _settings.Update(s =>
-        {
-            if (!s.Progress.TryGetValue(campaignId, out CampaignProgress? progress))
-                s.Progress[campaignId] = progress = new CampaignProgress();
-            if (!progress.Characters.TryGetValue(personId, out Character? character))
-                progress.Characters[personId] = character = new Character();
-            change(character, system);
-        });
+        _teams.Update(RequireTeam(), team =>
+            change(team.Characters.Find(one => one.Id == characterId) ?? throw TeamStore.NoCharacter(), system));
         Changed?.Invoke();
     }
 
-    /// <summary>The rolls of one game do not follow into the next.</summary>
+    /// <summary>What was asked in one game does not follow into the next.</summary>
     private void OnTableChanged()
     {
         ActiveGame? game = _settings.Read(s => s.Active);
@@ -240,8 +269,6 @@ public sealed class CharacterTable
         {
             _game = game;
             _asked.Clear();
-            lock (_lock)
-                _journal.Clear();
         }
         Changed?.Invoke();
     }

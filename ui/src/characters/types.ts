@@ -1,3 +1,5 @@
+import type { PlayerRef } from '../teams/types';
+
 /** Same in every language, or one text for each. */
 export type LocalText = string | { fr: string; en: string };
 
@@ -52,9 +54,9 @@ export interface GaugeState {
 }
 
 export interface CharacterSheet {
-  personId: string;
-  player: string;
+  id: string;
   name: string;
+  players: PlayerRef[];
   traits: Record<string, number>;
   gauges: Record<string, GaugeState>;
   penalty: number;
@@ -64,7 +66,14 @@ export interface CharacterSheet {
 export interface SheetState {
   /** Address of the pack, or null when the campaign has none. */
   system: string | null;
+  /** The character being played. */
   sheet: CharacterSheet | null;
+  /** All those of this player. */
+  characters: { id: string; name: string; ask: { rollId: string; name: string } | null }[];
+  /** Name of the team that is playing. */
+  team: string | null;
+  /** Changes with the journal. */
+  journal: number;
 }
 
 export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';
@@ -81,7 +90,12 @@ export interface JournalEntry {
 export interface CharactersState {
   system: string | null;
   sheets: CharacterSheet[];
+  /** The last rolls. */
   journal: JournalEntry[];
+  teamId: string | null;
+  playedScenes: string[];
+  /** Changes with the whole journal. */
+  journalVersion: number;
 }
 
 /** What everyone may see of a roll. */

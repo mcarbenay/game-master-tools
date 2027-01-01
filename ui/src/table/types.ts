@@ -1,13 +1,16 @@
 import type { LocalText } from '../characters/types';
+import type { TeamSummary } from '../teams/types';
 import type { ShownMap, ShownRoom, ShownToken } from '../people/types';
+import { say } from '../characters/useSystem';
 import { t } from '../i18n';
 
 export interface TableStatus {
   /** null: nothing is being played. A null campaign plays the sounds of the table alone. */
-  active: { campaignId: string | null; sessionId: string | null } | null;
+  active: { campaignId: string | null; sessionId: string | null; teamId: string | null } | null;
   campaigns: InstalledCampaign[];
   installing: { name: string | null; received: number; unpacking: boolean } | null;
   workshop: string | null;
+  teams: TeamSummary[];
 }
 
 export interface InstalledCampaign {
@@ -16,7 +19,6 @@ export interface InstalledCampaign {
   game: string;
   exportedAt: string;
   sessions: { id: string; name: string }[];
-  lastSessionId: string | null;
   /** Name of its game system. */
   system: LocalText | null;
 }
@@ -95,4 +97,4 @@ const games: Record<string, string> = {
   shadowrun: 'Shadowrun',
 };
 
-export const gameName = (game: string) => games[game] ?? t`Autre jeu`;
+export const gameName = (game: string, system?: LocalText | null) => (system ? say(system) : (games[game] ?? t`Autre jeu`));

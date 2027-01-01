@@ -1,0 +1,129 @@
+import type { GameSystem, LocalText } from './api';
+import { HttpError, send } from './api';
+import { language } from './i18n';
+
+/** A copy of a team, in a list. */
+export interface TeamSummary {
+  id: string;
+  name: string;
+  game: string;
+  updatedAt: string;
+  receivedAt: string;
+  characters: string[];
+  /** Identifiers of those it has played. */
+  campaigns: string[];
+}
+
+/** As the table wrote it. */
+export interface Team {
+  id: string;
+  name: string;
+  game: string;
+  updatedAt: string;
+  characters: Character[];
+  campaigns: Record<string, { name: string; sessionId?: string | null; lastPlayed?: string | null }>;
+  /** The oldest first. */
+  journal: JournalLine[];
+}
+
+export interface Character {
+  id: string;
+  name: string;
+  players: { id: string; name: string }[];
+  traits: Record<string, number>;
+  gauges: Record<string, { value: number; max?: number | null; counts?: number[] | null }>;
+}
+
+export interface JournalLine {
+  id: string;
+  at: string;
+  kind: 'game' | 'scene' | 'roll' | 'gauge' | 'note';
+  text: string;
+  who?: string | null;
+  secret?: boolean;
+  campaignId?: string | null;
+  sessionId?: string | null;
+  session?: string | null;
+  present?: string[] | null;
+  sceneId?: string | null;
+  reading?: { total: string; verdict: string; note: string } | null;
+  before?: string | null;
+  after?: string | null;
+}
+
+/** What the sheets need of a pack. Its texts may be the same in every language. */
+export interface Pack {
+  traits: { id: string; name: string | LocalText; traits: { id: string; name: string | LocalText }[] }[];
+  gauges: {
+    id: string;
+    name: string | LocalText;
+    type: 'points' | 'levels' | 'wounds' | 'boxes';
+    start?: number;
+    max?: number | null;
+    levels?: { name: string | LocalText }[] | null;
+  }[];
+}
+
+export const teams = {
+  list: () => send<TeamSummary[]>('GET', '/api/teams'),
+  read: async (id: string) => (await send<{ team: Team }>('GET', `/api/teams/${id}`)).team,
+  remove: (id: string) => send('DELETE', `/api/teams/${id}`),
+  fileAddress: (id: string) => `/api/teams/${id}/file`,
+};
+
+/** The pack of a game, or null when this workshop does not have it. */
+export async function readPack(game: GameSystem['id']): Promise<Pack | null> {
+  try {
+    return await send<Pack>('GET', `/api/systems/${encodeURIComponent(game)}/file`);
+  } catch (error) {
+    if (error instanceof HttpError) return null;
+    throw error;
+  }
+}
+
+export const say = (text: string | LocalText) => (typeof text === 'string' ? text : text[language]);
+
+/** An evening: the line that opens it, null for what was written before any game, and what followed. */
+export interface Game {
+  start: JournalLine | null;
+  lines: JournalLine[];
+}
+
+/** Cuts a journal into games, the latest first. Inside each one, the lines stay in order. */
+export function gamesOf(journal: JournalLine[]): Game[] {
+  const games: Game[] = [];
+  for (const line of journal) {
+    if (line.kind === 'game') games.push({ start: line, lines: [] });
+    else {
+      if (games.length === 0) games.push({ start: null, lines: [] });
+      games.at(-1)!.lines.push(line);
+    }
+  }
+  return games.reverse();
+}
+
+/** When each scene was played for the first time, by scene id. */
+export function playedScenes(journal: JournalLine[]) {
+  const played = new Map<string, string>();
+  for (const { sceneId, at } of journal) if (sceneId && !played.has(sceneId)) played.set(sceneId, at);
+  return played;
+}
+
+/** The state of a gauge in a few words. */
+export function gaugeText(gauge: Pack['gauges'][number], state: Character['gauges'][string] | undefined) {
+  const value = state?.value ?? gauge.start ?? 0;
+  switch (gauge.type) {
+    case 'levels':
+      return say(gauge.levels?.[value]?.name ?? '');
+    case 'wounds':
+      return (
+        (gauge.levels ?? [])
+          .map((level, index) => ({ name: say(level.name), count: state?.counts?.[index] ?? 0 }))
+          .filter((level) => level.count > 0)
+          .map((level) => `${level.count} ${level.name}`)
+          .join(', ') || '0'
+      );
+    default:
+      return `${value} / ${state?.max ?? gauge.max ?? 0}`;
+  }
+}

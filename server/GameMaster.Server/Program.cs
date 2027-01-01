@@ -8,6 +8,7 @@ using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using GameMaster.Server.Updates;
 
 // The static files sit next to the program, wherever it is launched from.
@@ -33,6 +34,10 @@ builder.Services.AddSingleton<CampaignFolder>();
 builder.Services.AddSingleton<TableService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PeopleStore>();
+builder.Services.AddSingleton<TeamStore>();
+builder.Services.AddSingleton<Journal>();
+builder.Services.AddSingleton<TeamSender>();
+builder.Services.AddHostedService(services => services.GetRequiredService<TeamSender>());
 builder.Services.AddSingleton<MapPicture>();
 builder.Services.AddSingleton<MapTable>();
 builder.Services.AddSingleton<CharacterTable>();

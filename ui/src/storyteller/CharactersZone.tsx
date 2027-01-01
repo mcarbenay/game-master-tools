@@ -2,17 +2,21 @@ import { useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { GaugeTile } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
+import type { Person } from '../people/types';
+import { AddCharacter } from '../teams/AddCharacter';
+import { CharacterOwners, playersText } from '../teams/CharacterOwners';
 import type { CharactersState, SystemPack } from '../characters/types';
 import { t } from '../i18n';
 
 interface Props {
   characters: CharactersState;
   system: SystemPack | null;
+  people: Person[];
   send: Send;
 }
 
 /** The state of each character, and their sheets when needed. */
-export function CharactersZone({ characters, system, send }: Props) {
+export function CharactersZone({ characters, system, people, send }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { sheets } = characters;
 
@@ -21,28 +25,28 @@ export function CharactersZone({ characters, system, send }: Props) {
       <h2 id="zone-title">{t`Personnages`}</h2>
       {!characters.system && <NoSystem />}
       {characters.system && sheets.length === 0 && (
-        <p>{t`Aucun joueur à table. Montre-leur le QR code depuis « Table virtuelle ».`}</p>
+        <p>{t`L'équipe n'a pas encore de personnage. Chaque joueur crée le sien sur son téléphone, ou tu l'ajoutes ici.`}</p>
       )}
       {system &&
         sheets.map((sheet) => {
-          const { personId, player, name } = sheet;
-          const unfolded = personId === openId;
+          const { id: characterId, players, name } = sheet;
+          const unfolded = characterId === openId;
           const actions = {
-            rename: (next: string) => void send('RenameCharacter', personId, next),
-            setTrait: (id: string, value: number) => void send('SetTrait', personId, id, value),
-            setGauge: (id: string, state: object) => void send('SetGauge', personId, id, state),
+            rename: (next: string) => void send('RenameCharacter', characterId, next),
+            setTrait: (id: string, value: number) => void send('SetTrait', characterId, id, value),
+            setGauge: (id: string, state: object) => void send('SetGauge', characterId, id, state),
           };
           return (
-            <article key={personId} className="card">
+            <article key={characterId} className="card">
               <div className="zone-head">
-                <h3>{name || player}</h3>
-                {name && <span className="vg-quiet">{player}</span>}
+                <h3>{name}</h3>
+                <span className="vg-quiet">{playersText(players)}</span>
                 <button
                   type="button"
                   className="vg-button"
                   aria-expanded={unfolded}
-                  aria-label={unfolded ? t`Fermer la fiche de ${name || player}` : t`Ouvrir la fiche de ${name || player}`}
-                  onClick={() => setOpenId(unfolded ? null : personId)}
+                  aria-label={unfolded ? t`Fermer la fiche de ${name}` : t`Ouvrir la fiche de ${name}`}
+                  onClick={() => setOpenId(unfolded ? null : characterId)}
                 >
                   {unfolded ? t`Fermer` : t`Fiche`}
                 </button>
@@ -57,10 +61,16 @@ export function CharactersZone({ characters, system, send }: Props) {
                   />
                 ))}
               </div>
-              {unfolded && <SheetEditor system={system} sheet={sheet} actions={actions} />}
+              {unfolded && (
+                <>
+                  <SheetEditor system={system} sheet={sheet} actions={actions} />
+                  <CharacterOwners id={characterId} name={name} players={players} people={people} send={send} />
+                </>
+              )}
             </article>
           );
         })}
+      {system && characters.teamId && <AddCharacter teamId={characters.teamId} people={people} send={send} />}
     </section>
   );
 }

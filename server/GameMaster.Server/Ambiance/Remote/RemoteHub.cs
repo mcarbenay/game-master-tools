@@ -6,6 +6,7 @@ using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.Ambiance.Remote;
@@ -40,6 +41,9 @@ public sealed class RemoteHub(
     TableService table,
     MapTable maps,
     CharacterTable characters,
+    TeamStore teams,
+    TeamSender sender,
+    Journal journal,
     PeopleStore people,
     Room room,
     GameMasterConnections connections,
@@ -95,7 +99,20 @@ public sealed class RemoteHub(
         broadcaster.SendLibrary();
     }
 
-    public Task Launch(string? campaignId, string? sessionId) => TellErrors(() => Do(() => table.Launch(campaignId, sessionId)));
+    public Task Launch(string? campaignId, string? sessionId, string? teamId) =>
+        TellErrors(() => Do(() => table.Launch(campaignId, sessionId, teamId)));
+
+    public Task<string> CreateTeam(string name, string game) => TellErrors(() => Task.FromResult(teams.Create(name, game)));
+    public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));
+    public Task DeleteTeam(string teamId) => TellErrors(() => Do(() => table.DeleteTeam(teamId)));
+    public Task SendTeam(string teamId) => TellErrors(() => sender.SendAsync(teamId, Context.ConnectionAborted));
+    public Task AddCharacter(string teamId, string name, string[] personIds) => TellErrors(() => Do(() => teams.AddCharacter(teamId, name, personIds)));
+    public Task SetPlayers(string characterId, string[] personIds) => TellErrors(() => Do(() => teams.SetPlayers(characterId, personIds)));
+    public Task RemoveCharacter(string characterId) => TellErrors(() => Do(() => teams.RemoveCharacter(characterId)));
+    public Task WriteNote(string text, bool secret) => TellErrors(() => Do(() => journal.Note(Me, text, secret)));
+    public Task ChangeNote(string lineId, string text) => TellErrors(() => Do(() => journal.ChangeNote(Me, lineId, text)));
+    public Task RemoveNote(string lineId) => TellErrors(() => Do(() => journal.RemoveNote(Me, lineId)));
+
     public void CloseGame() => table.Close();
     public Task DeleteCampaign(string campaignId) => TellErrors(() => Do(() => table.Delete(campaignId)));
     public Task SetWorkshop(string address) => TellErrors(() => Do(() => table.SetWorkshop(address)));
@@ -111,17 +128,19 @@ public sealed class RemoteHub(
     public Task OpenMap(string mapId) => TellErrors(() => Do(() => maps.Open(mapId)));
     public Task ShowRoom(string mapId, string roomId, bool visible) => TellErrors(() => Do(() => maps.ShowRoom(mapId, roomId, visible)));
     public Task MoveToken(string mapId, string tokenId, double x, double y) => TellErrors(() => Do(() => maps.MoveToken(mapId, tokenId, x, y)));
-    public Task RenameCharacter(string personId, string name) => TellErrors(() => Do(() => characters.Rename(personId, name)));
-    public Task SetTrait(string personId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(personId, traitId, value)));
-    public Task SetGauge(string personId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(personId, gaugeId, state)));
-    public Task AskRoll(string[] personIds, string rollId, int difficulty) => TellErrors(() => Do(() => characters.Ask(personIds, rollId, difficulty)));
-    public void CancelAsk(string personId) => characters.CancelAsk(personId);
+    public Task RenameCharacter(string characterId, string name) => TellErrors(() => Do(() => teams.RenameCharacter(characterId, name)));
+    public Task SetTrait(string characterId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(characterId, traitId, value)));
+    public Task SetGauge(string characterId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(characterId, gaugeId, state)));
+    public Task AskRoll(string[] characterIds, string rollId, int difficulty) => TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty)));
+    public void CancelAsk(string characterId) => characters.CancelAsk(characterId);
     public Task RollInSecret(string diceId, int score) => TellErrors(() => Do(() => characters.RollInSecret(diceId, score)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 
     /// <summary>The address to show as a QR code, to add a device to the game master.</summary>
     public string InviteDevice() => $"{room.JoinAddress}?invite={people.Invite().Code}";
+
+    private Person Me => Context.GetHttpContext()!.Person() ?? throw new PeopleException(Texts.Say($"Cette personne n'est plus sur la table."));
 
     private static Task Do(Action action)
     {

@@ -6,6 +6,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using GameMaster.Server.Updates;
 using Microsoft.AspNetCore.SignalR;
 
@@ -18,6 +19,7 @@ public sealed class Room : IDisposable
     private readonly TableService _table;
     private readonly MapTable _maps;
     private readonly CharacterTable _characters;
+    private readonly Journal _journal;
     private readonly AudioService _audio;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
@@ -25,20 +27,21 @@ public sealed class Room : IDisposable
     private volatile int _port = 5080;
     private volatile ScreenMode _screen;
     private volatile string? _sceneId;
-    private volatile string? _lastPlaying;
+    private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, AudioService audio, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, AudioService audio, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
         _table = table;
         _maps = maps;
         _characters = characters;
+        _journal = journal;
         _audio = audio;
         _hub = hub;
         _version = updates.Status.Current;
-        _lastPlaying = Playing();
+        _lastPlaying = (Playing(), _table.Status.Active);
         _people.Changed += Send;
         _table.Changed += OnTableChanged;
         _maps.Changed += Send;
@@ -94,6 +97,7 @@ public sealed class Room : IDisposable
     {
         _connections[connection] = personId;
         _port = port;
+        WriteWhoIsThere();
     }
 
     public void Leave(string connection) => _connections.TryRemove(connection, out _);
@@ -109,6 +113,12 @@ public sealed class Room : IDisposable
         _audio.Changed -= OnAudioChanged;
     }
 
+    private void WriteWhoIsThere()
+    {
+        HashSet<string?> present = [.. _connections.Values];
+        _journal.Arrive([.. _people.All.Where(person => !person.GameMaster && present.Contains(person.Id)).Select(person => person.Name)]);
+    }
+
     private void Send() => _ = SendAsync();
 
     private void SendSheets()
@@ -122,10 +132,11 @@ public sealed class Room : IDisposable
     private void OnTableChanged()
     {
         // The progress of an installation does not concern the players.
-        string? playing = Playing();
+        (string? Name, ActiveGame? Game) playing = (Playing(), _table.Status.Active);
         if (playing == _lastPlaying)
             return;
         _lastPlaying = playing;
+        WriteWhoIsThere();
         _screen = ScreenMode.Scene;
         _sceneId = null;
         Send();
@@ -137,6 +148,7 @@ public sealed class Room : IDisposable
         if (_audio.State.SceneId is not { } id || id == _sceneId || _table.PictureOf(id) is null)
             return;
         _sceneId = id;
+        _journal.Scene(id, _table.PictureOf(id)!.Value.Title);
         bool mapped = _maps.OpenForScene(id);
         if (_screen is ScreenMode.Scene or ScreenMode.Map)
             _screen = mapped ? ScreenMode.Map : ScreenMode.Scene;

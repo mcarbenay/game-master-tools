@@ -901,6 +901,47 @@ button.token > .vg-pawn {
   min-width: 0;
 }
 
+a.vg-button {
+  color: inherit;
+  text-decoration: none;
+}
+
+.journal .label {
+  margin-top: 8px;
+}
+
+.journal-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: start;
+}
+
+.journal-line time {
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-line.is-roll time {
+  align-self: center;
+}
+
+.journal-line.is-game {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.journal-line .line-actions {
+  grid-column: 2;
+  display: flex;
+  gap: 16px;
+}
+
+.note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .sheet-editor details > .gauge-line {
   padding: 4px 0;
 }
@@ -934,11 +975,11 @@ button.token > .vg-pawn {
   padding: 10px 14px;
 }
 
-:is(.player, .zone-body) .vg-result .vg-dial {
+:is(.player, .zone-body, .journal) .vg-result .vg-dial {
   width: 64px;
 }
 
-:is(.player, .zone-body) .vg-result .vg-dial strong {
+:is(.player, .zone-body, .journal) .vg-result .vg-dial strong {
   font-size: 22px;
 }
 

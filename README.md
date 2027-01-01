@@ -37,6 +37,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   l'application, ou saisit ceux qu'il a lancés sur la table. Le MJ suit les jauges, demande
   un jet avec une difficulté cachée et fait ses jets secrets. Les règles viennent du
   [système de jeu](atelier/PACKS.md) choisi dans l'atelier.
+- **Équipes et journal** : une équipe garde ses personnages, avec leurs joueurs, et sa
+  progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
+  jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
+  dans un fichier `.equipe`, et l'atelier en reçoit une copie après chaque partie.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
@@ -146,6 +150,7 @@ Les Pi déjà installés la proposent alors.
   Chaque futur module aura son dossier à côté.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
+- `server/GameMaster.Server/Teams` : les équipes, leur journal et l'envoi vers l'atelier.
 - `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur

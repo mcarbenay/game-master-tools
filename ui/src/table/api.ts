@@ -2,7 +2,7 @@ import type { CampaignTexts, InstallResult, WorkshopCampaign } from './types';
 import { t } from '../i18n';
 
 /** Throws an error whose message can be shown. */
-async function call<T>(path: string, options?: RequestInit): Promise<T> {
+export async function call<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/table${path}`, options);

@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react';
 import type { Remote } from '../ambiance/useRemote';
 import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
+import { TeamScreen } from '../teams/TeamScreen';
+import { TeamsPanel } from '../teams/TeamsPanel';
 import type { TableStatus } from './types';
 import { t } from '../i18n';
 
@@ -13,7 +16,14 @@ interface Props {
 
 /** What every screen shows while nothing is being played. */
 export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
-  const { send, connected, error } = remote;
+  const { send, ask, connected, error } = remote;
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const team = table.teams.find((one) => one.id === teamId);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [teamId]);
+
+  if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} onClose={() => setTeamId(null)} />;
 
   return (
     <div className="home vg">
@@ -36,7 +46,7 @@ export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
           <h2 id="role-playing">{t`Jeu de rôle`}</h2>
           <div className="campaigns">
             {table.campaigns.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} send={send} />
+              <CampaignCard key={campaign.id} campaign={campaign} teams={table.teams} send={send} ask={ask} />
             ))}
             {table.campaigns.length === 0 && (
               <p className="vg-quiet">{t`Aucune campagne sur la table. Installes-en une pour commencer.`}</p>
@@ -45,7 +55,7 @@ export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
               <h3>{t`Sans campagne`}</h3>
               <p className="vg-quiet">{t`Les sons et les scènes rangés sur la table.`}</p>
               <div className="campaign-actions">
-                <button type="button" className="vg-button" onClick={() => void send('Launch', null, null)}>
+                <button type="button" className="vg-button" onClick={() => void send('Launch', null, null, null)}>
                   {t`Lancer l'ambiance seule`}
                 </button>
               </div>
@@ -55,6 +65,7 @@ export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
 
         <div className="home-games">
           <InstallPanel table={table} send={send} />
+          <TeamsPanel table={table} onOpen={setTeamId} />
           <section aria-labelledby="later">
             <h2 id="later">{t`Autres jeux`}</h2>
             <div className="home-later">

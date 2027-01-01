@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Scene } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import { NoteForm } from '../teams/NoteForm';
 import type { MapsState } from '../table/types';
 import { EntryChips } from './EntryChips';
 import { Markdown } from './Markdown';
@@ -15,14 +16,21 @@ interface Props {
   maps: MapsState['maps'];
   onEntry: (id: string) => void;
   send: Send;
+  /** The scenes that the team has already played. */
+  played: string[];
+  canNote: boolean;
 }
 
-export function StoryZone({ story, texts, maps, onEntry, send }: Props) {
+export function StoryZone({ story, texts, maps, onEntry, send, played, canNote }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { current, scenes, generic, scenario } = story;
   const selected = scenes.find((s) => s.id === selectedId) ?? scenes.find((s) => s === current) ?? scenes[0];
   const written = texts.content?.scenes.find((s) => s.id === selected?.id);
-  const stateOf = (scene: Scene) => (scene === current ? t`En cours` : t`Scène ${scenes.indexOf(scene) + 1}`);
+  const stateOf = (scene: Scene) => {
+    if (scene === current) return t`En cours`;
+    const rank = scenes.indexOf(scene) + 1;
+    return played.includes(scene.id) ? t`Scène ${rank}, déjà jouée` : t`Scène ${rank}`;
+  };
 
   return (
     <section className="zone-body" aria-labelledby="zone-title">
@@ -112,11 +120,17 @@ export function StoryZone({ story, texts, maps, onEntry, send }: Props) {
                 <EntryChips entries={texts.entriesOf(written)} onEntry={onEntry} />
               </>
             )}
+            {canNote && (
+              <div className="stack-tight">
+                <h4 className="label">{t`Ce qui a changé`}</h4>
+                <NoteForm
+                  withSecret
+                  placeholder={t`Morts, promesses, dégâts, fausses pistes`}
+                  onSave={(text, secret) => send('WriteNote', text, secret)}
+                />
+              </div>
+            )}
             <fieldset disabled>
-              <label className="vg-field">
-                {t`Ce qui a changé`}
-                <textarea className="vg-input" rows={3} placeholder={t`Morts, promesses, dégâts, fausses pistes`} />
-              </label>
               <div className="half">
                 <label className="vg-field">
                   {t`Ambiance`}

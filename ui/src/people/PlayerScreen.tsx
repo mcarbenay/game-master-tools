@@ -5,6 +5,8 @@ import { RollResult } from '../characters/RollResult';
 import { SheetEditor, type SheetActions } from '../characters/SheetEditor';
 import type { RollAnswer, SheetState } from '../characters/types';
 import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
+import { JournalView } from '../teams/JournalView';
+import { NoteForm } from '../teams/NoteForm';
 import { leave } from './api';
 import type { Person, RoomState } from './types';
 import type { AskRoom } from './useRoom';
@@ -20,12 +22,15 @@ interface Props {
 }
 
 /** The phone of a player: the state of the character, the rolls, and what happens at the table. */
-export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask, problem, onLeft }: Props) {
-  const [tab, setTab] = useState<'rolls' | 'sheet' | 'table'>('rolls');
+export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal }, ask, problem, onLeft }: Props) {
+  const [tab, setTab] = useState<'rolls' | 'sheet' | 'journal' | 'table'>('rolls');
   const [rollId, setRollId] = useState<string | null>(null);
   const system = useSystem(address);
   const { playing, scene, screen, present, rolls } = room;
   const ready = playing !== null && system && sheet;
+  const others = characters.filter((one) => one.id !== sheet?.id);
+  const waiting = others.find((one) => one.ask);
+  const done = async (answer: Promise<unknown>) => (await answer) !== null;
   const roll = ready ? system.rolls.find((one) => one.id === rollId) : undefined;
 
   const actions: SheetActions = {
@@ -33,6 +38,19 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask,
     setTrait: (id, value) => void ask('SetTrait', id, value),
     setGauge: (id, state) => void ask('SetGauge', id, state),
   };
+
+  const notes = playing !== null && team && (
+    <>
+      <NoteForm onSave={(text) => done(ask('WriteNote', text))} />
+      <JournalView
+        address="/room/journal"
+        version={journal}
+        me={me.id}
+        onChangeNote={(id, text) => done(ask('ChangeNote', id, text))}
+        onRemoveNote={(id) => done(ask('RemoveNote', id))}
+      />
+    </>
+  );
 
   const table = (
     <>
@@ -66,7 +84,19 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask,
       </header>
       <main>
         {problem && <p className="notice">{problem}</p>}
-        {!ready && table}
+        {!ready && (
+          <>
+            {playing !== null && system && team && (
+              <NewCharacter
+                title={t`Tu n'as pas encore de personnage dans « ${team} ».`}
+                onCreate={(name) => void ask('CreateCharacter', name)}
+              />
+            )}
+            {table}
+            {notes && <h3>{t`Journal`}</h3>}
+            {notes}
+          </>
+        )}
         {ready && roll && (
           <RollPanel
             key={roll.id}
@@ -91,6 +121,30 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask,
                 </button>
               </div>
             )}
+            {others.length > 0 && (
+              <label className="vg-field">
+                {t`Personnage joué`}
+                <select className="vg-input" value={sheet.id} onChange={(event) => void ask('PlayCharacter', event.target.value)}>
+                  {characters.map((one) => (
+                    <option key={one.id} value={one.id}>
+                      {one.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {waiting && (
+              <div className="vg-ask">
+                <span>
+                  {t`Le MJ demande un jet à ${waiting.name}`}
+                  <br />
+                  <strong>{waiting.ask!.name}</strong>
+                </span>
+                <button type="button" className="vg-button" onClick={() => void ask('PlayCharacter', waiting.id)}>
+                  {t`Le jouer`}
+                </button>
+              </div>
+            )}
             <div className="gauges">
               {system.gauges.map((gauge) => (
                 <GaugeTile
@@ -108,6 +162,9 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask,
               <button type="button" className="vg-button" aria-pressed={tab === 'sheet'} onClick={() => setTab('sheet')}>
                 {t`Fiche`}
               </button>
+              <button type="button" className="vg-button" aria-pressed={tab === 'journal'} onClick={() => setTab('journal')}>
+                {t`Journal`}
+              </button>
               <button type="button" className="vg-button" aria-pressed={tab === 'table'} onClick={() => setTab('table')}>
                 {t`Table`}
               </button>
@@ -122,12 +179,44 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet }, ask,
                   </span>
                 </button>
               ))}
-            {tab === 'sheet' && <SheetEditor system={system} sheet={sheet} actions={actions} />}
+            {tab === 'sheet' && (
+              <>
+                <SheetEditor key={sheet.id} system={system} sheet={sheet} actions={actions} />
+                <details>
+                  <summary>{t`Jouer aussi quelqu'un d'autre`}</summary>
+                  <NewCharacter onCreate={(name) => void ask('CreateCharacter', name)} />
+                </details>
+              </>
+            )}
+            {tab === 'journal' && notes}
             {tab === 'table' && table}
           </>
         )}
       </main>
     </div>
+  );
+}
+
+function NewCharacter({ title, onCreate }: { title?: string; onCreate: (name: string) => void }) {
+  const [name, setName] = useState('');
+  return (
+    <form
+      className="card"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onCreate(name);
+        setName('');
+      }}
+    >
+      {title && <p>{title}</p>}
+      <label className="vg-field">
+        {t`Nom du personnage`}
+        <input className="vg-input" required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <button type="submit" className="vg-button is-primary">
+        {t`Créer mon personnage`}
+      </button>
+    </form>
   );
 }
 

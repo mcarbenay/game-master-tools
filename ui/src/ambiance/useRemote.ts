@@ -9,6 +9,9 @@ import { t } from '../i18n';
 const RETRY_MS = 2000;
 const ERROR_MS = 6000;
 
+const reasonOf = (exception: unknown) =>
+  (exception instanceof Error ? exception.message : '').split('HubException: ')[1] ?? t`La commande n'a pas abouti.`;
+
 /** Live link with the server: it owns the state, the screen only displays it. */
 export function useRemote() {
   const [state, setState] = useState<AppState | null>(null);
@@ -16,7 +19,14 @@ export function useRemote() {
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [table, setTable] = useState<TableStatus | null>(null);
   const [maps, setMaps] = useState<MapsState>({ maps: [], open: null });
-  const [characters, setCharacters] = useState<CharactersState>({ system: null, sheets: [], journal: [] });
+  const [characters, setCharacters] = useState<CharactersState>({
+    system: null,
+    sheets: [],
+    journal: [],
+    teamId: null,
+    playedScenes: [],
+    journalVersion: 0,
+  });
   const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +78,11 @@ export function useRemote() {
 
   /** Like send, for the commands that answer something. */
   const ask = useCallback(
-    async <T>(command: string): Promise<T | null> => {
+    async <T>(command: string, ...args: unknown[]): Promise<T | null> => {
       try {
-        return await connection.invoke<T>(command);
-      } catch {
-        setError(t`La commande n'a pas abouti.`);
+        return await connection.invoke<T>(command, ...args);
+      } catch (exception) {
+        setError(reasonOf(exception));
         return null;
       }
     },
@@ -86,8 +96,7 @@ export function useRemote() {
         await connection.invoke(command, ...args);
         return true;
       } catch (exception) {
-        const text = exception instanceof Error ? exception.message : '';
-        setError(text.split('HubException: ')[1] ?? t`La commande n'a pas abouti.`);
+        setError(reasonOf(exception));
         return false;
       }
     },

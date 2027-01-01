@@ -1,5 +1,6 @@
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GameMaster.Server.Table;
@@ -23,9 +24,37 @@ public static class TableEndpoints
         group.MapGet("/maps/{id}/image", (string id, HttpContext context, MapTable maps) => context.Picture(maps.ImagePath(id)));
         group.MapGet("/map/players", (HttpContext context, MapTable maps) => context.Picture(maps.DrawForPlayers()));
 
+        // What was written of every game, and the file to keep or to take to another table.
+        group.MapGet("/teams/{id}/journal", (string id, int count, Journal journal) =>
+            Explain(() => Results.Ok(journal.Page(id, count, withSecrets: true))));
+        group.MapGet("/teams/{id}/file", (string id, TeamStore teams) => Explain(() =>
+        {
+            (string name, byte[] content) = teams.Export(id);
+            return Results.File(content, "application/octet-stream", $"{string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_'))}.equipe");
+        }));
+
+        // The file is the raw body. "Known" is the copy already here, when it takes a yes to replace it.
+        group.MapPost("/teams", (HttpRequest request, bool? replace, TeamStore teams, CancellationToken cancellation) => ExplainAsync(async () =>
+        {
+            (Team team, Team? known) = await teams.ImportAsync(request.Body, replace ?? false, cancellation);
+            return new { team.Id, team.Name, team.UpdatedAt, Known = known?.UpdatedAt };
+        })).WithMetadata(new DisableRequestSizeLimitAttribute());
+
         group.MapGet("/workshop", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
         group.MapPost("/workshop/{id}", (string id, string name, TableService table) =>
             ExplainAsync(() => table.InstallFromWorkshopAsync(id, name)));
+    }
+
+    private static IResult Explain(Func<IResult> action)
+    {
+        try
+        {
+            return action();
+        }
+        catch (CampaignException refusal)
+        {
+            return Results.Text(refusal.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 
     private static async Task<IResult> ExplainAsync<T>(Func<Task<T>> action)

@@ -7,6 +7,7 @@ using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -129,6 +130,7 @@ public sealed class MapTests : IAsyncDisposable
         Check(Maps.State);
 
         _application.Services.GetRequiredService<SettingsStore>().Dispose(); // Writes at once.
+        _application.Services.GetRequiredService<TeamStore>().Dispose();
         await using WebApplicationFactory<Program> restarted = Start();
         Check(restarted.Services.GetRequiredService<MapTable>().State);
 

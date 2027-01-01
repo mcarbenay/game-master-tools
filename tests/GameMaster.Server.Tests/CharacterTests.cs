@@ -71,7 +71,8 @@ public sealed class CharacterTests : IAsyncDisposable
         Assert.Equal("perception", Characters.SheetFor(bob).Sheet!.Ask!.RollId);
         string sent = JsonSerializer.Serialize(Characters.SheetFor(bob), AppJson.File)
             + JsonSerializer.Serialize(_application.Services.GetRequiredService<Room>().State, AppJson.File);
-        Assert.DoesNotContain("424", sent);
+        // Whole numbers only: a random identifier may contain these digits.
+        Assert.DoesNotMatch(@"(?<![\w.])424[23](?!\w)", sent);
         Assert.Empty(Characters.LastRolls);
         Assert.True(Assert.Single(Characters.State.Journal).Secret);
 

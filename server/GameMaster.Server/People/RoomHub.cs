@@ -1,3 +1,4 @@
+using GameMaster.Server.Maps;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.People;
@@ -6,6 +7,7 @@ namespace GameMaster.Server.People;
 public enum ScreenMode
 {
     Scene,
+    Map,
     Join,
     Black,
 }
@@ -14,6 +16,7 @@ public enum ScreenMode
 /// <param name="Version">Of the application: a page made by another version must reload.</param>
 /// <param name="Playing">The campaign being played, an empty text without a campaign, or null when the table is free.</param>
 /// <param name="Scene">The scene shown to everyone, once the first one has started.</param>
+/// <param name="Map">Null unless the screen shows it. Then, only what the game master has revealed.</param>
 /// <param name="JoinAddress">What the QR code contains.</param>
 /// <param name="Present">Names of those whose screen is on.</param>
 public sealed record RoomState(
@@ -23,6 +26,7 @@ public sealed record RoomState(
     string? Playing,
     ScreenMode Screen,
     ShownScene? Scene,
+    ShownMap? Map,
     string JoinAddress,
     IReadOnlyList<string> Present);
 

@@ -2,6 +2,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
@@ -15,6 +16,7 @@ public interface IRemoteClient
     Task Library(IReadOnlyList<LibrarySound> sounds);
     Task Scenes(IReadOnlyList<Scene> scenes);
     Task Table(TableStatus table);
+    Task Maps(MapsState maps);
     Task People(IReadOnlyList<Person> people);
 }
 
@@ -34,6 +36,7 @@ public sealed class RemoteHub(
     SceneStore scenes,
     SettingsStore settings,
     TableService table,
+    MapTable maps,
     PeopleStore people,
     Room room,
     GameMasterConnections connections,
@@ -49,6 +52,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Library(broadcaster.CurrentLibrary());
         await Clients.Caller.Scenes(scenes.All);
         await Clients.Caller.Table(table.Status);
+        await Clients.Caller.Maps(maps.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -100,6 +104,9 @@ public sealed class RemoteHub(
     }
 
     public void SetScreen(ScreenMode mode) => room.Screen = mode;
+    public Task OpenMap(string mapId) => TellErrors(() => Do(() => maps.Open(mapId)));
+    public Task ShowRoom(string mapId, string roomId, bool visible) => TellErrors(() => Do(() => maps.ShowRoom(mapId, roomId, visible)));
+    public Task MoveToken(string mapId, string tokenId, double x, double y) => TellErrors(() => Do(() => maps.MoveToken(mapId, tokenId, x, y)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 

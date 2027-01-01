@@ -47,7 +47,7 @@ export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; 
             className="vg-button is-danger"
             onClick={() => (confirming ? void send('DeleteCampaign', id) : setConfirming(true))}
           >
-            {confirming ? t`Oui, retirer « ${name} »` : t`Retirer de la table`}
+            {confirming ? t`Oui, retirer « ${name} » et son avancement` : t`Retirer de la table`}
           </button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Scene } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import type { MapsState } from '../table/types';
 import { EntryChips } from './EntryChips';
 import { Markdown } from './Markdown';
 import { ScenarioPicker } from './ScenarioPicker';
@@ -11,11 +12,12 @@ import { t } from '../i18n';
 interface Props {
   story: Story;
   texts: CampaignTextsView;
+  maps: MapsState['maps'];
   onEntry: (id: string) => void;
   send: Send;
 }
 
-export function StoryZone({ story, texts, onEntry, send }: Props) {
+export function StoryZone({ story, texts, maps, onEntry, send }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { current, scenes, generic, scenario } = story;
   const selected = scenes.find((s) => s.id === selectedId) ?? scenes.find((s) => s === current) ?? scenes[0];
@@ -125,7 +127,7 @@ export function StoryZone({ story, texts, onEntry, send }: Props) {
                 <label className="vg-field">
                   {t`Carte`}
                   <select className="vg-input">
-                    <option>{t`Aucune`}</option>
+                    <option>{maps.find((map) => map.id === written?.mapId)?.name ?? t`Aucune`}</option>
                   </select>
                 </label>
               </div>

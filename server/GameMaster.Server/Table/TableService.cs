@@ -58,6 +58,9 @@ public sealed class TableService(
     public Story Story =>
         settings.Read(s => s.Active) is { CampaignId: { } id } active ? Story.Of(Require(id), active.SessionId) : Story.None;
 
+    /// <summary>The campaign being played, or null when the table plays on its own.</summary>
+    public CampaignContent? Playing => settings.Read(s => s.Active)?.CampaignId is { } id ? Require(id) : null;
+
     /// <summary>To call before anything plays: a table that restarts finds its game again.</summary>
     public async Task StartAsync()
     {
@@ -101,7 +104,11 @@ public sealed class TableService(
         folder.Delete(campaignId);
         lock (_lock)
             _campaigns.Remove(campaignId);
-        settings.Update(s => s.LastSessions.Remove(campaignId));
+        settings.Update(s =>
+        {
+            s.LastSessions.Remove(campaignId);
+            s.Progress.Remove(campaignId);
+        });
         Changed?.Invoke();
     }
 
@@ -236,15 +243,18 @@ public sealed class TableService(
     /// <summary>What a scene of the campaign being played shows to everyone, or null for a mere ambiance.</summary>
     public (string Title, string? ImagePath)? PictureOf(string sceneId)
     {
-        if (settings.Read(s => s.Active)?.CampaignId is not { } id)
+        if (Playing is not { } content || content.Scenes.FirstOrDefault(scene => scene.Id == sceneId) is not { } scene)
             return null;
-        CampaignContent content = Require(id);
-        if (content.Scenes.FirstOrDefault(scene => scene.Id == sceneId) is not { } scene)
-            return null;
-        string? path = content.Medias.FirstOrDefault(media => media.Id == scene.ImageId && media.Kind == "image") is { } image
-            ? folder.MediaPath(id, image)
+        return (scene.Name, ImagePath(content, scene.ImageId));
+    }
+
+    /// <summary>The file of a picture of the campaign, or null when it is missing.</summary>
+    public string? ImagePath(CampaignContent content, string? imageId)
+    {
+        string? path = content.Medias.FirstOrDefault(media => media.Id == imageId && media.Kind == "image") is { } image
+            ? folder.MediaPath(content.Campaign.Id, image)
             : null;
-        return (scene.Name, File.Exists(path) ? path : null);
+        return File.Exists(path) ? path : null;
     }
 
     private async Task<HttpResponseMessage> AskWorkshopAsync(string path, CancellationToken cancellation)

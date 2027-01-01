@@ -17,17 +17,28 @@ public static class PeopleEndpoints
 
     public static bool IsGameMaster(this HttpContext context) => context.Person() is { GameMaster: true };
 
+    /// <summary>A picture of a campaign, or "not found" without one.</summary>
+    public static IResult Picture(this HttpContext context, string? path)
+    {
+        if (path is null || !new FileExtensionContentTypeProvider().TryGetContentType(path, out string? type))
+            return Results.NotFound();
+        context.Response.Headers.CacheControl = "no-cache";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers.ContentSecurityPolicy = "sandbox"; // An SVG file may hold a script.
+        return Results.File(path, type);
+    }
+
+    /// <summary>A picture that changes during the game: nothing of it stays on the devices.</summary>
+    public static IResult Picture(this HttpContext context, byte[]? jpeg)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return jpeg is null ? Results.NotFound() : Results.Bytes(jpeg, "image/jpeg");
+    }
+
     public static void MapPeople(this WebApplication app)
     {
-        app.MapGet(Room.ImageAddress, (HttpContext context, Room room) =>
-        {
-            if (room.ImagePath is not { } path || !new FileExtensionContentTypeProvider().TryGetContentType(path, out string? type))
-                return Results.NotFound();
-            context.Response.Headers.CacheControl = "no-cache";
-            context.Response.Headers.XContentTypeOptions = "nosniff";
-            context.Response.Headers.ContentSecurityPolicy = "sandbox"; // An SVG file may hold a script.
-            return Results.File(path, type);
-        });
+        app.MapGet(Room.ImageAddress, (HttpContext context, Room room) => context.Picture(room.ImagePath));
+        app.MapGet(Room.MapImageAddress, (HttpContext context, Room room) => context.Picture(room.DrawMap()));
 
         RouteGroupBuilder group = app.MapGroup(Path);
 

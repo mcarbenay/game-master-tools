@@ -1,5 +1,6 @@
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 
@@ -30,6 +31,9 @@ public sealed class AppSettings
 
     /// <summary>The session launched last, by campaign id.</summary>
     public Dictionary<string, string> LastSessions { get; set; } = [];
+
+    /// <summary>What happened during the games, by campaign id.</summary>
+    public Dictionary<string, CampaignProgress> Progress { get; set; } = [];
 
     public List<Person> People { get; set; } = [];
     public List<Device> Devices { get; set; } = [];

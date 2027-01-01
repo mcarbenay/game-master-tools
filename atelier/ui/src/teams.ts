@@ -1,4 +1,4 @@
-import type { GameSystem, LocalText } from './api';
+import type { GameSystem, LocalText, Scene, Session } from './api';
 import { HttpError, send } from './api';
 import { language } from './i18n';
 
@@ -107,6 +107,29 @@ export function playedScenes(journal: JournalLine[]) {
   const played = new Map<string, string>();
   for (const { sceneId, at } of journal) if (sceneId && !played.has(sceneId)) played.set(sceneId, at);
   return played;
+}
+
+export interface SessionProgress {
+  session: Session;
+  /** Scenes already played, among all of them. */
+  done: number;
+  total: number;
+  playedAt: string | null;
+  /** The one to play now. None when everything has been played. */
+  current: boolean;
+}
+
+/** Where a team stands in the sessions of a campaign, given in their order. */
+export function progressIn(sessions: Session[], scenes: Scene[], played: Map<string, string>): SessionProgress[] {
+  const progress = sessions.map((session) => {
+    const own = scenes.filter((scene) => scene.sessionId === session.id);
+    const dates = own.flatMap((scene) => played.get(scene.id) ?? []).sort();
+    return { session, done: dates.length, total: own.length, playedAt: dates[0] ?? null };
+  });
+  // Players skip scenes, and even sessions: only the last one they have entered counts.
+  const last = progress.findLastIndex((one) => one.done > 0);
+  const current = last >= 0 && progress[last].done < progress[last].total ? last : last + 1;
+  return progress.map((one, index) => ({ ...one, current: index === current }));
 }
 
 /** The state of a gauge in a few words. */

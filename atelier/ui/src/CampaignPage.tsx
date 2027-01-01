@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearchParams } from 'wouter';
 import type { Versioned } from './api';
 import { AmbianceView } from './AmbianceView';
-import { Brand } from './Brand';
 import { CampaignMediaView } from './CampaignMediaView';
 import { CampaignSettings } from './CampaignSettings';
 import { useStore, type Entry } from './documentStore';
@@ -16,6 +15,7 @@ import { MapView } from './MapView';
 import { SessionRail } from './SessionRail';
 import { SessionView } from './SessionView';
 import { campaigns, medias as mediaStore } from './stores';
+import { TopBar } from './TopBar';
 import { useCampaignContent } from './useCampaignContent';
 import { t } from './i18n';
 
@@ -50,6 +50,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     media: () => (
       <CampaignMediaView
         root={root}
+        campaign={campaign?.document}
         medias={medias}
         ambiances={ambiances.documents}
         scenes={scenes.documents}
@@ -69,14 +70,11 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
 
   return (
     <>
-      <header className="top">
-        <Link href="/">
-          <Brand />
-        </Link>
+      <TopBar place="campaigns">
         <SaveStatusLine
           entries={[campaignList, lore, ambiances, maps, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
         />
-      </header>
+      </TopBar>
       <div className="workshop">
         <nav className="rail" aria-label={t`Contenu de la campagne`}>
           <label>

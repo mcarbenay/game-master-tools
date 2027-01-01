@@ -5,8 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { Redirect, Route, Switch } from 'wouter';
 import { CampaignPage } from './CampaignPage';
 import { HomePage } from './HomePage';
-import { campaigns, flushAll, hasUnsavedWork, refreshAll } from './stores';
+import { flushAll, hasUnsavedWork, refreshAll } from './stores';
+import { SettingsPage } from './SettingsPage';
 import { TeamPage } from './TeamPage';
+import { TeamsPage } from './TeamsPage';
 import { isUploading } from './uploads';
 
 function App() {
@@ -27,7 +29,13 @@ function App() {
   return (
     <Switch>
       <Route path="/">
-        <HomePage campaigns={campaigns} />
+        <HomePage />
+      </Route>
+      <Route path="/teams">
+        <TeamsPage />
+      </Route>
+      <Route path="/settings">
+        <SettingsPage />
       </Route>
       <Route path="/teams/:id">{({ id }) => <TeamPage key={id} id={id} />}</Route>
       <Route path="/campaigns/:id/:section">

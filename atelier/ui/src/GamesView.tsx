@@ -1,8 +1,9 @@
 import { Link } from 'wouter';
 import type { Scene } from './api';
+import { Dial } from './Dial';
 import { inOrder, sceneAddress } from './scenario';
 import { TeamJournal } from './TeamJournal';
-import { playedScenes, type Team } from './teams';
+import { playedScenes, progressIn, type Team } from './teams';
 import type { CampaignContent } from './useCampaignContent';
 import { useTeamsOf } from './useTeams';
 import { locale, t } from './i18n';
@@ -18,6 +19,7 @@ interface Props {
 /** How far each team went in the campaign, and what happened there. */
 export function GamesView({ id, root, content }: Props) {
   const { loading, value: teams } = useTeamsOf(id);
+  const sessions = inOrder(content.sessions.documents);
   return (
     <main className="sheet">
       <h1>{t`Parties jouées`}</h1>
@@ -28,9 +30,15 @@ export function GamesView({ id, root, content }: Props) {
       )}
       {teams?.map((team) => (
         <section key={team.id} className="exchange">
-          <h2>
-            <Link href={`/teams/${team.id}`}>{team.name}</Link>
-          </h2>
+          <div className="standing">
+            <h2>
+              <Link href={`/teams/${team.id}`}>{team.name}</Link>
+            </h2>
+            <p>{team.characters.map((character) => character.name).join(', ')}</p>
+            {sessions.length > 0 && (
+              <Dial sessions={progressIn(sessions, content.scenes.documents, playedScenes(team.journal))} root={root} />
+            )}
+          </div>
           <Progress team={team} root={root} content={content} />
           <h3>{t`Journal`}</h3>
           <TeamJournal journal={team.journal} campaignId={id} />

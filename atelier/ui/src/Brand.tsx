@@ -1,7 +1,7 @@
 import { t } from './i18n';
 
 /** Given when the image is built, see tools/version.sh. */
-const version = import.meta.env.VITE_VERSION as string | undefined;
+export const version = import.meta.env.VITE_VERSION as string | undefined;
 
 export function Brand() {
   return (

@@ -29,6 +29,8 @@ export interface Campaign extends Versioned {
   /** The id of a game system. */
   game: string;
   text: string;
+  /** The image of its cover, among its medias. */
+  coverId?: string | null;
 }
 
 export type LoreType = 'lieu' | 'pnj' | 'groupe' | 'secret';

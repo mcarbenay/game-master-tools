@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Brand } from './Brand';
-import { LanguageChoice } from './LanguageChoice';
 import { TeamJournal } from './TeamJournal';
 import { gaugeText, readPack, say, teams, type Character, type Pack, type Team } from './teams';
 import { reasonOf } from './uploads';
 import { useStore } from './documentStore';
 import { campaigns } from './stores';
+import { TopBar } from './TopBar';
 import { useSystems } from './useSystems';
 import { useTeam } from './useTeams';
 import { locale, t } from './i18n';
@@ -19,15 +18,9 @@ export function TeamPage({ id }: { id: string }) {
   const { loading, value: team } = useTeam(id);
   return (
     <>
-      <header className="top">
-        <Link href="/">
-          <Brand />
-        </Link>
-        <div className="top-end">
-          <LanguageChoice />
-        </div>
-      </header>
+      <TopBar place="teams" />
       <main className="home">
+        <Link href="/teams" className="back">{t`Toutes les équipes`}</Link>
         {loading === 'waiting' && <p>{t`Chargement…`}</p>}
         {loading === 'failed' && !team && <p role="alert">{t`Cette équipe n’est pas dans l’atelier, ou le serveur ne répond pas.`}</p>}
         {team && <TeamView team={team} />}
@@ -49,7 +42,7 @@ function TeamView({ team }: { team: Team }) {
       <h1>{team.name}</h1>
       <p className="quiet">{t`${nameOf(team.game)}, à jour du ${moment.format(new Date(team.updatedAt))}. L’équipe se modifie sur la table.`}</p>
 
-      <section className="exchange">
+      <section className="panel">
         <h2>{t`Personnages`}</h2>
         {team.characters.length === 0 && <p className="quiet">{t`Aucun personnage.`}</p>}
         {team.characters.map((character) => (
@@ -57,7 +50,7 @@ function TeamView({ team }: { team: Team }) {
         ))}
       </section>
 
-      <section className="exchange">
+      <section className="panel">
         <h2>{t`Campagnes jouées`}</h2>
         <ul className="systems">
           {Object.entries(team.campaigns).map(([id, run]) => (
@@ -76,7 +69,7 @@ function TeamView({ team }: { team: Team }) {
         </ul>
       </section>
 
-      <section className="exchange">
+      <section className="panel">
         <h2>{t`Journal`}</h2>
         <TeamJournal journal={team.journal} />
       </section>
@@ -128,14 +121,14 @@ function Copy({ team }: { team: Team }) {
   const remove = async () => {
     try {
       await teams.remove(team.id);
-      navigate('/');
+      navigate('/teams');
     } catch (error) {
       setProblem(reasonOf(error));
     }
   };
 
   return (
-    <section className="exchange">
+    <section className="panel">
       <h2>{t`Copie de sauvegarde`}</h2>
       <p>{t`Le fichier se donne à une table avec « Importer une équipe » : la tienne si elle a perdu ses données, ou celle d’un ami.`}</p>
       <a href={teams.fileAddress(team.id)} download className="button">

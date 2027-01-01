@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import type { Ambiance, GameMap, Media, MediaKind, Scene } from './api';
+import type { Ambiance, Campaign, GameMap, Media, MediaKind, Scene } from './api';
 import { soundsOf } from './ambianceSounds';
 import { useAttempt } from './feedback';
 import { KindFilter } from './KindFilter';
@@ -12,18 +12,20 @@ import { locale, t } from './i18n';
 
 interface Props {
   root: string;
+  campaign?: Campaign;
   medias: CampaignMedias;
   ambiances: Ambiance[];
   scenes: Scene[];
   maps: GameMap[];
 }
 
-export function CampaignMediaView({ root, medias, ambiances, scenes, maps }: Props) {
+export function CampaignMediaView({ root, campaign, medias, ambiances, scenes, maps }: Props) {
   const [kind, setKind] = useState<MediaKind | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [failed, attempt] = useAttempt();
 
   const usersOf = (media: Media) => [
+    ...(campaign?.coverId === media.id ? [{ name: t`la couverture` }] : []),
     ...ambiances.filter((ambiance) => soundsOf(ambiance).has(media.id)),
     ...scenes.filter((scene) => scene.imageId === media.id),
     ...maps.filter((map) => map.imageId === media.id),

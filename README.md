@@ -61,7 +61,7 @@ préférer WAV, FLAC ou OGG.
 
 L'interface existe en français et en anglais. Sur la table, le MJ choisit la langue de
 tous les écrans dans les Réglages. Dans l'atelier, chacun choisit la sienne sur la page
-d'accueil ; au départ, c'est celle du navigateur.
+« Configuration » ; au départ, c'est celle du navigateur.
 
 Dans le code, un texte affiché s'écrit en français, avec `` t`…` `` dans les interfaces et
 `Texts.Say($"…")` dans les serveurs. Sa traduction va dans `i18n/en.ts` ou `Texts.cs`.

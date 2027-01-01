@@ -1,7 +1,7 @@
 # Écrire un système de jeu
 
 Un système de jeu est un **pack** : un fichier JSON qui dit de quoi une fiche est faite et
-comment se lisent les dés. Il s'importe sur l'accueil de l'atelier, part avec la campagne et
+comment se lisent les dés. Il s'importe dans la page « Configuration » de l'atelier, part avec la campagne et
 ne contient que des réglages, jamais de code. Le plus simple est de télécharger un pack de
 Viginti (Ars Magica, L'Appel de Cthulhu, Shadowrun) et de le modifier.
 

@@ -33,6 +33,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
   en joue une au hasard.
+- **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
+  pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
+  l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
+  à l'autre, même si la campagne est réinstallée ; la retirer de la table l'efface.
 - **Scénario, univers et PNJ** : l'écran du MJ montre le texte et les rappels de la
   scène, le scénario de la session, les PNJ de la scène avec « Comment le jouer » et
   leurs jets utiles, et une recherche dans tout l'univers. Le Pi ne donne ces textes
@@ -137,6 +141,7 @@ Les Pi déjà installés la proposent alors.
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
+- `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.

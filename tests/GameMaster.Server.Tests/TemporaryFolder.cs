@@ -12,5 +12,23 @@ internal sealed class TemporaryFolder : IDisposable
         return file;
     }
 
-    public void Dispose() => Directory.Delete(Path, recursive: true);
+    /// <summary>
+    /// The application under test may still be closing on its own thread, and it saves its
+    /// settings once as it closes: a file can appear while the folder is being deleted.
+    /// </summary>
+    public void Dispose()
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(Path, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(50);
+            }
+        }
+    }
 }

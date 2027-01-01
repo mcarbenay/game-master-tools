@@ -1,3 +1,5 @@
+using GameMaster.Server.Maps;
+using GameMaster.Server.People;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GameMaster.Server.Table;
@@ -18,6 +20,8 @@ public static class TableEndpoints
 
         // Under this path, only the game master gets an answer.
         group.MapGet("/story", (TableService table) => table.Story);
+        group.MapGet("/maps/{id}/image", (string id, HttpContext context, MapTable maps) => context.Picture(maps.ImagePath(id)));
+        group.MapGet("/map/players", (HttpContext context, MapTable maps) => context.Picture(maps.DrawForPlayers()));
 
         group.MapGet("/workshop", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
         group.MapPost("/workshop/{id}", (string id, string name, TableService table) =>

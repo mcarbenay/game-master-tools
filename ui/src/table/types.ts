@@ -1,4 +1,6 @@
+import type { ShownMap, ShownRoom, ShownToken } from '../people/types';
 import { t } from '../i18n';
+
 export interface TableStatus {
   /** null: nothing is being played. A null campaign plays the sounds of the table alone. */
   active: { campaignId: string | null; sessionId: string | null } | null;
@@ -14,6 +16,24 @@ export interface InstalledCampaign {
   exportedAt: string;
   sessions: { id: string; name: string }[];
   lastSessionId: string | null;
+}
+
+/** The maps of the campaign being played, with everything the players must not know. */
+export interface MapsState {
+  maps: { id: string; name: string }[];
+  /** The map on the table. */
+  open: OpenMap | null;
+}
+
+export interface OpenMap {
+  id: string;
+  name: string;
+  columns: number;
+  rows: number;
+  image: string | null;
+  rooms: (ShownRoom & { visible: boolean })[];
+  tokens: (ShownToken & { visible: boolean })[];
+  players: ShownMap;
 }
 
 /** What was written in the workshop. The texts are in Markdown. */
@@ -40,6 +60,7 @@ export interface SceneTexts {
   /** One per line. */
   reminders: string;
   loreIds: string[] | null;
+  mapId: string | null;
 }
 
 export interface LoreEntry {

@@ -6,7 +6,33 @@ export interface Person {
   gameMaster: boolean;
 }
 
-export type ScreenMode = 'scene' | 'join' | 'black';
+export type ScreenMode = 'scene' | 'map' | 'join' | 'black';
+
+/** Measures go from 0 to 1 across the map. The point of a token is the top left corner of its cell. */
+export interface ShownMap {
+  columns: number;
+  rows: number;
+  image: string | null;
+  rooms: ShownRoom[];
+  tokens: ShownToken[];
+}
+
+export interface ShownRoom {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ShownToken {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  player: boolean;
+}
 
 /** What any screen of the house may know, without an account. */
 export interface RoomState {
@@ -17,6 +43,8 @@ export interface RoomState {
   playing: string | null;
   screen: ScreenMode;
   scene: { title: string; image: string | null } | null;
+  /** Only what the game master has revealed. null unless the screen shows the map. */
+  map: ShownMap | null;
   joinAddress: string;
   present: string[];
 }

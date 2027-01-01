@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.SignalR;
@@ -16,6 +17,7 @@ public sealed class StateBroadcaster(
     SceneStore scenes,
     SettingsStore settings,
     TableService table,
+    MapTable maps,
     PeopleStore people,
     GameMasterConnections connections,
     IHubContext<RemoteHub, IRemoteClient> hub) : BackgroundService
@@ -27,6 +29,7 @@ public sealed class StateBroadcaster(
     private int _libraryChanged;
     private int _scenesChanged;
     private int _tableChanged;
+    private int _mapsChanged;
     private int _peopleChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
@@ -43,6 +46,7 @@ public sealed class StateBroadcaster(
         library.Changed += SendLibrary;
         scenes.Changed += SendScenes;
         table.Changed += SendTable;
+        maps.Changed += SendMaps;
         people.Changed += OnPeopleChanged;
         try
         {
@@ -54,6 +58,8 @@ public sealed class StateBroadcaster(
                     await hub.Clients.All.Scenes(scenes.All);
                 if (Interlocked.Exchange(ref _tableChanged, 0) != 0)
                     await hub.Clients.All.Table(table.Status);
+                if (Interlocked.Exchange(ref _mapsChanged, 0) != 0)
+                    await hub.Clients.All.Maps(maps.State);
                 if (Interlocked.Exchange(ref _peopleChanged, 0) != 0)
                     await hub.Clients.All.People(people.All);
                 await hub.Clients.All.State(audio.State);
@@ -70,6 +76,7 @@ public sealed class StateBroadcaster(
             library.Changed -= SendLibrary;
             scenes.Changed -= SendScenes;
             table.Changed -= SendTable;
+            maps.Changed -= SendMaps;
             people.Changed -= OnPeopleChanged;
         }
     }
@@ -86,12 +93,18 @@ public sealed class StateBroadcaster(
     {
         connections.CloseOthers();
         Interlocked.Exchange(ref _peopleChanged, 1);
-        _wake.Writer.TryWrite(true);
+        SendMaps(); // The players have their tokens.
     }
 
     private void SendTable()
     {
         Interlocked.Exchange(ref _tableChanged, 1);
+        SendMaps();
+    }
+
+    private void SendMaps()
+    {
+        Interlocked.Exchange(ref _mapsChanged, 1);
         _wake.Writer.TryWrite(true);
     }
 

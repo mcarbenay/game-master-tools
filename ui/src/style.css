@@ -730,9 +730,197 @@ input[type='checkbox'] {
   object-fit: contain;
 }
 
-.common-game .vg-map {
+.common-game > .vg-map {
   height: 100%;
   aspect-ratio: auto;
+}
+
+/* Maps: rooms and tokens over a grid that depends on the map */
+
+.vg-map.board {
+  justify-self: center;
+  width: min(100%, 62vh * var(--columns) / var(--rows));
+  aspect-ratio: var(--columns) / var(--rows);
+  container-type: inline-size;
+}
+
+.board > img {
+  inset: 0;
+  object-fit: fill;
+}
+
+.board > .vg-grid {
+  background-size: calc(100% / var(--columns)) calc(100% / var(--rows));
+}
+
+.board > .vg-room {
+  display: flex;
+  align-items: end;
+  padding: 6px 8px;
+  overflow: hidden;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+}
+
+.board > button.vg-room {
+  cursor: pointer;
+}
+
+.board > .vg-room:not(.is-visible) {
+  color: var(--quiet);
+}
+
+.pictured > .vg-room {
+  background: color-mix(in srgb, var(--map-hidden) 78%, transparent);
+}
+
+.pictured > .vg-room.is-visible {
+  background: none;
+}
+
+.pictured > .vg-room > span {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--map-ground) 75%, transparent);
+}
+
+.room-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background-image:
+    linear-gradient(to right, var(--quiet) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--quiet) 1px, transparent 1px);
+}
+
+.vg-room > span {
+  position: relative;
+}
+
+.token {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  transition:
+    left 0.4s,
+    top 0.4s;
+}
+
+button.token {
+  cursor: pointer;
+}
+
+.token.is-hidden {
+  opacity: 0.6;
+}
+
+.token > .vg-pawn {
+  width: 84%;
+  border: 2px solid var(--map-ground);
+  font-size: max(11px, 36cqw / var(--columns));
+}
+
+/* A finger needs more than the cell of a large map. */
+button.token > .vg-pawn {
+  min-width: 28px;
+}
+
+.board-target {
+  inset: 0;
+  border: 3px solid var(--accent);
+  border-radius: inherit;
+  background: none;
+  cursor: crosshair;
+}
+
+.map-frame {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.map-frame > .vg-map.board {
+  width: min(100cqw, 100cqh * var(--columns) / var(--rows));
+}
+
+.map-frame .vg-room {
+  padding: 0.3em 0.5em;
+  font-size: 1em;
+}
+
+/* The map takes the whole screen. The rest lies over it, smaller. */
+
+.common-game.over-map.vg-screen {
+  display: block;
+  padding: 0;
+  background: var(--map-ground);
+}
+
+.over-map > .map-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.over-map > .map-frame > .board {
+  border: 0;
+  border-radius: 0;
+}
+
+.over-map > .vg-name,
+.common-game.over-map > aside {
+  position: absolute;
+  z-index: 1;
+  top: 2vh;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--map-ground) 72%, transparent);
+}
+
+.over-map.vg-screen > .vg-name {
+  left: 2vh;
+  max-width: 60vw;
+  padding: 0.25em 0.6em;
+  font-size: max(20px, 3.4vh);
+}
+
+.common-game.over-map > aside {
+  right: 2vh;
+  width: max(150px, 21vh);
+  gap: 1vh;
+  padding: 1vh;
+  font-size: max(13px, 1.8vh);
+}
+
+.common-game.over-map > aside > .vg-dial {
+  width: 11vh;
+}
+
+.common-game.over-map > aside .vg-dial strong,
+.common-game.over-map > aside .vg-counter strong {
+  font-size: 2.6vh;
+}
+
+.common-game.over-map > aside :is(.vg-counter, .vg-result) {
+  gap: 1vh;
+  padding: 0.8vh 1.2vh;
+}
+
+.common-game.over-map > aside .vg-result .vg-dial {
+  width: 5.5vh;
+}
+
+.common-game.over-map > aside > img {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token {
+    transition: none;
+  }
 }
 
 .common-game aside {

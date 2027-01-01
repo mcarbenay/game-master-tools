@@ -24,6 +24,7 @@ const upcomingTools: { icon: IconName; label: string }[] = [
 
 const shownToPlayers: Record<ScreenMode, string> = {
   scene: t`Les joueurs voient la scène`,
+  map: t`Les joueurs voient la carte`,
   join: t`Les joueurs voient le QR code`,
   black: t`Écran noir`,
 };
@@ -42,7 +43,7 @@ interface Props {
 
 /** The screen of the game master: immediate tools above, one open zone, the others summed up beside it. */
 export function StorytellerScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
-  const { sounds, scenes, people, connected, error, send } = remote;
+  const { sounds, scenes, maps, people, connected, error, send } = remote;
   const [zone, setZone] = useState<Zone>('ambiance');
   const [library, setLibrary] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -56,6 +57,8 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
   const missing = output.selected !== null && !output.available.includes(output.selected);
   const players = people.filter((p) => !p.gameMaster);
   const black = room.screen === 'black';
+  const beforeBlack = useRef<ScreenMode>('scene');
+  if (!black) beforeBlack.current = room.screen;
   const name = campaign?.name ?? t`Ambiance`;
 
   const soundName = (id: string) => sounds.find((s) => s.id === id)?.name ?? [];
@@ -134,7 +137,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             className="vg-button"
             aria-label={t`Écran noir`}
             aria-pressed={black}
-            onClick={() => void send('SetScreen', black ? 'scene' : 'black')}
+            onClick={() => void send('SetScreen', black ? beforeBlack.current : 'black')}
           >
             <Icon name="screen" />
             <span>{t`Écran noir`}</span>
@@ -191,10 +194,10 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             t`Fiches à venir`,
           )}
           {summary('actions', t`Actions`, soon)}
-          {summary('map', t`Table virtuelle`, room.scene?.title ?? name, shownToPlayers[room.screen])}
+          {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
-          {zone === 'story' && <StoryZone story={story} texts={texts} onEntry={openEntry} send={send} />}
+          {zone === 'story' && <StoryZone story={story} texts={texts} maps={maps.maps} onEntry={openEntry} send={send} />}
           {zone === 'universe' && (
             <UniverseZone texts={texts} playing={campaign !== null} selectedId={entryId} onSelect={setEntryId} />
           )}
@@ -225,7 +228,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             ))}
           {zone === 'characters' && <CharactersZone players={players} />}
           {zone === 'actions' && <ActionsZone players={players} />}
-          {zone === 'map' && <MapZone room={room} send={send} />}
+          {zone === 'map' && <MapZone room={room} maps={maps} send={send} />}
         </main>
       </div>
     </div>

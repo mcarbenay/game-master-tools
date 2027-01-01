@@ -1,10 +1,11 @@
+import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState } from './types';
 import { t } from '../i18n';
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
-  const { playing, screen, scene, joinAddress, present, needsGameMaster } = room;
+  const { playing, screen, scene, map, joinAddress, present, needsGameMaster } = room;
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
@@ -25,11 +26,17 @@ export function CommonScreen({ room }: { room: RoomState }) {
   }
 
   return (
-    <main className="common-game vg vg-screen" onClick={fullScreen}>
+    <main className={`common-game vg vg-screen${map ? ' over-map' : ''}`} onClick={fullScreen}>
       <h1 className="vg-name">{scene?.title ?? (playing || 'Viginti')}</h1>
-      <div className="vg-map">
-        {scene?.image ? <img key={scene.image} src={scene.image} alt="" /> : <div className="vg-grid" />}
-      </div>
+      {map ? (
+        <div className="map-frame">
+          <PlayersMap map={map} />
+        </div>
+      ) : (
+        <div className="vg-map">
+          {scene?.image ? <img key={scene.image} src={scene.image} alt="" /> : <div className="vg-grid" />}
+        </div>
+      )}
       {/* Timer, counters and rolls: their places, until they exist. */}
       <aside aria-hidden="true">
         <div className="vg-dial soon">

@@ -97,6 +97,34 @@ public sealed class MapTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_picture_of_an_entry_is_shown_without_giving_away_its_name()
+    {
+        await PlayAsync();
+        using HttpClient player = _application.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await player.GetAsync($"/table/entries/f1/images/{PictureId}", Cancellation)).StatusCode);
+        Assert.Equal(Picture, await _gameMaster.GetByteArrayAsync($"/table/entries/f1/images/{PictureId}", Cancellation));
+        Assert.Equal(HttpStatusCode.NotFound, (await _gameMaster.GetAsync($"/table/entries/f3/images/{PictureId}", Cancellation)).StatusCode);
+        string shown = $"/room/pictures/{PictureId}";
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
+
+        Room.ShowPicture(PictureId, "f1");
+        Assert.Equal(ScreenMode.Scene, Room.State.Screen);
+        Assert.Equal(new ShownPicture(PictureId, "", shown, false), Assert.Single(Room.State.Pictures));
+        Assert.Equal(Picture, await player.GetByteArrayAsync(shown, Cancellation));
+        Room.ShowPicture(PictureId, "f2");
+        Room.Screen = ScreenMode.Map;
+        Assert.NotNull(Room.State.Map);
+        Assert.Equal("Cave", Assert.Single(Room.State.Pictures).Title);
+        Room.Screen = ScreenMode.Black;
+        Assert.Empty(Room.State.Pictures);
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
+        Room.ShowPicture(PictureId, "f2");
+        Assert.Equal(ScreenMode.Map, Room.State.Screen);
+        Room.HidePicture(PictureId);
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
+    }
+
+    [Fact]
     public async Task A_token_goes_to_the_cell_touched_and_disappears_in_a_hidden_room()
     {
         await PlayAsync();
@@ -196,11 +224,15 @@ public sealed class MapTests : IAsyncDisposable
     }
 
     private static string Json() => $$"""
-        {"format":1,"exportedAt":"2026-12-31T19:00:00Z","lore":[],"sessions":[],"ambiances":[],
+        {"format":1,"exportedAt":"2026-12-31T19:00:00Z","sessions":[],"ambiances":[],
          "campaign":{"id":"{{Campaign}}","name":"La cloche","game":"ars-magica"},
          "scenes":[
           {"id":"s2","name":"Dehors","sessionId":null,"ambianceId":null,"imageId":null,"position":1,"mapId":"m2"},
           {"id":"s3","name":"Ailleurs","sessionId":null,"ambianceId":null,"imageId":null,"position":2,"mapId":"effacee"}],
+         "lore":[
+          {"id":"f1","type":"pnj","name":"Anselme","knownToPlayers":false,"imageIds":["{{PictureId}}"]},
+          {"id":"f2","type":"lieu","name":"Cave","knownToPlayers":true,"imageIds":["{{PictureId}}"]},
+          {"id":"f3","type":"lieu","name":"Puits"}],
          "maps":[
           {"id":"m1","name":"Plan de la cave","imageId":"{{PictureId}}","columns":10,"rows":10,"start":{"x":0.1,"y":0.2},
            "rooms":[

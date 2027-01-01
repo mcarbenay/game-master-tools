@@ -293,6 +293,15 @@ public sealed class TableService(
         return (scene.Name, ImagePath(content, scene.ImageId));
     }
 
+    /// <summary>A picture of an entry of the campaign being played. Its title is empty when the players do not know the name.</summary>
+    public (string Title, string ImagePath)? PictureOfEntry(string entryId, string mediaId) =>
+        Playing is { } content
+        && content.Lore?.FirstOrDefault(entry => entry.Id == entryId) is { ImageIds: { } images } entry
+        && images.Contains(mediaId)
+        && ImagePath(content, mediaId) is { } path
+            ? (entry.KnownToPlayers ? entry.Name : "", path)
+            : null;
+
     /// <summary>The file of a picture of the campaign, or null when it is missing.</summary>
     public string? ImagePath(CampaignContent content, string? imageId)
     {

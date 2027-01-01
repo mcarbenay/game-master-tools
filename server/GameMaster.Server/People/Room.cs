@@ -28,8 +28,9 @@ public sealed class Room : IDisposable
     private volatile int _port = 5080;
     private volatile ScreenMode _screen;
     private volatile string? _sceneId;
-    private volatile string? _pictureId;
-    private volatile ScreenMode _beforePicture;
+    private volatile Cards _cards = Cards.None;
+    private readonly Lock _cardsLock = new();
+    private volatile ScreenMode _inGame;
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
@@ -61,17 +62,15 @@ public sealed class Room : IDisposable
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
             ShownMap? map = screen == ScreenMode.Map ? _maps.Shown(MapImageAddress) : null;
-            ShownPicture? picture = screen == ScreenMode.Picture ? Picture() : null;
-            bool gone = (screen == ScreenMode.Map && map is null) || (screen == ScreenMode.Picture && picture is null);
             return new RoomState(
                 _version,
                 Texts.Language,
                 _people.NeedsGameMaster,
                 Playing(),
-                gone ? ScreenMode.Scene : screen,
-                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null || picture is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
+                screen == ScreenMode.Map && map is null ? ScreenMode.Scene : screen,
+                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
                 map,
-                picture,
+                InGame ? [.. _cards.All.Select(Picture).OfType<ShownPicture>()] : [],
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
                 _characters.LastRolls);
@@ -85,6 +84,16 @@ public sealed class Room : IDisposable
 
     public string? ImagePath => _screen is ScreenMode.Black or ScreenMode.Map ? null : Shown()?.ImagePath;
 
+    public const string EntryImageAddress = "/room/pictures";
+
+    /// <summary>Only a picture being shown: the players cannot ask for another.</summary>
+    public string? EntryImagePath(string mediaId) => InGame && _cards.All.FirstOrDefault(card => card.MediaId == mediaId) is { } card
+        ? EntryPicture(card)?.ImagePath
+        : null;
+
+    /// <summary>Whether the screen shows the scene or the map, on which a picture may lie.</summary>
+    private bool InGame => _screen is ScreenMode.Scene or ScreenMode.Map;
+
     public byte[]? DrawMap() => _screen == ScreenMode.Map ? _maps.DrawForPlayers() : null;
 
     /// <summary>With the number of the machine: some phones cannot find it by its name.</summary>
@@ -96,23 +105,32 @@ public sealed class Room : IDisposable
         set
         {
             _screen = value;
+            if (InGame)
+                _inGame = value;
             Send();
         }
     }
 
-    public void ShowPicture(string mediaId)
+    /// <summary>Lays a picture, as a card, on the scene or on the map, after those already there.</summary>
+    /// <param name="entryId">Null for a picture of the team or of a character.</param>
+    public void ShowPicture(string mediaId, string? entryId = null)
     {
-        if (_screen != ScreenMode.Picture)
-            _beforePicture = _screen;
-        _pictureId = mediaId;
-        Screen = ScreenMode.Picture;
+        ChangeCards(cards => new Cards([.. cards.Without(mediaId), new Card(mediaId, entryId)], null));
+        Screen = _inGame;
     }
 
-    /// <summary>Back to what the screen showed before the picture.</summary>
-    public void HidePicture()
+    /// <param name="mediaId">The one to put large in the middle of the screen. Null: all of them are small.</param>
+    public void FocusPicture(string? mediaId)
     {
-        if (_screen == ScreenMode.Picture)
-            Screen = _beforePicture;
+        ChangeCards(cards => cards with { FocusedId = mediaId });
+        Send();
+    }
+
+    /// <param name="mediaId">Null for all of them.</param>
+    public void HidePicture(string? mediaId)
+    {
+        ChangeCards(cards => mediaId is null ? Cards.None : cards with { All = [.. cards.Without(mediaId)] });
+        Send();
     }
 
     public void Enter(string connection, string? personId, int port)
@@ -159,9 +177,9 @@ public sealed class Room : IDisposable
             return;
         _lastPlaying = playing;
         WriteWhoIsThere();
-        _screen = ScreenMode.Scene;
+        _screen = _inGame = ScreenMode.Scene;
         _sceneId = null;
-        _pictureId = null;
+        _cards = Cards.None;
         Send();
     }
 
@@ -170,30 +188,62 @@ public sealed class Room : IDisposable
     {
         if (_audio.State.SceneId is not { } id || id == _sceneId || _table.PictureOf(id) is null)
             return;
+        // Before the map opens, which already tells the screens.
+        _cards = Cards.None;
         _sceneId = id;
         _journal.Scene(id, _table.PictureOf(id)!.Value.Title);
         bool mapped = _maps.OpenForScene(id);
-        if (_screen is ScreenMode.Scene or ScreenMode.Map or ScreenMode.Picture)
-            _screen = mapped ? ScreenMode.Map : ScreenMode.Scene;
+        _inGame = mapped ? ScreenMode.Map : ScreenMode.Scene;
+        if (InGame)
+            _screen = _inGame;
         Send();
     }
 
     private (string Title, string? ImagePath)? Shown() => _sceneId is { } id ? _table.PictureOf(id) : null;
 
-    private ShownPicture? Picture() => _pictureId is { } id && _table.Status.Active?.TeamId is { } teamId
+    /// <summary>Two devices of the game master may change them at the same time.</summary>
+    private void ChangeCards(Func<Cards, Cards> change)
+    {
+        lock (_cardsLock)
+            _cards = change(_cards);
+    }
+
+    private (string Title, string ImagePath)? EntryPicture(Card card) =>
+        card.EntryId is { } entry ? _table.PictureOfEntry(entry, card.MediaId) : null;
+
+    /// <summary>Null once it has been removed from the team.</summary>
+    private ShownPicture? Picture(Card card)
+    {
+        (string Title, string Image)? shown = card.EntryId is null
+            ? TeamPicture(card.MediaId)
+            : EntryPicture(card) is { } entry ? (entry.Title, $"{EntryImageAddress}/{card.MediaId}") : null;
+        return shown is { } found ? new ShownPicture(card.MediaId, found.Title, found.Image, card.MediaId == _cards.FocusedId) : null;
+    }
+
+    private (string Title, string Image)? TeamPicture(string id) => _table.Status.Active?.TeamId is { } teamId
         ? _teams.Read(all =>
         {
             if (all.GetValueOrDefault(teamId) is not { } team)
-                return null;
+                return ((string, string)?)null;
             if (team.Medias.Find(media => media.Id == id) is { Kind: MediaKind.Image } own)
-                return new ShownPicture(team.Name, ShownMedia.AddressOf(team, own));
+                return (team.Name, ShownMedia.AddressOf(team, own));
             return team.Characters
                 .Select(character => (character.Name, Media: character.Medias.Find(media => media.Id == id)))
                 .Where(found => found.Media is { Kind: MediaKind.Image })
-                .Select(found => new ShownPicture(found.Name, ShownMedia.AddressOf(team, found.Media!)))
+                .Select(found => ((string, string)?)(found.Name, ShownMedia.AddressOf(team, found.Media!)))
                 .FirstOrDefault();
         })
         : null;
+
+    /// <param name="EntryId">Null for a picture of the team or of a character.</param>
+    private sealed record Card(string MediaId, string? EntryId);
+
+    private sealed record Cards(IReadOnlyList<Card> All, string? FocusedId)
+    {
+        public static readonly Cards None = new([], null);
+
+        public IEnumerable<Card> Without(string mediaId) => All.Where(card => card.MediaId != mediaId);
+    }
 
     private string? Playing() => _table.Status is { Active: { } active } status
         ? status.Campaigns.FirstOrDefault(c => c.Id == active.CampaignId)?.Name ?? ""

@@ -113,11 +113,6 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
                 {mode.label}
               </button>
             ))}
-            {room.screen === 'picture' && (
-              <button type="button" className="vg-button" aria-pressed>
-                {t`Image`}
-              </button>
-            )}
           </div>
         </div>
         <fieldset className="stack-tight" disabled={!open}>
@@ -132,6 +127,30 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
           </div>
         </fieldset>
       </div>
+      {room.pictures.length > 0 && (
+        <div className="stack-tight">
+          <h3 className="label">{t`Images posées dessus`}</h3>
+          <ul className="laid-pictures">
+            {room.pictures.map(({ id, title, image, focused }) => (
+              <li key={id} className="media">
+                <img src={image} alt="" />
+                <span>{title || t`Sans nom pour les joueurs`}</span>
+                <button type="button" className="vg-button" onClick={() => void send('FocusPicture', focused ? null : id)}>
+                  {focused ? t`Réduire` : t`Agrandir`}
+                </button>
+                <button type="button" className="vg-button" onClick={() => void send('HidePicture', id)}>
+                  {t`Ne plus montrer`}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {room.pictures.length > 1 && (
+            <button type="button" className="vg-button" onClick={() => void send('HidePicture', null)}>
+              {t`Tout retirer de l'écran`}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

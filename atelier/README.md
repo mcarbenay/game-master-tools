@@ -11,6 +11,9 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   aussi « Comment le jouer » et ses jets utiles.
 - **Liens** : taper `@` dans un texte pour citer une fiche. Chaque fiche montre
   celles qui la citent. Renommer une fiche ne casse aucun lien.
+- **Images des PNJ et des lieux** : choisies dans la bibliothèque commune ou envoyées
+  depuis la fiche. À la table, le MJ les voit sur la fiche et peut les montrer aux joueurs,
+  en carte posée sur l'écran partagé, qu'il agrandit au besoin.
 - **Enregistrement automatique**. Si la même fiche est modifiée à deux endroits,
   l'atelier demande quelle version garder.
 

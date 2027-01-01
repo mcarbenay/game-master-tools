@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { simplify } from '../ambiance/search';
+import type { Send } from '../ambiance/useRemote';
+import type { ShownPicture } from '../people/types';
 import type { LoreEntry, SessionTexts } from '../table/types';
+import { Medias } from '../teams/Medias';
+import type { Media } from '../teams/types';
 import { Markdown } from './Markdown';
 import { readable } from './mentions';
 import { linesOf, type CampaignTextsView } from './useCampaignTexts';
@@ -19,9 +23,12 @@ interface Props {
   /** null: the scenario itself. */
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** The pictures on the common screen. */
+  shown: ShownPicture[];
+  send: Send;
 }
 
-export function UniverseZone({ texts, playing, selectedId, onSelect }: Props) {
+export function UniverseZone({ texts, playing, selectedId, onSelect, shown, send }: Props) {
   const { content, here, lore, problem } = texts;
   const [search, setSearch] = useState('');
   const sheet = useRef<HTMLDivElement>(null);
@@ -105,7 +112,7 @@ export function UniverseZone({ texts, playing, selectedId, onSelect }: Props) {
           </div>
           <div ref={sheet} className="card entry-sheet">
             {selected ? (
-              <EntrySheet key={selected.id} entry={selected} lore={lore} onEntry={onSelect} />
+              <EntrySheet key={selected.id} entry={selected} lore={lore} onEntry={onSelect} shown={shown} send={send} />
             ) : (
               <ScenarioSheet session={content.session} lore={lore} onEntry={onSelect} />
             )}
@@ -146,8 +153,11 @@ function ScenarioSheet({ session, ...links }: SheetProps & { session: SessionTex
   );
 }
 
-function EntrySheet({ entry, ...links }: SheetProps & { entry: LoreEntry }) {
+function EntrySheet({ entry, shown, send, ...links }: SheetProps & Pick<Props, 'shown' | 'send'> & { entry: LoreEntry }) {
   const rolls = linesOf(entry.rolls);
+  const images = (entry.imageIds ?? []).map(
+    (id, index): Media => ({ id, kind: 'image', name: index === 0 ? entry.name : `${entry.name} ${index + 1}`, address: `/table/entries/${entry.id}/images/${id}`, seconds: null, portrait: false }),
+  );
   return (
     <>
       <div>
@@ -156,6 +166,17 @@ function EntrySheet({ entry, ...links }: SheetProps & { entry: LoreEntry }) {
           {typeNames[entry.type]}, {entry.knownToPlayers ? t`nom connu des joueurs` : t`inconnu des joueurs`}
         </p>
       </div>
+      {images.length > 0 && (
+        <Medias
+          medias={images}
+          owner={entry.name}
+          show={{
+            pictures: shown,
+            toggle: (id, on) => void (on ? send('HidePicture', id) : send('ShowEntryPicture', entry.id, id)),
+            focus: (id) => void send('FocusPicture', id),
+          }}
+        />
+      )}
       {entry.text.trim() ? (
         <Markdown text={entry.text} {...links} />
       ) : (

@@ -11,9 +11,6 @@ public enum ScreenMode
 {
     Scene,
     Map,
-
-    /// <summary>One of those of the team or of its characters.</summary>
-    Picture,
     Join,
     Black,
 }
@@ -23,7 +20,7 @@ public enum ScreenMode
 /// <param name="Playing">The campaign being played, an empty text without a campaign, or null when the table is free.</param>
 /// <param name="Scene">The scene shown to everyone, once the first one has started.</param>
 /// <param name="Map">Null unless the screen shows it. Then, only what the game master has revealed.</param>
-/// <param name="Picture">Null unless the screen shows it.</param>
+/// <param name="Pictures">Cards laid on the scene or on the map, the oldest first.</param>
 /// <param name="JoinAddress">What the QR code contains.</param>
 /// <param name="Present">Names of those whose screen is on.</param>
 /// <param name="Rolls">The last ones, the latest first, without those of the game master.</param>
@@ -35,7 +32,7 @@ public sealed record RoomState(
     ScreenMode Screen,
     ShownScene? Scene,
     ShownMap? Map,
-    ShownPicture? Picture,
+    IReadOnlyList<ShownPicture> Pictures,
     string JoinAddress,
     IReadOnlyList<string> Present,
     IReadOnlyList<PublicRoll> Rolls);
@@ -43,8 +40,9 @@ public sealed record RoomState(
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
 
-/// <param name="Title">Name of the character or of the team.</param>
-public sealed record ShownPicture(string Title, string Image);
+/// <param name="Title">Name of the character, of the team or of the entry. Empty when the players do not know it.</param>
+/// <param name="Focused">Large, in the middle of the screen. One at most.</param>
+public sealed record ShownPicture(string Id, string Title, string Image, bool Focused);
 
 public interface IRoomClient
 {

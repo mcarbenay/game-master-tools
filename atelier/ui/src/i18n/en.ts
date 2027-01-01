@@ -350,4 +350,8 @@ export const en: Record<string, string> = {
   "jouée par {0}": "played by {0}",
   "Images et sons de l’équipe": "Pictures and sounds of the team",
   "dés {0}": "dice {0}",
+  "Aucune image pour l’instant.": "No picture yet.",
+  "Voir {0} en grand": "See {0} full size",
+  "Télécharger {0}": "Download {0}",
+  "Chercher une image dans la bibliothèque": "Search the library for a picture",
 };

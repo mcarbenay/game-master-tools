@@ -21,19 +21,6 @@ export const mentionedIds = (markdown: string) => new Set([...markdown.matchAll(
 export const searchable = (markdown: string) =>
   plain(markdown.replace(mentions, (_, name: string) => readMentionName(name)).replace(/\\(.)/g, '$1'));
 
-/** The beginning of a text, without its headings and formatting, for a card. */
-export function excerpt(markdown: string, length = 180) {
-  const text = markdown
-    .replace(mentions, (_, name: string) => readMentionName(name))
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*#{1,6}\s.*$/gm, '')
-    .replace(/^\s*(>|[-+*]|\d+\.)\s+/gm, '')
-    .replace(/\\(.)|\*\*|__|~~|`|(?<!\w)[*_]|[*_](?!\w)/g, (_, escaped?: string) => escaped ?? '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text.length <= length ? text : `${text.slice(0, text.lastIndexOf(' ', length) + 1 || length).trimEnd()}…`;
-}
-
 const inUnits = new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 });
 
 export const fileSize = (bytes: number) =>

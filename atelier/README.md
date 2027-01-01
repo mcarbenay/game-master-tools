@@ -28,6 +28,8 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Systèmes de jeu** : des packs à importer, qui disent de quoi une fiche est faite et comment
   se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e et Shadowrun 5e sont fournis ;
   [PACKS.md](PACKS.md) explique comment en écrire un. Le pack part avec la campagne.
+- **Couvertures** : les campagnes sont des livres sur une étagère. La couverture se choisit dans
+  « Présentation », parmi les images de la campagne.
 - **Équipes** : la table envoie une copie de chaque équipe après les parties. On y relit les
   fiches, le journal et, pour chaque campagne, les scènes déjà jouées.
 - **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,

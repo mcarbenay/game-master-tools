@@ -5,6 +5,7 @@ import type { Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { GamePicker } from './GamePicker';
 import { campaigns } from './stores';
+import { CoverPicker } from './CoverPicker';
 import { ExportCampaign } from './ExportCampaign';
 import { TextEditor } from './TextEditor';
 import type { CampaignMedias } from './useCampaignMedias';
@@ -48,6 +49,7 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
         onChange={(text) => edit({ text })}
         onOpen={(id) => navigate(`${root}/lore?entry=${id}`)}
       />
+      <CoverPicker campaign={document} medias={medias} root={root} onChange={(coverId) => edit({ coverId })} />
       <ExportCampaign campaign={document} medias={medias.entries.map((entry) => entry.document)} />
       {confirming ? (
         <div className="notice" role="alert">

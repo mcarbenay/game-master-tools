@@ -316,56 +316,336 @@ label > * {
   background: var(--paper);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 14px;
-}
-
-.cards li {
+/* Books on shelves: each one draws its piece of shelf, as wide as the page, cut by the list. */
+.shelf {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 32px 30px;
+  padding-top: 8px;
+  overflow-x: clip;
 }
 
-.card {
-  flex: 1;
-  min-width: 0;
+.shelf li {
+  position: relative;
+  width: 190px;
+}
+
+/* The last one worked on comes forward. */
+.shelf li:first-child {
+  width: 280px;
+}
+
+.shelf li::before {
+  content: '';
+  position: absolute;
+  inset: auto -2000px 68px;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(#d4d7e6, #b4b9cf);
+}
+
+.shelf a {
+  position: relative;
+  display: block;
+}
+
+.shelf .cover {
+  transition: transform 0.15s;
+}
+
+.shelf a:hover .cover {
+  transform: translateY(-6px);
+}
+
+.caption {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--bronze);
-  border-radius: 10px;
-  background: var(--paper);
+  height: 78px;
+  padding-top: 18px;
+}
+
+.caption > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 5 / 7;
+  padding: 18px 14px 14px 20px;
+  border-radius: 2px 5px 5px 2px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    3px 0 0 #ffffff,
+    4px 0 0 #b9bdcf,
+    0 12px 18px -8px rgb(25 29 43 / 55%);
+  color: #ffffff;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
-.card:hover {
-  border-color: var(--accent);
+.cover img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.card strong {
-  font-size: 1.125rem;
+/* The fold of the spine, and some shade so that the title reads on any image. */
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 30%), transparent 5%, rgb(255 255 255 / 14%) 6%, transparent 8%),
+    linear-gradient(rgb(12 12 28 / 78%), transparent 48%, transparent 72%, rgb(12 12 28 / 75%));
 }
 
-.card-kind {
-  color: var(--link);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.card-text {
+.cover strong {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 5;
+  font: 700 1.25rem / 1.16 var(--font-display);
 }
 
-.card-foot {
+.shelf li:first-child .cover strong {
+  font-size: 1.75rem;
+}
+
+.cover.cloth {
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 22px 24px 30px;
+  color: var(--brand-gold);
+  text-align: center;
+  background: #5b2230;
+}
+
+.cover.cloth::before {
+  background: linear-gradient(90deg, rgb(0 0 0 / 30%), transparent 5%, rgb(255 255 255 / 14%) 6%, transparent 8%);
+}
+
+.cover.cloth::after {
+  content: '';
+  position: absolute;
+  inset: 12px 11px 12px 20px;
+  border: 1px solid rgb(247 197 106 / 75%);
+}
+
+.cloth[data-cloth='1'] {
+  background: #1d4239;
+}
+
+.cloth[data-cloth='2'] {
+  background: #2c2a66;
+}
+
+.cloth[data-cloth='3'] {
+  background: #4b3a20;
+}
+
+.cloth[data-cloth='4'] {
+  background: #45264f;
+}
+
+.cover-picker {
+  display: flex;
+  gap: 24px;
+}
+
+.cover-picker > .cover {
+  flex: none;
+  width: 150px;
+  font-size: 0.75rem;
+}
+
+.cover-picker .cover strong {
+  font-size: 1rem;
+}
+
+.cover-picker > div {
   display: flex;
   flex-direction: column;
-  margin-top: auto;
-  padding-top: 8px;
+  gap: 10px;
+}
+
+.cover-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 180px;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+.cover-images button {
+  height: 72px;
+}
+
+.cover-images button:has(img) {
+  width: 72px;
+  padding: 3px;
+}
+
+.cover-images img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+/* As a table of contents. */
+.contents {
+  border-top: 2px solid var(--brand-night);
+}
+
+.contents a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr);
+  gap: 6px 28px;
+  align-items: baseline;
+  padding: 18px 0;
+  border-bottom: 1px solid #cfd3e2;
+}
+
+.contents strong {
+  font: 700 1.375rem / 1.2 var(--font-display);
+  color: #1f1b52;
+  overflow-wrap: anywhere;
+}
+
+.contents a:hover strong {
+  color: var(--accent);
+}
+
+.contents .quiet {
+  display: block;
+}
+
+.contents:empty {
+  display: none;
+}
+
+/* Where a team stands. */
+.standing {
+  align-self: stretch;
+  padding-top: 20px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(#211d58, var(--brand-night));
+  color: #d3d6f0;
+  text-align: center;
+}
+
+.standing h2 {
+  color: var(--brand-gold-light);
+  font: 700 1.5rem / 1.2 var(--font-display);
+}
+
+.standing p {
+  padding: 4px 20px 16px;
+}
+
+.standing :focus-visible {
+  outline-color: #ffffff;
+}
+
+.dial {
+  position: relative;
+  height: 176px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dial svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--brand-gold);
+  stroke-width: 1.5;
+}
+
+.dial path {
+  opacity: 0.55;
+}
+
+.dial li {
+  position: absolute;
+  width: 138px;
+  margin-left: -69px;
+}
+
+.dial li::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--brand-gold);
+  border-radius: 50%;
+  background: #211d58;
+  transform: translate(-50%, -50%);
+}
+
+.dial li[data-played='true']::before,
+.dial li[aria-current]::before {
+  background: var(--brand-gold);
+}
+
+.dial li[aria-current]::before {
+  width: 28px;
+  height: 28px;
+  outline: 1.5px solid var(--brand-gold);
+  outline-offset: 5px;
+}
+
+.dial a {
+  display: flex;
+  flex-direction: column;
+  padding-top: 18px;
+}
+
+.dial li[aria-current] a {
+  padding-top: 26px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.dial a > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dial small {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #b9bce0;
+}
+
+.dial li[aria-current] small {
+  color: var(--brand-gold);
+}
+
+.dial a:hover > span {
+  text-decoration: underline;
 }
 
 .new-campaign {
@@ -1289,5 +1569,13 @@ select.add {
 
   .new-campaign {
     grid-template-columns: 1fr;
+  }
+
+  .contents a {
+    grid-template-columns: 1fr;
+  }
+
+  .cover-picker {
+    flex-direction: column;
   }
 }

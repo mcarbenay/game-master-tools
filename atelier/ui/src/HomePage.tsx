@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import type { Campaign } from './api';
+import { Cover } from './Cover';
 import { useStore } from './documentStore';
 import { SaveStatusLine, UndoRemoval } from './feedback';
 import { ImportCampaign } from './ImportCampaign';
 import { NewCampaign } from './NewCampaign';
-import { campaigns } from './stores';
+import { inOrder } from './scenario';
+import { campaigns, sessionsOf } from './stores';
 import type { TeamSummary } from './teams';
-import { excerpt } from './text';
 import { TopBar } from './TopBar';
-import { useSystems } from './useSystems';
 import { useTeams } from './useTeams';
-import { locale, t } from './i18n';
+import { locale, plural, t } from './i18n';
 
-const lastChange = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+const dayAndMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' });
 
 export function HomePage() {
   const { loading, entries } = useStore(campaigns);
@@ -46,10 +46,10 @@ export function HomePage() {
             {t`Le serveur ne répond pas.`}{' '}<button onClick={() => void campaigns.refresh()}>{t`Réessayer`}</button>
           </p>
         )}
-        <ul className="cards">
+        <ul className="shelf">
           {sorted.map((campaign) => (
             <li key={campaign.id}>
-              <CampaignCard campaign={campaign} teams={teams.filter((team) => team.campaigns.includes(campaign.id))} />
+              <Book campaign={campaign} teams={teams.filter((team) => team.campaigns.includes(campaign.id))} />
             </li>
           ))}
         </ul>
@@ -61,17 +61,29 @@ export function HomePage() {
   );
 }
 
-function CampaignCard({ campaign, teams }: { campaign: Campaign; teams: TeamSummary[] }) {
-  const { nameOf } = useSystems();
-  const about = excerpt(campaign.text);
+/** A book on the shelf, with what comes next written under it. */
+function Book({ campaign, teams }: { campaign: Campaign; teams: TeamSummary[] }) {
+  const store = sessionsOf(campaign.id);
+  const { loading, entries } = useStore(store);
+  useEffect(() => void store.refresh(), [store]);
+
+  const sessions = inOrder(entries.map((entry) => entry.document));
+  const today = new Date().toLocaleDateString('sv'); // As 2027-01-09, in the local time.
+  const next = sessions.filter((session) => session.date && session.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
+  const state = next
+    ? t`Session ${sessions.indexOf(next) + 1} le ${dayAndMonth.format(new Date(`${next.date}T12:00`))}`
+    : sessions.length === 0
+      ? t`Pas encore de session`
+      : plural(sessions.length, t`${sessions.length} session`, t`${sessions.length} sessions`);
+
   return (
-    <Link href={`/campaigns/${campaign.id}/lore`} className="card">
-      <span className="card-kind">{nameOf(campaign.game)}</span>
-      <strong>{campaign.name}</strong>
-      {about && <span className="card-text">{about}</span>}
-      <span className="card-foot quiet">
-        {teams.length > 0 && <span>{t`Jouée par ${teams.map((team) => team.name).join(', ')}`}</span>}
-        <span>{t`Modifiée le ${lastChange.format(new Date(campaign.updatedAt))}`}</span>
+    <Link href={`/campaigns/${campaign.id}/lore`}>
+      <Cover campaign={campaign} />
+      <span className="caption">
+        {loading === 'ready' && <strong>{state}</strong>}
+        <span className="quiet">
+          {teams.length > 0 ? t`jouée par ${teams.map((team) => team.name).join(', ')}` : t`pas encore jouée`}
+        </span>
       </span>
     </Link>
   );

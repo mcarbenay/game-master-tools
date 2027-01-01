@@ -50,6 +50,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     media: () => (
       <CampaignMediaView
         root={root}
+        campaign={campaign?.document}
         medias={medias}
         ambiances={ambiances.documents}
         scenes={scenes.documents}

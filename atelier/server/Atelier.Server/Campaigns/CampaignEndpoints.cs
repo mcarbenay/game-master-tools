@@ -6,7 +6,7 @@ namespace Atelier.Server.Campaigns;
 
 public sealed record NewCampaign(string Name, string Game);
 
-public sealed record CampaignChanges(int Version, string Name, string Game, string Text);
+public sealed record CampaignChanges(int Version, string Name, string Game, string Text, string? CoverId);
 
 public static class CampaignEndpoints
 {
@@ -39,7 +39,8 @@ public static class CampaignEndpoints
             UpdateDefinition<Campaign> changes = Builders<Campaign>.Update
                 .Set(campaign => campaign.Name, input.Name.Trim())
                 .Set(campaign => campaign.Game, input.Game)
-                .Set(campaign => campaign.Text, input.Text);
+                .Set(campaign => campaign.Text, input.Text)
+                .Set(campaign => campaign.CoverId, input.CoverId);
             return (await database.Campaigns.UpdateAsync(Everything, id, input.Version, changes, cancellation)).ToHttp();
         });
 

@@ -65,6 +65,17 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_cover_follows_the_campaign()
+    {
+        JsonNode campaign = (await CampaignsAsync(_name)).Single(one => Id(one) == _id);
+        campaign["coverId"] = _media;
+        await PutAsync(_campaign, campaign);
+
+        string copy = await AcceptAsync(await SendAsync(await ExportAsync()), asCopy: true);
+        Assert.Equal(_media, (string?)(await CampaignsAsync(_name)).Single(one => Id(one) == copy)["coverId"]);
+    }
+
+    [Fact]
     public async Task Replacing_keeps_the_former_version_as_a_backup()
     {
         byte[] file = await ExportAsync();

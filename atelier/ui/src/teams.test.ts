@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { gamesOf, gaugeText, playedScenes, type JournalLine, type Pack } from './teams';
+import type { Scene, Session } from './api';
+import { gamesOf, gaugeText, playedScenes, progressIn, type JournalLine, type Pack } from './teams';
 
 const line = (id: string, kind: JournalLine['kind'], more: Partial<JournalLine> = {}): JournalLine => ({
   id,
@@ -37,4 +38,19 @@ test('tells a gauge, filled in or not', () => {
   expect(gaugeText(gauge('levels'), { value: 0 })).toBe('Reposé');
   expect(gaugeText(gauge('wounds'), { value: 0, counts: [2, 0] })).toBe('2 Reposé');
   expect(gaugeText(gauge('wounds'), undefined)).toBe('0');
+});
+
+test('a team stands in the last session it has entered, or just after', () => {
+  const sessions = ['a', 'b', 'c'].map((id) => ({ id }) as Session);
+  const scenes = ['a1', 'a2', 'b1', 'b2', 'c1'].map((id) => ({ id, sessionId: id[0] }) as Scene);
+  const where = (...ids: string[]) => {
+    const played = new Map(ids.map((id, index) => [id, `2027-01-0${index + 1}`]));
+    return progressIn(sessions, scenes, played).map((one) => `${one.done}/${one.total}${one.current ? ' here' : ''}`);
+  };
+  expect(where()).toEqual(['0/2 here', '0/2', '0/1']);
+  expect(where('a1')).toEqual(['1/2 here', '0/2', '0/1']);
+  expect(where('a1', 'b2')).toEqual(['1/2', '1/2 here', '0/1']);
+  expect(where('a1', 'b1', 'b2')).toEqual(['1/2', '2/2', '0/1 here']);
+  expect(where('c1')).toEqual(['0/2', '0/2', '1/1']);
+  expect(progressIn(sessions, scenes, new Map([['a2', '2027-01-02'], ['a1', '2027-01-01']]))[0].playedAt).toBe('2027-01-01');
 });

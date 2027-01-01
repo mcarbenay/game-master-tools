@@ -28,18 +28,22 @@ export function TeamsPage() {
             <p>{t`Les équipes arrivent toutes seules de la table après chaque partie, avec leurs personnages et leur journal. Il suffit que la table connaisse l’adresse de l’atelier.`}</p>
           </div>
         )}
-        <ul className="cards">
+        <ul className="contents">
           {value?.map((team) => {
             const played = known.filter((campaign) => team.campaigns.includes(campaign.id)).map((campaign) => campaign.name);
             return (
               <li key={team.id}>
-                <Link href={`/teams/${team.id}`} className="card">
-                  <span className="card-kind">{nameOf(team.game)}</span>
+                <Link href={`/teams/${team.id}`}>
                   <strong>{team.name}</strong>
-                  <span className="card-text">{team.characters.join(', ') || t`Aucun personnage.`}</span>
-                  <span className="card-foot quiet">
-                    {played.length > 0 && <span>{t`A joué à ${played.join(', ')}`}</span>}
-                    <span>{t`À jour du ${day.format(new Date(team.updatedAt))}`}</span>
+                  <span>{nameOf(team.game)}</span>
+                  <span>
+                    {team.characters.join(', ') || t`Aucun personnage.`}
+                    <span className="quiet">
+                      {played.length > 0 && t`A joué à ${played.join(', ')}`}
+                    </span>
+                    <span className="quiet">
+                      {t`À jour du ${day.format(new Date(team.updatedAt))}`}
+                    </span>
                   </span>
                 </Link>
               </li>

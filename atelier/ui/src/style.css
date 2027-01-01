@@ -104,6 +104,18 @@ textarea {
   background: var(--paper);
 }
 
+/* The arrow of the browser sticks to the edge. */
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: var(--vg-chevron);
+  background-position: right 12px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
 textarea {
   resize: vertical;
 }
@@ -1286,7 +1298,8 @@ legend {
 select.add {
   width: auto;
   min-height: 32px;
-  padding: 2px 8px;
+  padding: 2px 32px 2px 8px;
+  background-position-x: right 8px;
 }
 
 .rail .heading {

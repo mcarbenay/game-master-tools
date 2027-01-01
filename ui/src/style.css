@@ -72,6 +72,18 @@ input[type='search'] {
   background: var(--ground);
 }
 
+/* The arrow of the browser sticks to the edge. */
+select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: var(--vg-chevron);
+  background-position: right 12px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
 ::placeholder {
   color: var(--quiet);
   opacity: 1;

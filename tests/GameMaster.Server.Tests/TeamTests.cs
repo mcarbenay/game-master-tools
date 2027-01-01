@@ -136,6 +136,16 @@ public sealed class TeamTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_screen_learns_how_old_a_roll_is()
+    {
+        await PlayAsync();
+        Characters.Create(Bob, "Gautier");
+        Characters.Roll(Bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(), [6]));
+        _clock.Forward(TimeSpan.FromSeconds(20));
+        Assert.InRange(Assert.Single(Characters.LastRolls).Age, 20, 25); // the clock of the test keeps running
+    }
+
+    [Fact]
     public async Task Everyone_changes_their_own_notes_only()
     {
         await PlayAsync();

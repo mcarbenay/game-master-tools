@@ -119,7 +119,8 @@ public sealed class Journal(SettingsStore settings, TeamStore teams, TimeProvide
 
     private static JournalLine New(DateTimeOffset now, LineKind kind, string text) => new(Guid.NewGuid().ToString("N"), now, kind, text);
 
-    private static JournalEntry EntryOf(JournalLine line) => new(line.Id, line.Who ?? "", line.Text, line.Reading!, line.Secret);
+    private JournalEntry EntryOf(JournalLine line) => new(
+        line.Id, line.Who ?? "", line.Text, line.Reading!, line.Secret, Math.Max(0, (clock.GetUtcNow() - line.At).TotalSeconds));
 
     private static IEnumerable<JournalLine> ThisGame(Team team) =>
         team.Journal.Skip(team.Journal.FindLastIndex(line => line.Kind == LineKind.Game) + 1);

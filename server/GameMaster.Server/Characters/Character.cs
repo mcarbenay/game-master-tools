@@ -72,10 +72,12 @@ public sealed record CharactersState(
     IReadOnlyList<ShownMedia> TeamMedias, VoicesState Voices);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
-public sealed record JournalEntry(string Id, string Who, string Roll, Reading Reading, bool Secret);
+/// <param name="Age">In seconds, when this was sent: the clock of a screen may be wrong.</param>
+public sealed record JournalEntry(string Id, string Who, string Roll, Reading Reading, bool Secret, double Age);
 
 /// <summary>What everyone may see of a roll.</summary>
-public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone, IReadOnlyList<Die>? Dice, string? Expected);
+/// <param name="Age">In seconds, when this was sent.</param>
+public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone, IReadOnlyList<Die>? Dice, string? Expected, double Age);
 
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
 /// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>

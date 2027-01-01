@@ -131,6 +131,8 @@ export interface PublicRoll {
   tone: RollTone;
   dice?: Die[] | null;
   expected?: string | null;
+  /** In seconds, when this was received. */
+  age: number;
 }
 
 export interface RollRequest {

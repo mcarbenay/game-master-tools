@@ -115,19 +115,6 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
             ))}
           </div>
         </div>
-        {room.picture && (
-          <div className="stack-tight">
-            <h3 className="label">{t`Image posée dessus`}</h3>
-            <div className="vg-group">
-              <button type="button" className="vg-button" onClick={() => void send('FocusPicture', !room.picture!.focused)}>
-                {room.picture.focused ? t`Réduire` : t`Agrandir`}
-              </button>
-              <button type="button" className="vg-button" onClick={() => void send('HidePicture')}>
-                {t`Ne plus montrer`}
-              </button>
-            </div>
-          </div>
-        )}
         <fieldset className="stack-tight" disabled={!open}>
           <h3 className="label">{t`Aperçu sur cet écran`}</h3>
           <div className="vg-segments" role="group" aria-label={t`Aperçu sur cet écran`}>
@@ -140,6 +127,30 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
           </div>
         </fieldset>
       </div>
+      {room.pictures.length > 0 && (
+        <div className="stack-tight">
+          <h3 className="label">{t`Images posées dessus`}</h3>
+          <ul className="laid-pictures">
+            {room.pictures.map(({ id, title, image, focused }) => (
+              <li key={id} className="media">
+                <img src={image} alt="" />
+                <span>{title || t`Sans nom pour les joueurs`}</span>
+                <button type="button" className="vg-button" onClick={() => void send('FocusPicture', focused ? null : id)}>
+                  {focused ? t`Réduire` : t`Agrandir`}
+                </button>
+                <button type="button" className="vg-button" onClick={() => void send('HidePicture', id)}>
+                  {t`Ne plus montrer`}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {room.pictures.length > 1 && (
+            <button type="button" className="vg-button" onClick={() => void send('HidePicture', null)}>
+              {t`Tout retirer de l'écran`}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -116,8 +116,8 @@ public sealed class RemoteHub(
     public Task SetPortrait(string teamId, string mediaId) => TellErrors(() => Do(() => medias.SetPortrait(teamId, mediaId)));
     public Task ShowPicture(string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId)));
     public Task ShowEntryPicture(string entryId, string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId, entryId)));
-    public void FocusPicture(bool focused) => room.FocusPicture(focused);
-    public void HidePicture() => room.HidePicture();
+    public void FocusPicture(string? mediaId) => room.FocusPicture(mediaId);
+    public void HidePicture(string? mediaId) => room.HidePicture(mediaId);
     public Task PlayTeamSound(string teamId, string mediaId) => TellErrors(() => Do(() => voices.Play(teamId, mediaId)));
     public void StopTeamSound() => audio.StopVoice();
 

@@ -1058,6 +1058,7 @@ a.vg-button {
 
 .medias,
 .medias > ul,
+.laid-pictures,
 .media-form {
   display: grid;
   gap: 10px;
@@ -1236,24 +1237,19 @@ a.vg-button {
   font-size: max(13px, 1.8vmin);
 }
 
-.common-game > aside > .vg-dial {
-  width: 11vmin;
-  margin: 0 auto;
-}
-
-.common-game > aside .vg-dial strong,
-.common-game > aside .vg-counter strong {
-  font-size: 2.6vmin;
-}
-
-.common-game > aside :is(.vg-counter, .vg-result) {
-  gap: 1vmin;
-  padding: 0.8vmin 1.2vmin;
+/* No roll to show. */
+.common-game > aside:empty {
+  display: none;
 }
 
 /* The dice have the whole width, under the dial and the words. */
 .common-game > aside .vg-result {
   display: block;
+  padding: 0.8vmin 1.2vmin;
+}
+
+.common-game > aside .vg-dial strong {
+  font-size: 2.6vmin;
 }
 
 .common-game > aside .vg-result .vg-dial {
@@ -1267,17 +1263,19 @@ a.vg-button {
   font-size: 0.85em;
 }
 
-/* A card on the scene or on the map. Large, it comes to the middle and the rest darkens, except the dice. */
+/* A hand of cards, half under the edge so as not to cover the map. It closes up when there are many. A large card
+   comes whole to the middle and the rest darkens, except the dice. */
 .picture-card {
-  --height: 40vh;
-  --width: 34vw;
+  --card: min(27vh, 40vw);
+  --step: min(var(--card) * 0.92, (92vw - var(--card)) / var(--gaps));
   position: absolute;
   z-index: 1;
-  bottom: 2vmin;
-  left: 2vmin;
-  width: min(var(--width), var(--height) * var(--ratio));
+  top: 100%;
+  left: calc(50% + var(--place) * var(--step));
+  width: var(--card);
   margin: 0;
   padding: 0.8vmin;
+  transform: translate(-50%, calc(var(--card) * (var(--drop) * 0.12 - 0.8))) rotate(var(--turn));
   border: 1px solid var(--brand-gold);
   border-radius: var(--radius-xl);
   background: var(--paper);
@@ -1285,15 +1283,15 @@ a.vg-button {
     0 1vmin 4vmin rgb(0 0 0 / 60%),
     0 0 0 200vmax transparent;
   transition: 0.5s ease;
-  transition-property: width, left, bottom, transform, box-shadow;
+  transition-property: width, left, top, transform, box-shadow;
 }
 
 .picture-card.is-focused {
-  --height: 86vh;
-  --width: 90vw;
-  bottom: 50%;
+  z-index: 2;
+  top: 50%;
   left: 50%;
-  transform: translate(-50%, 50%);
+  width: min(90vw, 86vh * var(--ratio));
+  transform: translate(-50%, -50%) rotate(0deg);
   box-shadow:
     0 1vmin 4vmin rgb(0 0 0 / 60%),
     0 0 0 200vmax rgb(0 0 0 / 65%);
@@ -1302,21 +1300,33 @@ a.vg-button {
 .picture-card > img {
   display: block;
   width: 100%;
+  aspect-ratio: 2 / 3;
   border-radius: var(--radius-md);
+  object-fit: cover;
+  object-position: top;
+  transition: aspect-ratio 0.5s ease;
+}
+
+.picture-card.is-focused > img {
+  aspect-ratio: var(--ratio);
 }
 
 .common-game .picture-card > figcaption {
-  padding: 0.35em 0.2em 0.1em;
+  overflow: hidden;
+  padding: 0.1em 0.2em 0.35em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: max(16px, 2.6vmin);
   text-align: center;
 }
 
 .common-game > aside {
-  z-index: 2;
+  z-index: 3;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .picture-card,
+  .picture-card > img,
   .token {
     transition: none;
   }

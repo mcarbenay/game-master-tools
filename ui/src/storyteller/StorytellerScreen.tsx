@@ -218,7 +218,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             journal[0] ? t`${journal[0].roll} : ${journal[0].reading.total}` : t`Aucun jet`,
             sheets.some((s) => s.ask) && t`Jet attendu : ${sheets.filter((s) => s.ask).map((s) => s.name).join(', ')}`,
           )}
-          {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, room.picture ? t`Les joueurs voient une image` : shownToPlayers[room.screen])}
+          {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, room.pictures.length > 0 ? t`Les joueurs voient une image` : shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
           {zone === 'story' && (
@@ -238,7 +238,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               playing={campaign !== null}
               selectedId={entryId}
               onSelect={setEntryId}
-              shown={room.picture}
+              shown={room.pictures}
               send={send}
             />
           )}

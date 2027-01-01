@@ -426,19 +426,26 @@ public sealed class TeamTests : IAsyncDisposable
         Characters.Create(Bob, "Gautier");
         await Get<TeamMedias>().AddAsync(TeamId, Characters.CharacterOf(Bob), "a.png", new MemoryStream(Picture()), Cancellation);
         ShownMedia picture = Characters.SheetFor(Bob).Sheet!.Medias.Single();
+        await Get<TeamMedias>().AddAsync(TeamId, null, "b.png", new MemoryStream(Picture()), Cancellation);
+        string other = Characters.State.TeamMedias.Single().Id;
         Room room = Get<Room>();
-        Assert.Null(room.State.Picture);
+        Assert.Empty(room.State.Pictures);
         room.Screen = ScreenMode.Join;
         room.ShowPicture(picture.Id);
-        Assert.Equal((ScreenMode.Scene, new ShownPicture("Gautier", picture.Address, false)), (room.State.Screen, room.State.Picture));
-        room.FocusPicture(true);
-        Assert.True(room.State.Picture!.Focused);
-        room.HidePicture();
-        Assert.Null(room.State.Picture);
-        room.ShowPicture(picture.Id);
-        Assert.False(room.State.Picture!.Focused);
+        Assert.Equal(ScreenMode.Scene, room.State.Screen);
+        Assert.Equal(new ShownPicture(picture.Id, "Gautier", picture.Address, false), Assert.Single(room.State.Pictures));
+        room.ShowPicture(other);
+        room.FocusPicture(picture.Id);
+        Assert.Equal([(picture.Id, true), (other, false)], room.State.Pictures.Select(card => (card.Id, card.Focused)));
+        room.FocusPicture(other);
+        Assert.Equal([false, true], room.State.Pictures.Select(card => card.Focused));
+        room.HidePicture(other);
+        Assert.Equal([(picture.Id, false)], room.State.Pictures.Select(card => (card.Id, card.Focused)));
+        room.ShowPicture(other);
         Get<TeamMedias>().Remove(TeamId, picture.Id);
-        Assert.Equal((ScreenMode.Scene, null), (room.State.Screen, room.State.Picture));
+        Assert.Equal(other, Assert.Single(room.State.Pictures).Id);
+        room.HidePicture(null);
+        Assert.Empty(room.State.Pictures);
     }
 
     [Fact]

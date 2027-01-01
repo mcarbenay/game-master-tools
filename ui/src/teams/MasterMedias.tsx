@@ -1,5 +1,5 @@
 import type { Send } from '../ambiance/useRemote';
-import type { RoomState } from '../people/types';
+import type { ShownPicture } from '../people/types';
 import { addTeamMedia } from './api';
 import { Medias } from './Medias';
 import type { Media } from './types';
@@ -15,8 +15,8 @@ interface Props {
   voice: string | null;
   /** During a game: only play and show. */
   live?: boolean;
-  /** The picture on the common screen. Left out when the team is not playing. */
-  shown?: RoomState['picture'];
+  /** The pictures on the common screen. Left out when the team is not playing. */
+  shown?: ShownPicture[];
 }
 
 /** The game master touches everything. */
@@ -39,10 +39,9 @@ export function MasterMedias({ teamId, characterId, owner, medias, send, voice, 
         shown === undefined
           ? undefined
           : {
-              address: shown?.image ?? null,
-              focused: shown?.focused ?? false,
-              toggle: (id, on) => void (on ? send('HidePicture') : send('ShowPicture', id)),
-              focus: (focused) => void send('FocusPicture', focused),
+              pictures: shown,
+              toggle: (id, on) => void (on ? send('HidePicture', id) : send('ShowPicture', id)),
+              focus: (id) => void send('FocusPicture', id),
             }
       }
       play={{ id: voice, toggle: (id, on) => void (on ? send('StopTeamSound') : send('PlayTeamSound', teamId, id)) }}

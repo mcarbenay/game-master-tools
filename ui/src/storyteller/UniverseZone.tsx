@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { simplify } from '../ambiance/search';
 import type { Send } from '../ambiance/useRemote';
-import type { RoomState } from '../people/types';
+import type { ShownPicture } from '../people/types';
 import type { LoreEntry, SessionTexts } from '../table/types';
 import { Medias } from '../teams/Medias';
 import type { Media } from '../teams/types';
@@ -23,8 +23,8 @@ interface Props {
   /** null: the scenario itself. */
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  /** The picture on the common screen. */
-  shown: RoomState['picture'];
+  /** The pictures on the common screen. */
+  shown: ShownPicture[];
   send: Send;
 }
 
@@ -155,11 +155,9 @@ function ScenarioSheet({ session, ...links }: SheetProps & { session: SessionTex
 
 function EntrySheet({ entry, shown, send, ...links }: SheetProps & Pick<Props, 'shown' | 'send'> & { entry: LoreEntry }) {
   const rolls = linesOf(entry.rolls);
-  const addressOf = (id: string) => `/table/entries/${entry.id}/images/${id}`;
   const images = (entry.imageIds ?? []).map(
-    (id, index): Media => ({ id, kind: 'image', name: index === 0 ? entry.name : `${entry.name} ${index + 1}`, address: addressOf(id), seconds: null, portrait: false }),
+    (id, index): Media => ({ id, kind: 'image', name: index === 0 ? entry.name : `${entry.name} ${index + 1}`, address: `/table/entries/${entry.id}/images/${id}`, seconds: null, portrait: false }),
   );
-  const shownId = shown?.image.startsWith('/room/picture?v=') ? shown.image.split('=')[1] : null;
   return (
     <>
       <div>
@@ -173,10 +171,9 @@ function EntrySheet({ entry, shown, send, ...links }: SheetProps & Pick<Props, '
           medias={images}
           owner={entry.name}
           show={{
-            address: shownId && addressOf(shownId),
-            focused: shown?.focused ?? false,
-            toggle: (id, on) => void (on ? send('HidePicture') : send('ShowEntryPicture', entry.id, id)),
-            focus: (focused) => void send('FocusPicture', focused),
+            pictures: shown,
+            toggle: (id, on) => void (on ? send('HidePicture', id) : send('ShowEntryPicture', entry.id, id)),
+            focus: (id) => void send('FocusPicture', id),
           }}
         />
       )}

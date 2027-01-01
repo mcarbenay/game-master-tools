@@ -35,6 +35,15 @@ export interface ShownToken {
   player: boolean;
 }
 
+export interface ShownPicture {
+  id: string;
+  /** Empty when the players do not know the name. */
+  title: string;
+  image: string;
+  /** Large, in the middle of the screen. One at most. */
+  focused: boolean;
+}
+
 /** What any screen of the house may know, without an account. */
 export interface RoomState {
   version: string;
@@ -46,8 +55,8 @@ export interface RoomState {
   scene: { title: string; image: string | null } | null;
   /** Only what the game master has revealed. null unless the screen shows the map. */
   map: ShownMap | null;
-  /** A card laid on the scene or on the map, large when focused. */
-  picture: { title: string; image: string; focused: boolean } | null;
+  /** Cards laid on the scene or on the map, the oldest first. */
+  pictures: ShownPicture[];
   joinAddress: string;
   present: string[];
   /** The latest first. */

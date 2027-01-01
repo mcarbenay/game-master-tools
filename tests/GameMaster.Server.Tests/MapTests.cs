@@ -104,23 +104,24 @@ public sealed class MapTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await player.GetAsync($"/table/entries/f1/images/{PictureId}", Cancellation)).StatusCode);
         Assert.Equal(Picture, await _gameMaster.GetByteArrayAsync($"/table/entries/f1/images/{PictureId}", Cancellation));
         Assert.Equal(HttpStatusCode.NotFound, (await _gameMaster.GetAsync($"/table/entries/f3/images/{PictureId}", Cancellation)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync("/room/picture", Cancellation)).StatusCode);
+        string shown = $"/room/pictures/{PictureId}";
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
 
         Room.ShowPicture(PictureId, "f1");
-        Assert.Equal((ScreenMode.Scene, "", false), (Room.State.Screen, Room.State.Picture!.Title, Room.State.Picture.Focused));
-        Assert.Equal(Picture, await player.GetByteArrayAsync(Room.State.Picture.Image, Cancellation));
+        Assert.Equal(ScreenMode.Scene, Room.State.Screen);
+        Assert.Equal(new ShownPicture(PictureId, "", shown, false), Assert.Single(Room.State.Pictures));
+        Assert.Equal(Picture, await player.GetByteArrayAsync(shown, Cancellation));
         Room.ShowPicture(PictureId, "f2");
-        Assert.Equal("Cave", Room.State.Picture.Title);
         Room.Screen = ScreenMode.Map;
         Assert.NotNull(Room.State.Map);
-        Assert.Equal("Cave", Room.State.Picture!.Title);
+        Assert.Equal("Cave", Assert.Single(Room.State.Pictures).Title);
         Room.Screen = ScreenMode.Black;
-        Assert.Null(Room.State.Picture);
-        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync("/room/picture", Cancellation)).StatusCode);
+        Assert.Empty(Room.State.Pictures);
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
         Room.ShowPicture(PictureId, "f2");
         Assert.Equal(ScreenMode.Map, Room.State.Screen);
-        Room.HidePicture();
-        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync("/room/picture", Cancellation)).StatusCode);
+        Room.HidePicture(PictureId);
+        Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync(shown, Cancellation)).StatusCode);
     }
 
     [Fact]

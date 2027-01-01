@@ -62,7 +62,8 @@ public sealed class CharacterTable
     public SheetState SheetFor(Person? person)
     {
         SystemPack? system = System;
-        SheetState none = new(Address, null, [], null, _journal.Version, [], new PlayerVoices(false, 0));
+        SheetState none = new(Address, null, [], null, _journal.Version, [], new PlayerVoices(false, 0),
+            person is null or { GameMaster: true } ? [] : _teams.Read(all => OwnOf(all.Values, person)));
         if (person is null or { GameMaster: true } || TeamId is not { } id)
             return none;
         return _teams.Read(all =>
@@ -77,7 +78,8 @@ public sealed class CharacterTable
                 team.Name,
                 _journal.Version,
                 ShownMedia.Of(team),
-                _voices.For(person));
+                _voices.For(person),
+                none.Mine);
         });
     }
 
@@ -87,15 +89,15 @@ public sealed class CharacterTable
             ? found
             : throw new CampaignException(Texts.Say($"Tu n'as pas de personnage dans cette équipe."));
 
-    public (string TeamId, string CharacterId) PlaceOf(Person person) => (RequireTeam(), CharacterOf(person));
-
     /// <summary>Someone new in the team, for this player.</summary>
-    public void Create(Person person, string name)
+    /// <returns>Its id.</returns>
+    public string Create(Person person, string name)
     {
         string teamId = RequireTeam();
         string id = _teams.AddCharacter(teamId, name, [person.Id]);
         _teams.Update(teamId, team => team.Playing[person.Id] = id);
         Changed?.Invoke();
+        return id;
     }
 
     /// <summary>A player who has several characters takes another one.</summary>
@@ -184,6 +186,11 @@ public sealed class CharacterTable
         (Reading? reading, _) = Dice.Throw(dice, Math.Clamp(score, -1000, 1000), 1, null, null, new RollOptions(), null);
         return _journal.Roll(Texts.Say($"MJ"), Texts.Say($"Jet secret"), reading!, secret: true);
     }
+
+    private IReadOnlyList<OwnMedias> OwnOf(IEnumerable<Team> teams, Person person) =>
+        [.. teams.OrderBy(team => team.Name, StringComparer.OrdinalIgnoreCase).SelectMany(team => team.Characters
+            .Where(one => _teams.Plays(person, one))
+            .Select(one => new OwnMedias(one.Id, one.Name, team.Name, ShownMedia.Of(team, one))))];
 
     private Character? PlayedBy(Team team, Person person)
     {

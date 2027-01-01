@@ -15,11 +15,12 @@ interface Props {
   team: TeamSummary;
   table: TableStatus;
   remote: Remote;
+  closeLabel: string;
   onClose: () => void;
 }
 
 /** A team, outside of a game: its characters, its campaigns, its journal, and the copies of all that. */
-export function TeamScreen({ team, table, remote, onClose }: Props) {
+export function TeamScreen({ team, table, remote, closeLabel, onClose }: Props) {
   const { send, people, connected, error, state } = remote;
   const voice = state?.voice ?? null;
   const [name, setName] = useState(team.name);
@@ -33,7 +34,7 @@ export function TeamScreen({ team, table, remote, onClose }: Props) {
         <img className="vg-emblem" src="/emblem.svg" alt="" />
         <h1 className="vg-name">{team.name}</h1>
         <button type="button" className="vg-button is-primary" onClick={onClose}>
-          {t`Revenir à l'accueil`}
+          {closeLabel}
         </button>
       </header>
       <main className="settings-page">
@@ -68,7 +69,7 @@ export function TeamScreen({ team, table, remote, onClose }: Props) {
             </article>
           ))}
           <p className="vg-quiet">{t`Les fiches se remplissent pendant la partie.`}</p>
-          <AddCharacter teamId={team.id} people={people} send={send} />
+          <AddCharacter teamId={team.id} people={people} ask={remote.ask} />
         </section>
 
         <section aria-labelledby="medias">

@@ -3,15 +3,20 @@ import { Icon } from '../ambiance/Icon';
 import { t } from '../i18n';
 import type { Media } from './types';
 
-interface Props {
-  medias: Media[];
-  /** Whose they are, for those who hear the page. */
-  owner: string;
+export interface MediaActions {
   add: (file: File) => Promise<unknown>;
   rename: (id: string, name: string) => void;
   remove: (id: string) => void;
   /** Only for a character. */
   choosePortrait?: (id: string) => void;
+}
+
+interface Props {
+  medias: Media[];
+  /** Whose they are, for those who hear the page. */
+  owner: string;
+  /** Left out during a game: preparing is done on another page. */
+  edit?: MediaActions;
   /** Puts a picture on the common screen, or takes it away. */
   show?: { address: string | null; toggle: (id: string, shown: boolean) => void };
   /** Plays a sound on the speakers of the table, or stops it. Otherwise it is heard on this device. */
@@ -24,7 +29,7 @@ const sounds = 'audio/*,.m4a,.mp3,.wav,.ogg,.opus,.aac,.flac';
 export const portraitOf = (medias: Media[]) => medias.find((media) => media.portrait)?.address;
 
 /** The pictures and the sounds of a character or of the team, with what can be done to them. */
-export function Medias({ medias, owner, add, rename, remove, choosePortrait, show, play }: Props) {
+export function Medias({ medias, owner, edit, show, play }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState('');
@@ -33,7 +38,7 @@ export function Medias({ medias, owner, add, rename, remove, choosePortrait, sho
     setSending(true);
     setProblem('');
     try {
-      for (const file of files) await add(file);
+      for (const file of files) await edit?.add(file);
     } catch (error) {
       setProblem(error instanceof Error ? error.message : '');
     }
@@ -75,25 +80,27 @@ export function Medias({ medias, owner, add, rename, remove, choosePortrait, sho
                       {shown ? t`Ne plus montrer` : t`Montrer`}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="vg-button"
-                    aria-expanded={open}
-                    aria-label={t`Modifier ${media.name}`}
-                    onClick={() => setOpenId(open ? null : media.id)}
-                  >
-                    <Icon name="edit" />
-                  </button>
+                  {edit && (
+                    <button
+                      type="button"
+                      className="vg-button"
+                      aria-expanded={open}
+                      aria-label={t`Modifier ${media.name}`}
+                      onClick={() => setOpenId(open ? null : media.id)}
+                    >
+                      <Icon name="edit" />
+                    </button>
+                  )}
                 </div>
-                {open && (
+                {edit && open && (
                   <MediaForm
                     media={media}
                     onRename={(name) => {
-                      rename(media.id, name);
+                      edit.rename(media.id, name);
                       setOpenId(null);
                     }}
-                    onRemove={() => remove(media.id)}
-                    onPortrait={choosePortrait && media.kind === 'image' && !media.portrait ? () => choosePortrait(media.id) : undefined}
+                    onRemove={() => edit.remove(media.id)}
+                    onPortrait={edit.choosePortrait && media.kind === 'image' && !media.portrait ? () => edit.choosePortrait!(media.id) : undefined}
                   />
                 )}
               </li>
@@ -101,13 +108,7 @@ export function Medias({ medias, owner, add, rename, remove, choosePortrait, sho
           })}
         </ul>
       )}
-      <div className="campaign-actions">
-        <Picker label={t`Ajouter une image`} accept={images} disabled={sending} onFiles={send} />
-        <Picker label={t`Ajouter un son`} accept={sounds} disabled={sending} onFiles={send} />
-      </div>
-      <p className="vg-quiet" role="status">
-        {sending ? t`Envoi en cours…` : t`Un son dure 10 secondes au plus. Le dictaphone du téléphone convient très bien.`}
-      </p>
+      {edit && <MediaPickers sending={sending} onFiles={send} />}
       {problem && (
         <p className="notice" role="alert">
           {problem}
@@ -119,6 +120,20 @@ export function Medias({ medias, owner, add, rename, remove, choosePortrait, sho
 
 function listen(address: string) {
   void new Audio(address).play().catch(() => {});
+}
+
+export function MediaPickers({ sending, onFiles }: { sending: boolean; onFiles: (files: File[]) => void }) {
+  return (
+    <>
+      <div className="campaign-actions">
+        <Picker label={t`Ajouter une image`} accept={images} disabled={sending} onFiles={onFiles} />
+        <Picker label={t`Ajouter un son`} accept={sounds} disabled={sending} onFiles={onFiles} />
+      </div>
+      <p className="vg-quiet" role="status">
+        {sending ? t`Envoi en cours…` : t`Un son dure 10 secondes au plus. Le dictaphone du téléphone convient très bien.`}
+      </p>
+    </>
+  );
 }
 
 interface PickerProps {

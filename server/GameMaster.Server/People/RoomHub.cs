@@ -69,7 +69,14 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     }
 
     public void RenameCharacter(string name) => Explain(() => teams.RenameCharacter(characters.CharacterOf(Me), name));
-    public void CreateCharacter(string name) => Explain(() => characters.Create(Me, name));
+    /// <returns>Its id, to add its pictures and its sounds.</returns>
+    public string CreateCharacter(string name)
+    {
+        string id = "";
+        Explain(() => id = characters.Create(Me, name));
+        return id;
+    }
+
     public void PlayCharacter(string characterId) => Explain(() => characters.Play(Me, characterId));
     public void SetTrait(string traitId, int value) => Explain(() => characters.SetTrait(characters.CharacterOf(Me), traitId, value));
     public void SetGauge(string gaugeId, GaugeState state) => Explain(() => characters.SetGauge(characters.CharacterOf(Me), gaugeId, state));
@@ -78,9 +85,9 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void RemoveNote(string lineId) => Explain(() => journal.RemoveNote(Me, lineId));
 
     public void PlaySound(string mediaId) => Explain(() => voices.Play(Me, mediaId));
-    public void RenameMedia(string mediaId, string name) => Explain(() => medias.Rename(MyTeam, mediaId, name, Me));
-    public void RemoveMedia(string mediaId) => Explain(() => medias.Remove(MyTeam, mediaId, Me));
-    public void SetPortrait(string mediaId) => Explain(() => medias.SetPortrait(MyTeam, mediaId, Me));
+    public void RenameMedia(string mediaId, string name) => Explain(() => medias.Rename(medias.TeamOf(mediaId), mediaId, name, Me));
+    public void RemoveMedia(string mediaId) => Explain(() => medias.Remove(medias.TeamOf(mediaId), mediaId, Me));
+    public void SetPortrait(string mediaId) => Explain(() => medias.SetPortrait(medias.TeamOf(mediaId), mediaId, Me));
 
     public RollAnswer Roll(RollRequest request)
     {
@@ -93,8 +100,6 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     private Person Me => Context.GetHttpContext()!.Person() is { GameMaster: false } person
         ? person
         : throw new CampaignException(Texts.Say($"Cet appareil n'a pas de fiche."));
-
-    private string MyTeam => characters.PlaceOf(Me).TeamId;
 
     /// <summary>SignalR hides exceptions from clients, except this type.</summary>
     private static void Explain(Action action)

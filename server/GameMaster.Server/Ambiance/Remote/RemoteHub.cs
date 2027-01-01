@@ -108,7 +108,7 @@ public sealed class RemoteHub(
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));
     public Task DeleteTeam(string teamId) => TellErrors(() => Do(() => table.DeleteTeam(teamId)));
     public Task SendTeam(string teamId) => TellErrors(() => sender.SendAsync(teamId, Context.ConnectionAborted));
-    public Task AddCharacter(string teamId, string name, string[] personIds) => TellErrors(() => Do(() => teams.AddCharacter(teamId, name, personIds)));
+    public Task<string> AddCharacter(string teamId, string name, string[] personIds) => TellErrors(() => Task.FromResult(teams.AddCharacter(teamId, name, personIds)));
     public Task SetPlayers(string characterId, string[] personIds) => TellErrors(() => Do(() => teams.SetPlayers(characterId, personIds)));
     public Task RemoveCharacter(string characterId) => TellErrors(() => Do(() => teams.RemoveCharacter(characterId)));
     public Task RenameMedia(string teamId, string mediaId, string name) => TellErrors(() => Do(() => medias.Rename(teamId, mediaId, name)));

@@ -64,6 +64,14 @@ export interface CharacterSheet {
   medias: Media[];
 }
 
+export interface OwnMedias {
+  id: string;
+  name: string;
+  /** Name of the team. */
+  team: string;
+  medias: Media[];
+}
+
 export interface SheetState {
   /** Address of the pack, or null when the campaign has none. */
   system: string | null;
@@ -78,6 +86,8 @@ export interface SheetState {
   teamMedias: Media[];
   /** wait: seconds before the next sound. */
   voices: { muted: boolean; wait: number };
+  /** Every character of this player, in every team, even when nobody plays. */
+  mine: OwnMedias[];
 }
 
 export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';

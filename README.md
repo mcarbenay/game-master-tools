@@ -41,8 +41,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
   dans un fichier `.equipe`, et l'atelier en reçoit une copie après chaque partie.
-- **Images et sons des personnages** : chaque joueur ajoute les siens depuis son téléphone
-  (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe. Un son dure
+- **Images et sons des personnages** : chaque joueur prépare les siens depuis son téléphone,
+  à la création du personnage ou plus tard, même hors partie
+  (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe
+  dans ses réglages. Un son dure
   10 secondes au plus et sort par les enceintes de la table ; chaque joueur attend ensuite
   30 secondes, durée que le MJ règle. Le MJ coupe les sons d'un joueur ou de tous, et montre
   une image sur l'écran partagé. Tout part avec l'équipe, dans son fichier et dans l'atelier.

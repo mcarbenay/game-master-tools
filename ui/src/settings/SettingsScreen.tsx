@@ -3,6 +3,8 @@ import type { AppState } from '../ambiance/types';
 import type { Remote } from '../ambiance/useRemote';
 import { QrCode } from '../people/QrCode';
 import type { RoomState, ScreenMode } from '../people/types';
+import { SoundCooldown } from '../teams/PlayersSounds';
+import { TeamScreen } from '../teams/TeamScreen';
 import { UpdatePanel } from '../updates/UpdatePanel';
 import type { Updates } from '../updates/useUpdates';
 import { PlayerRow } from './PlayerRow';
@@ -26,6 +28,9 @@ interface Props {
 
 /** Everything that is not needed at each moment of the game, on a page of its own. */
 export function SettingsScreen({ remote, state, updates, room, onClose }: Props) {
+  const [preparing, setPreparing] = useState(false);
+  const { table, characters } = remote;
+  const team = table?.teams.find((one) => one.id === characters.teamId);
   const { people, send, ask, connected, error } = remote;
   const [invitation, setInvitation] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -33,6 +38,10 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
   const missing = output.selected !== null && !output.available.includes(output.selected);
   const players = people.filter((p) => !p.gameMaster);
   const playing = room.playing !== null;
+
+  if (preparing && table && team) {
+    return <TeamScreen team={team} table={table} remote={remote} closeLabel={t`Revenir aux réglages`} onClose={() => setPreparing(false)} />;
+  }
 
   return (
     <div className="home vg">
@@ -48,6 +57,18 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
           <div className="vg-notice" role="alert">
             <p>{error ?? t`Connexion perdue. Nouvelle tentative en cours…`}</p>
           </div>
+        )}
+
+        {team && (
+          <section aria-labelledby="team">
+            <h2 id="team">{t`Équipe`}</h2>
+            <p className="vg-quiet">{t`Les personnages, leurs joueurs, leurs images et leurs sons.`}</p>
+            <div>
+              <button type="button" className="vg-button" onClick={() => setPreparing(true)}>
+                {t`Préparer « ${team.name} »`}
+              </button>
+            </div>
+          </section>
         )}
 
         <section aria-labelledby="players">
@@ -102,6 +123,7 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
               ))}
             </select>
           </label>
+          <SoundCooldown seconds={characters.voices.cooldown} send={send} />
           <div>
             <button type="button" className="vg-button" onClick={() => void send('Rescan')}>
               {t`Relire les dossiers de sons`}

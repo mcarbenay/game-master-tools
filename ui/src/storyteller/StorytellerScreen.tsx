@@ -262,7 +262,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               />
             ))}
           {zone === 'characters' && (
-            <CharactersZone characters={characters} system={system} people={people} send={send} state={state} room={room} />
+            <CharactersZone characters={characters} system={system} people={people} send={send} ask={remote.ask} state={state} room={room} />
           )}
           {zone === 'actions' && (
             <ActionsZone

@@ -58,6 +58,17 @@ public sealed class TeamMedias(TeamStore teams, AudioService audio, ILogger<Team
         }
     }
 
+    /// <summary>Of one of their characters, whether a game is going on or not.</summary>
+    public Task AddOwnAsync(Person player, string characterId, string name, Stream body, CancellationToken cancellation) =>
+        AddAsync(
+            teams.Read(all => all.Values.FirstOrDefault(team => team.Characters.Exists(one => one.Id == characterId && teams.Plays(player, one)))?.Id)
+                ?? throw TeamStore.NoCharacter(),
+            characterId, name, body, cancellation);
+
+    /// <summary>The team that has this media, for itself or for a character.</summary>
+    public string TeamOf(string mediaId) =>
+        teams.Read(all => all.Values.FirstOrDefault(team => team.AllMedias.Any(media => media.Id == mediaId))?.Id) ?? throw Gone();
+
     /// <param name="player">Only touches their own characters. Null for the game master.</param>
     public void Rename(string teamId, string mediaId, string name, Person? player = null) => Change(teamId, mediaId, player, (_, medias, _, at) =>
         medias[at] = medias[at] with { Name = Clean(name) is { Length: > 0 and <= MaxNameLength } given

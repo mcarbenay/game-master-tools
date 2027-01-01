@@ -1,23 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { CharacterSheet, SheetState } from '../characters/types';
 import { t } from '../i18n';
-import { addOwnMedia } from '../teams/api';
-import { Medias } from '../teams/Medias';
 import type { AskRoom } from './useRoom';
 
 interface Props {
   sheet: CharacterSheet;
-  team: string | null;
   teamMedias: SheetState['teamMedias'];
   voices: SheetState['voices'];
   ask: AskRoom;
+  onPrepare: () => void;
 }
 
-/** The sounds that the player launches out loud, then the pictures and the sounds of the character. */
-export function PlayerMedias({ sheet, team, teamMedias, voices, ask }: Props) {
+/** The sounds that the player launches out loud. They are prepared on another page. */
+export function PlayerSounds({ sheet, teamMedias, voices, ask, onPrepare }: Props) {
   const wait = useCountdown(voices);
   const sounds = [...sheet.medias, ...teamMedias].filter((media) => media.kind === 'sound');
-  const pictures = teamMedias.filter((media) => media.kind === 'image');
 
   return (
     <>
@@ -45,24 +42,13 @@ export function PlayerMedias({ sheet, team, teamMedias, voices, ask }: Props) {
           </div>
         </>
       )}
-      <h3>{sheet.name}</h3>
-      <Medias
-        medias={sheet.medias}
-        owner={sheet.name}
-        add={addOwnMedia}
-        rename={(id, name) => void ask('RenameMedia', id, name)}
-        remove={(id) => void ask('RemoveMedia', id)}
-        choosePortrait={(id) => void ask('SetPortrait', id)}
-      />
-      {pictures.length > 0 && (
+      {sounds.length === 0 && (
         <>
-          <h3>{team}</h3>
-          <div className="pictures">
-            {pictures.map((picture) => (
-              <a key={picture.id} href={picture.address} target="_blank" rel="noreferrer">
-                <img src={picture.address} alt={picture.name} loading="lazy" />
-              </a>
-            ))}
+          <p>{t`${sheet.name} n'a pas encore de son.`}</p>
+          <div>
+            <button type="button" className="vg-button" onClick={onPrepare}>
+              {t`Préparer mon personnage`}
+            </button>
           </div>
         </>
       )}

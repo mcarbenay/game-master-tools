@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AppState } from '../ambiance/types';
-import type { Send } from '../ambiance/useRemote';
+import type { Ask, Send } from '../ambiance/useRemote';
 import { GaugeTile } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
 import type { Person, RoomState } from '../people/types';
@@ -17,15 +17,16 @@ interface Props {
   system: SystemPack | null;
   people: Person[];
   send: Send;
+  ask: Ask;
   state: AppState;
   room: RoomState;
 }
 
 /** The state of each character, and their sheets when needed. */
-export function CharactersZone({ characters, system, people, send, state, room }: Props) {
+export function CharactersZone({ characters, system, people, send, ask, state, room }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { sheets, teamId, voices, teamMedias } = characters;
-  const medias = { send, voice: state.voice, shown: room.picture?.image ?? null };
+  const medias = { send, voice: state.voice, live: true, shown: room.picture?.image ?? null };
 
   return (
     <section className="zone-body" aria-labelledby="zone-title">
@@ -83,16 +84,20 @@ export function CharactersZone({ characters, system, people, send, state, room }
               {unfolded && (
                 <>
                   <SheetEditor system={system} sheet={sheet} actions={actions} />
-                  <h4 className="label">{t`Images et sons`}</h4>
-                  <MasterMedias {...medias} teamId={teamId!} characterId={characterId} owner={name} medias={sheet.medias} />
+                  {sheet.medias.length > 0 && (
+                    <>
+                      <h4 className="label">{t`Images et sons`}</h4>
+                      <MasterMedias {...medias} teamId={teamId!} characterId={characterId} owner={name} medias={sheet.medias} />
+                    </>
+                  )}
                   <CharacterOwners id={characterId} name={name} players={players} people={people} send={send} />
                 </>
               )}
             </article>
           );
         })}
-      {system && teamId && <AddCharacter teamId={teamId} people={people} send={send} />}
-      {teamId && (
+      {system && teamId && <AddCharacter teamId={teamId} people={people} ask={ask} />}
+      {teamId && teamMedias.length > 0 && (
         <article className="card">
           <h3>{t`Images et sons de l'équipe`}</h3>
           <MasterMedias {...medias} teamId={teamId} characterId={null} owner={t`l'équipe`} medias={teamMedias} />

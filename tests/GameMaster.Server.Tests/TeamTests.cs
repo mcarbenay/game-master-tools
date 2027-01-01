@@ -325,33 +325,38 @@ public sealed class TeamTests : IAsyncDisposable
         await PlayAsync();
         Get<PeopleStore>().Join("Cléo");
         Person cleo = Get<PeopleStore>().All.Single(person => person.Name == "Cléo");
-        Characters.Create(cleo, "Sœur Aude");
+        string aude = Characters.Create(cleo, "Sœur Aude");
         using HttpClient phone = _application.CreateClient();
-        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync("/room/media?name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync($"/room/media?character={aude}&name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
         await phone.PostAsJsonAsync("/accounts/players", new { Name = "Bob" }, Cancellation);
-        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync("/room/media?name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
-        Characters.Create(Bob, "Gautier");
+        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync($"/room/media?character={aude}&name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        string gautier = Characters.Create(Bob, "Gautier");
+        string team = TeamId;
+        // Prepared at home, before the next game.
+        Table.Close();
 
-        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync("/room/media?name=mon_portrait.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync("/room/media?name=Cri.wav", new ByteArrayContent(Tone(12)), Cancellation)).StatusCode);
-        using (HttpResponseMessage refused = await phone.PostAsync("/room/media?name=notes.txt", new StringContent("bonjour à tous"), Cancellation))
+        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync($"/room/media?character={gautier}&name=mon_portrait.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync($"/room/media?character={gautier}&name=Cri.wav", new ByteArrayContent(Tone(12)), Cancellation)).StatusCode);
+        using (HttpResponseMessage refused = await phone.PostAsync($"/room/media?character={gautier}&name=notes.txt", new StringContent("bonjour à tous"), Cancellation))
             Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.PostAsync($"/table/teams/{TeamId}/media?name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.PostAsync($"/table/teams/{team}/media?name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
 
-        IReadOnlyList<ShownMedia> own = Characters.SheetFor(Bob).Sheet!.Medias;
+        OwnMedias mine = Assert.Single(Characters.SheetFor(Bob).Mine);
+        Assert.Equal(("Gautier", "Première équipe"), (mine.Name, mine.Team));
+        IReadOnlyList<ShownMedia> own = mine.Medias;
         Assert.Equal(("mon portrait", MediaKind.Image, true), (own[0].Name, own[0].Kind, own[0].Portrait));
         Assert.Equal(("Cri", MediaKind.Sound, 10f), (own[1].Name, own[1].Kind, own[1].Seconds));
         using (SKBitmap image = SKBitmap.Decode(await phone.GetByteArrayAsync(own[0].Address, Cancellation)))
             Assert.Equal((1600, 800), (image.Width, image.Height));
 
         TeamMedias medias = Get<TeamMedias>();
-        Assert.Throws<CampaignException>(() => medias.Remove(TeamId, own[0].Id, cleo));
-        Assert.Throws<CampaignException>(() => medias.SetPortrait(TeamId, own[1].Id, Bob));
-        medias.Rename(TeamId, own[1].Id, "  Montjoie ! ", Bob);
-        Assert.Equal("Montjoie !", Characters.SheetFor(Bob).Sheet!.Medias[1].Name);
-        medias.Remove(TeamId, own[0].Id, Bob);
+        Assert.Throws<CampaignException>(() => medias.Remove(team, own[0].Id, cleo));
+        Assert.Throws<CampaignException>(() => medias.SetPortrait(team, own[1].Id, Bob));
+        medias.Rename(team, own[1].Id, "  Montjoie ! ", Bob);
+        Assert.Equal("Montjoie !", Characters.SheetFor(Bob).Mine.Single().Medias[1].Name);
+        medias.Remove(team, own[0].Id, Bob);
         Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync(own[0].Address, Cancellation)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync($"/room/media/{TeamId}/..%2F{TeamId}.json", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync($"/room/media/{team}/..%2F{team}.json", Cancellation)).StatusCode);
     }
 
     [Fact]

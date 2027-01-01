@@ -12,20 +12,28 @@ interface Props {
   send: Send;
   /** Id of the sound being heard. */
   voice: string | null;
+  /** During a game: only play and show. */
+  live?: boolean;
   /** Address of the picture on the common screen. Left out when the team is not playing. */
   shown?: string | null;
 }
 
 /** The game master touches everything. */
-export function MasterMedias({ teamId, characterId, owner, medias, send, voice, shown }: Props) {
+export function MasterMedias({ teamId, characterId, owner, medias, send, voice, live = false, shown }: Props) {
   return (
     <Medias
       medias={medias}
       owner={owner}
-      add={(file) => addTeamMedia(teamId, characterId, file)}
-      rename={(id, name) => void send('RenameMedia', teamId, id, name)}
-      remove={(id) => void send('RemoveMedia', teamId, id)}
-      choosePortrait={characterId === null ? undefined : (id) => void send('SetPortrait', teamId, id)}
+      edit={
+        live
+          ? undefined
+          : {
+              add: (file) => addTeamMedia(teamId, characterId, file),
+              rename: (id, name) => void send('RenameMedia', teamId, id, name),
+              remove: (id) => void send('RemoveMedia', teamId, id),
+              choosePortrait: characterId === null ? undefined : (id) => void send('SetPortrait', teamId, id),
+            }
+      }
       show={
         shown === undefined
           ? undefined

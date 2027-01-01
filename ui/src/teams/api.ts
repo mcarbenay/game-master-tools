@@ -10,9 +10,9 @@ interface Imported {
 export const importTeam = (file: File, replace: boolean) =>
   call<Imported>(`/teams?replace=${replace}`, { method: 'POST', body: file });
 
-/** For the character that this player is playing. */
-export const addOwnMedia = (file: File) =>
-  request(`/room/media?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+/** For a character of this player. */
+export const addOwnMedia = (characterId: string, file: File) =>
+  request(`/room/media?character=${characterId}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
 
 export const addTeamMedia = (teamId: string, characterId: string | null, file: File) =>
   call(`/teams/${teamId}/media?${characterId ? `character=${characterId}&` : ''}name=${encodeURIComponent(file.name)}`, {

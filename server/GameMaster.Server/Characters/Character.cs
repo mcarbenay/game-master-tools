@@ -50,10 +50,13 @@ public sealed record AskedRoll(string RollId, string Name);
 /// <param name="Characters">All those of this player.</param>
 /// <param name="Team">Null when no team is playing.</param>
 /// <param name="Journal">Changes with the journal.</param>
+/// <param name="Mine">Every character of this player, in every team, even when nobody plays: what can be prepared.</param>
 /// <param name="TeamMedias">Those of the whole team. Those of the character are on the sheet.</param>
 public sealed record SheetState(
     string? System, CharacterSheet? Sheet, IReadOnlyList<OwnCharacter> Characters, string? Team, int Journal,
-    IReadOnlyList<ShownMedia> TeamMedias, PlayerVoices Voices);
+    IReadOnlyList<ShownMedia> TeamMedias, PlayerVoices Voices, IReadOnlyList<OwnMedias> Mine);
+
+public sealed record OwnMedias(string Id, string Name, string Team, IReadOnlyList<ShownMedia> Medias);
 
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record OwnCharacter(string Id, string Name, AskedRoll? Ask);

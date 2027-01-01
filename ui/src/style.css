@@ -1069,7 +1069,7 @@ a.vg-button {
   gap: 8px;
 }
 
-.media > :first-child {
+.media > :first-child:not(span) {
   flex: none;
   display: grid;
   place-items: center;

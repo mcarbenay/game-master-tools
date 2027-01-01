@@ -22,6 +22,7 @@ public sealed class Room : IDisposable
     private readonly Journal _journal;
     private readonly TeamStore _teams;
     private readonly AudioService _audio;
+    private readonly TableTools _tools;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -34,7 +35,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -44,6 +45,7 @@ public sealed class Room : IDisposable
         _journal = journal;
         _teams = teams;
         _audio = audio;
+        _tools = tools;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -52,6 +54,7 @@ public sealed class Room : IDisposable
         _maps.Changed += Send;
         _characters.Changed += SendSheets;
         _audio.Changed += OnAudioChanged;
+        _tools.Changed += Send;
     }
 
     public RoomState State
@@ -71,6 +74,8 @@ public sealed class Room : IDisposable
                 Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
                 map,
                 InGame ? [.. _cards.All.Select(Picture).OfType<ShownPicture>()] : [],
+                _tools.Timer is { Shown: true } timer ? timer : null,
+                [.. (_tools.Counters ?? []).Where(counter => counter.Shown).Select(counter => new ShownCounter(counter.Id, counter.Name, counter.Value))],
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
                 _characters.LastRolls);
@@ -151,6 +156,7 @@ public sealed class Room : IDisposable
         _maps.Changed -= Send;
         _characters.Changed -= SendSheets;
         _audio.Changed -= OnAudioChanged;
+        _tools.Changed -= Send;
     }
 
     private void WriteWhoIsThere()

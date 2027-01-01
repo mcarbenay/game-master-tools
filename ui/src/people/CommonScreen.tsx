@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { RollResult } from '../characters/RollResult';
 import type { PublicRoll } from '../characters/types';
+import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState, ShownPicture } from './types';
@@ -11,7 +12,7 @@ const ROLL_STAYS = 30;
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
-  const { playing, screen, scene, map, pictures, joinAddress, present, rolls, needsGameMaster, version } = room;
+  const { playing, screen, scene, map, pictures, timer, counters, joinAddress, present, rolls, needsGameMaster, version } = room;
   const image = scene?.image;
   const title = scene?.title ?? (playing || 'Viginti');
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -47,6 +48,13 @@ export function CommonScreen({ room }: { room: RoomState }) {
       )}
       <PictureCards pictures={pictures} />
       <aside>
+        {timer && <TimerDial timer={timer} hideAfter={OVER_STAYS} />}
+        {counters.map(({ id, name, value }) => (
+          <div key={id} className="vg-counter">
+            <span>{name}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
         {rolls.slice(0, 2).map((roll) => (
           <PassingRoll key={roll.id} roll={roll} />
         ))}

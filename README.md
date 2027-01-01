@@ -48,6 +48,9 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   10 secondes au plus et sort par les enceintes de la table ; chaque joueur attend ensuite
   30 secondes, durée que le MJ règle. Le MJ coupe les sons d'un joueur ou de tous, et pose
   une image sur l'écran partagé, en carte par-dessus la scène : elles forment une main de cartes en bas, et il en agrandit une au besoin. Tout part avec l'équipe, dans son fichier et dans l'atelier.
+- **Minuteur et compteurs** : le MJ lance une durée, la suspend ou ajoute une minute, et compte
+  ce qu'il veut (une alarme, des jours). Les joueurs ne voient que ce qu'il leur montre, sur
+  l'écran partagé et leurs téléphones. Les compteurs sont gardés avec l'équipe.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance

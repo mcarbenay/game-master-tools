@@ -12,6 +12,8 @@ import { CharactersZone } from './CharactersZone';
 import { MapZone } from './MapZone';
 import { SoundLibrary } from './SoundLibrary';
 import { StoryZone } from './StoryZone';
+import { TimerButton } from './TimerButton';
+import { TimerPanel } from './TimerPanel';
 import { UniverseZone } from './UniverseZone';
 import { useCampaignTexts } from './useCampaignTexts';
 import { useStory } from './useStory';
@@ -38,9 +40,10 @@ interface Props {
 
 /** The screen of the game master: immediate tools above, one open zone, the others summed up beside it. */
 export function StorytellerScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
-  const { sounds, scenes, maps, characters, people, connected, error, send } = remote;
+  const { sounds, scenes, maps, characters, people, tools, connected, error, send } = remote;
   const [zone, setZone] = useState<Zone>('ambiance');
   const [noting, setNoting] = useState(false);
+  const [timing, setTiming] = useState(false);
   const [library, setLibrary] = useState(false);
   const [editing, setEditing] = useState(false);
   const [edited, setEdited] = useState<Scene | null>(null);
@@ -137,10 +140,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             <Icon name="edit" />
             <span>{t`Note`}</span>
           </button>
-          <button type="button" className="vg-button" aria-label={t`Minuteur`} disabled>
-            <Icon name="timer" />
-            <span>{t`Minuteur`}</span>
-          </button>
+          <TimerButton timer={tools.timer} open={timing} onToggle={() => setTiming(!timing)} />
           <button
             type="button"
             className="vg-button"
@@ -172,6 +172,14 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           </button>
         </div>
       </header>
+      {timing && (
+        <section className="card timer-pop" aria-label={t`Minuteur`}>
+          <TimerPanel timer={tools.timer} send={send} />
+          <button type="button" className="vg-button" onClick={() => setTiming(false)}>
+            {t`Fermer`}
+          </button>
+        </section>
+      )}
 
       <div role="status" className="notices">
         {!connected && <p className="notice">{t`Connexion perdue. Nouvelle tentative en cours…`}</p>}
@@ -254,6 +262,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               />
             ) : (
               <AmbianceZone
+                timer={tools.timer}
                 state={state}
                 story={story}
                 scenes={scenes}
@@ -278,6 +287,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               send={send}
               me={people.find((person) => person.gameMaster)?.id}
               noting={noting}
+              counters={tools.counters}
             />
           )}
           {zone === 'map' && <MapZone room={room} maps={maps} send={send} />}

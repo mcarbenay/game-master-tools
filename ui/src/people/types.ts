@@ -1,4 +1,5 @@
 import type { PublicRoll } from '../characters/types';
+import type { TimerState } from '../table/types';
 import type { Language } from '../i18n';
 
 export interface Person {
@@ -57,6 +58,10 @@ export interface RoomState {
   map: ShownMap | null;
   /** Cards laid on the scene or on the map, the oldest first. */
   pictures: ShownPicture[];
+  /** null unless one is meant for the players. */
+  timer: TimerState | null;
+  /** Only those meant for the players. */
+  counters: { id: string; name: string; value: number }[];
   joinAddress: string;
   present: string[];
   /** The latest first. */

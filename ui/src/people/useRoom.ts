@@ -2,6 +2,7 @@ import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { whoAmI } from './api';
 import type { SheetState } from '../characters/types';
+import { received } from '../table/useTimeLeft';
 import type { Person, RoomState } from './types';
 import { speak, t } from '../i18n';
 
@@ -38,7 +39,7 @@ export function useRoom() {
         return;
       }
       if (!speak(next.language)) return;
-      setRoom(next);
+      setRoom({ ...next, timer: received(next.timer) });
       // The role may have been handed over.
       whoAmI().then(
         (person) => !closed && setMe(person),

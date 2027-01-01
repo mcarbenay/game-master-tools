@@ -21,6 +21,7 @@ public interface IRemoteClient
     Task Maps(MapsState maps);
     Task Characters(CharactersState characters);
     Task People(IReadOnlyList<Person> people);
+    Task Tools(ToolsState tools);
 }
 
 public sealed record LibrarySound(
@@ -47,6 +48,7 @@ public sealed class RemoteHub(
     Voices voices,
     Journal journal,
     PeopleStore people,
+    TableTools tools,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -63,6 +65,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Table(table.Status);
         await Clients.Caller.Maps(maps.State);
         await Clients.Caller.Characters(characters.State);
+        await Clients.Caller.Tools(tools.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -118,6 +121,15 @@ public sealed class RemoteHub(
     public Task ShowEntryPicture(string entryId, string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId, entryId)));
     public void FocusPicture(string? mediaId) => room.FocusPicture(mediaId);
     public void HidePicture(string? mediaId) => room.HidePicture(mediaId);
+    public void StartTimer(int seconds, bool shown) => tools.StartTimer(seconds, shown);
+    public void PauseTimer(bool paused) => tools.PauseTimer(paused);
+    public void AddTime(int seconds) => tools.AddTime(seconds);
+    public void ShowTimer(bool shown) => tools.ShowTimer(shown);
+    public void StopTimer() => tools.StopTimer();
+    public Task AddCounter(string name) => TellErrors(() => Do(() => tools.AddCounter(name)));
+    public Task SetCounter(string id, int value) => TellErrors(() => Do(() => tools.SetCounter(id, value)));
+    public Task ShowCounter(string id, bool shown) => TellErrors(() => Do(() => tools.ShowCounter(id, shown)));
+    public Task RemoveCounter(string id) => TellErrors(() => Do(() => tools.RemoveCounter(id)));
     public Task PlayTeamSound(string teamId, string mediaId) => TellErrors(() => Do(() => voices.Play(teamId, mediaId)));
     public void StopTeamSound() => audio.StopVoice();
 

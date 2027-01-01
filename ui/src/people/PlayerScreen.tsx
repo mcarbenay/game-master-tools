@@ -11,6 +11,7 @@ import { NoteForm } from '../teams/NoteForm';
 import { addOwnMedia } from '../teams/api';
 import { FirstMedias, useFirstMedias } from '../teams/FirstMedias';
 import { portraitOf } from '../teams/Medias';
+import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { leave } from './api';
 import { MyCharacters } from './MyCharacters';
 import { PlayerSounds } from './PlayerSounds';
@@ -116,6 +117,17 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
         )}
       </header>
       <main>
+        {(room.timer || room.counters.length > 0) && (
+          <div className="shared-tools">
+            {room.timer && <TimerDial timer={room.timer} hideAfter={OVER_STAYS} />}
+            {room.counters.map(({ id, name, value }) => (
+              <div key={id} className="vg-counter">
+                <span>{name}</span>
+                <strong>{value}</strong>
+              </div>
+            ))}
+          </div>
+        )}
         {problem && <p className="notice">{problem}</p>}
         {firstMedias.problem && (
           <p className="notice" role="alert">

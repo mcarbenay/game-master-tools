@@ -61,7 +61,14 @@ public sealed class CampaignRun
     public string? MapId { get; set; }
 
     public Dictionary<string, MapProgress> Maps { get; set; } = [];
+
+    /// <summary>In the order in which they were created.</summary>
+    public List<Counter> Counters { get; set; } = [];
 }
+
+/// <summary>Anything the game master counts.</summary>
+/// <param name="Shown">Whether the players see it.</param>
+public sealed record Counter(string Id, string Name, int Value, bool Shown);
 
 public enum LineKind
 {

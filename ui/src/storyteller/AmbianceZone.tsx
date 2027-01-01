@@ -5,7 +5,8 @@ import { Slider } from '../ambiance/Slider';
 import type { AppState, Scene, Sound } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
 import { ScenarioPicker } from './ScenarioPicker';
-import { TimerDial } from './TimerDial';
+import type { TimerState } from '../table/types';
+import { TimerPanel } from './TimerPanel';
 import type { Story } from './useStory';
 import { t } from '../i18n';
 
@@ -13,6 +14,7 @@ const MAX_RESULTS = 12;
 
 interface Props {
   state: AppState;
+  timer: TimerState | null;
   story: Story;
   scenes: Scene[];
   sounds: Sound[];
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /** Only the sound that the current scene needs, with large effects. */
-export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing, onLibrary, onEdit, send }: Props) {
+export function AmbianceZone({ state, timer, story, scenes, sounds, editing, onEditing, onLibrary, onEdit, send }: Props) {
   const [unfolded, setUnfolded] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -205,7 +207,7 @@ export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing,
             <span>{t`À venir`}</span>
           </p>
           <h2>{t`Minuteur`}</h2>
-          <TimerDial />
+          <TimerPanel timer={timer} send={send} />
         </div>
       </div>
     </section>

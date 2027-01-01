@@ -26,7 +26,7 @@ interface Props {
 export function CharactersZone({ characters, system, people, send, ask, state, room }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { sheets, teamId, voices, teamMedias } = characters;
-  const medias = { send, voice: state.voice, live: true, shown: room.picture?.image ?? null };
+  const medias = { send, voice: state.voice, live: true, shown: room.picture };
 
   return (
     <section className="zone-body" aria-labelledby="zone-title">

@@ -430,10 +430,13 @@ public sealed class TeamTests : IAsyncDisposable
         Assert.Null(room.State.Picture);
         room.Screen = ScreenMode.Join;
         room.ShowPicture(picture.Id);
-        Assert.Equal((ScreenMode.Picture, new ShownPicture("Gautier", picture.Address)), (room.State.Screen, room.State.Picture));
+        Assert.Equal((ScreenMode.Scene, new ShownPicture("Gautier", picture.Address, false)), (room.State.Screen, room.State.Picture));
+        room.FocusPicture(true);
+        Assert.True(room.State.Picture!.Focused);
         room.HidePicture();
-        Assert.Equal((ScreenMode.Join, null), (room.State.Screen, room.State.Picture));
+        Assert.Null(room.State.Picture);
         room.ShowPicture(picture.Id);
+        Assert.False(room.State.Picture!.Focused);
         Get<TeamMedias>().Remove(TeamId, picture.Id);
         Assert.Equal((ScreenMode.Scene, null), (room.State.Screen, room.State.Picture));
     }

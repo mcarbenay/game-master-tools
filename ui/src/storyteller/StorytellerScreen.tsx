@@ -20,7 +20,6 @@ import { t } from '../i18n';
 const shownToPlayers: Record<ScreenMode, string> = {
   scene: t`Les joueurs voient la scène`,
   map: t`Les joueurs voient la carte`,
-  picture: t`Les joueurs voient une image`,
   join: t`Les joueurs voient le QR code`,
   black: t`Écran noir`,
 };
@@ -219,7 +218,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             journal[0] ? t`${journal[0].roll} : ${journal[0].reading.total}` : t`Aucun jet`,
             sheets.some((s) => s.ask) && t`Jet attendu : ${sheets.filter((s) => s.ask).map((s) => s.name).join(', ')}`,
           )}
-          {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, shownToPlayers[room.screen])}
+          {summary('map', t`Table virtuelle`, maps.open ? t`Carte : ${maps.open.name}` : t`Aucune carte`, room.picture ? t`Les joueurs voient une image` : shownToPlayers[room.screen])}
         </nav>
         <main ref={content}>
           {zone === 'story' && (
@@ -239,7 +238,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               playing={campaign !== null}
               selectedId={entryId}
               onSelect={setEntryId}
-              shown={room.picture?.image ?? null}
+              shown={room.picture}
               send={send}
             />
           )}

@@ -113,13 +113,21 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
                 {mode.label}
               </button>
             ))}
-            {room.screen === 'picture' && (
-              <button type="button" className="vg-button" aria-pressed>
-                {t`Image`}
-              </button>
-            )}
           </div>
         </div>
+        {room.picture && (
+          <div className="stack-tight">
+            <h3 className="label">{t`Image posée dessus`}</h3>
+            <div className="vg-group">
+              <button type="button" className="vg-button" onClick={() => void send('FocusPicture', !room.picture!.focused)}>
+                {room.picture.focused ? t`Réduire` : t`Agrandir`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => void send('HidePicture')}>
+                {t`Ne plus montrer`}
+              </button>
+            </div>
+          </div>
+        )}
         <fieldset className="stack-tight" disabled={!open}>
           <h3 className="label">{t`Aperçu sur cet écran`}</h3>
           <div className="vg-segments" role="group" aria-label={t`Aperçu sur cet écran`}>

@@ -1267,7 +1267,56 @@ a.vg-button {
   font-size: 0.85em;
 }
 
+/* A card on the scene or on the map. Large, it comes to the middle and the rest darkens, except the dice. */
+.picture-card {
+  --height: 40vh;
+  --width: 34vw;
+  position: absolute;
+  z-index: 1;
+  bottom: 2vmin;
+  left: 2vmin;
+  width: min(var(--width), var(--height) * var(--ratio));
+  margin: 0;
+  padding: 0.8vmin;
+  border: 1px solid var(--brand-gold);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  box-shadow:
+    0 1vmin 4vmin rgb(0 0 0 / 60%),
+    0 0 0 200vmax transparent;
+  transition: 0.5s ease;
+  transition-property: width, left, bottom, transform, box-shadow;
+}
+
+.picture-card.is-focused {
+  --height: 86vh;
+  --width: 90vw;
+  bottom: 50%;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  box-shadow:
+    0 1vmin 4vmin rgb(0 0 0 / 60%),
+    0 0 0 200vmax rgb(0 0 0 / 65%);
+}
+
+.picture-card > img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.common-game .picture-card > figcaption {
+  padding: 0.35em 0.2em 0.1em;
+  font-size: max(16px, 2.6vmin);
+  text-align: center;
+}
+
+.common-game > aside {
+  z-index: 2;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .picture-card,
   .token {
     transition: none;
   }

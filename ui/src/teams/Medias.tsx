@@ -18,7 +18,7 @@ interface Props {
   /** Left out during a game: preparing is done on another page. */
   edit?: MediaActions;
   /** Puts a picture on the common screen, or takes it away. */
-  show?: { address: string | null; toggle: (id: string, shown: boolean) => void };
+  show?: { address: string | null; focused: boolean; toggle: (id: string, shown: boolean) => void; focus: (focused: boolean) => void };
   /** Plays a sound on the speakers of the table, or stops it. Otherwise it is heard on this device. */
   play?: { id: string | null; toggle: (id: string, playing: boolean) => void };
 }
@@ -75,6 +75,11 @@ export function Medias({ medias, owner, edit, show, play }: Props) {
                     {media.seconds !== null && <span className="vg-quiet"> {t`${Math.max(1, Math.round(media.seconds))} s`}</span>}
                     {media.portrait && <span className="vg-quiet"> {t`(portrait)`}</span>}
                   </span>
+                  {show && shown && (
+                    <button type="button" className="vg-button" onClick={() => show.focus(!show.focused)}>
+                      {show.focused ? t`Réduire` : t`Agrandir`}
+                    </button>
+                  )}
                   {show && media.kind === 'image' && (
                     <button type="button" className="vg-button" aria-pressed={shown} onClick={() => show.toggle(media.id, shown)}>
                       {shown ? t`Ne plus montrer` : t`Montrer`}

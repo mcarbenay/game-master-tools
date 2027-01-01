@@ -30,7 +30,8 @@ public sealed class Room : IDisposable
     private volatile string? _sceneId;
     private volatile string? _pictureId;
     private volatile string? _pictureEntryId;
-    private volatile ScreenMode _beforePicture;
+    private volatile bool _pictureFocused;
+    private volatile ScreenMode _inGame;
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
@@ -62,17 +63,15 @@ public sealed class Room : IDisposable
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
             ShownMap? map = screen == ScreenMode.Map ? _maps.Shown(MapImageAddress) : null;
-            ShownPicture? picture = screen == ScreenMode.Picture ? Picture() : null;
-            bool gone = (screen == ScreenMode.Map && map is null) || (screen == ScreenMode.Picture && picture is null);
             return new RoomState(
                 _version,
                 Texts.Language,
                 _people.NeedsGameMaster,
                 Playing(),
-                gone ? ScreenMode.Scene : screen,
-                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null || picture is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
+                screen == ScreenMode.Map && map is null ? ScreenMode.Scene : screen,
+                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
                 map,
-                picture,
+                InGame ? Picture() : null,
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
                 _characters.LastRolls);
@@ -89,7 +88,10 @@ public sealed class Room : IDisposable
     public const string EntryImageAddress = "/room/picture";
 
     /// <summary>Only the picture being shown: the players cannot ask for another.</summary>
-    public string? EntryImagePath => _screen == ScreenMode.Picture ? EntryPicture()?.ImagePath : null;
+    public string? EntryImagePath => InGame ? EntryPicture()?.ImagePath : null;
+
+    /// <summary>Whether the screen shows the scene or the map, on which a picture may lie.</summary>
+    private bool InGame => _screen is ScreenMode.Scene or ScreenMode.Map;
 
     public byte[]? DrawMap() => _screen == ScreenMode.Map ? _maps.DrawForPlayers() : null;
 
@@ -102,25 +104,33 @@ public sealed class Room : IDisposable
         set
         {
             _screen = value;
+            if (InGame)
+                _inGame = value;
             Send();
         }
     }
 
+    /// <summary>Lays a picture, as a card, on the scene or on the map.</summary>
     /// <param name="entryId">Null for a picture of the team or of a character.</param>
     public void ShowPicture(string mediaId, string? entryId = null)
     {
-        if (_screen != ScreenMode.Picture)
-            _beforePicture = _screen;
         _pictureId = mediaId;
         _pictureEntryId = entryId;
-        Screen = ScreenMode.Picture;
+        _pictureFocused = false;
+        Screen = _inGame;
     }
 
-    /// <summary>Back to what the screen showed before the picture.</summary>
+    /// <param name="focused">Large, in the middle of the screen, or back to a card in the corner.</param>
+    public void FocusPicture(bool focused)
+    {
+        _pictureFocused = focused;
+        Send();
+    }
+
     public void HidePicture()
     {
-        if (_screen == ScreenMode.Picture)
-            Screen = _beforePicture;
+        _pictureId = null;
+        Send();
     }
 
     public void Enter(string connection, string? personId, int port)
@@ -167,7 +177,7 @@ public sealed class Room : IDisposable
             return;
         _lastPlaying = playing;
         WriteWhoIsThere();
-        _screen = ScreenMode.Scene;
+        _screen = _inGame = ScreenMode.Scene;
         _sceneId = null;
         _pictureId = null;
         Send();
@@ -178,11 +188,14 @@ public sealed class Room : IDisposable
     {
         if (_audio.State.SceneId is not { } id || id == _sceneId || _table.PictureOf(id) is null)
             return;
+        // Before the map opens, which already tells the screens.
+        _pictureId = null;
         _sceneId = id;
         _journal.Scene(id, _table.PictureOf(id)!.Value.Title);
         bool mapped = _maps.OpenForScene(id);
-        if (_screen is ScreenMode.Scene or ScreenMode.Map or ScreenMode.Picture)
-            _screen = mapped ? ScreenMode.Map : ScreenMode.Scene;
+        _inGame = mapped ? ScreenMode.Map : ScreenMode.Scene;
+        if (InGame)
+            _screen = _inGame;
         Send();
     }
 
@@ -192,7 +205,7 @@ public sealed class Room : IDisposable
         _pictureEntryId is { } entry && _pictureId is { } id ? _table.PictureOfEntry(entry, id) : null;
 
     private ShownPicture? Picture() => _pictureEntryId is not null
-        ? EntryPicture() is { } shown ? new ShownPicture(shown.Title, $"{EntryImageAddress}?v={_pictureId}") : null
+        ? EntryPicture() is { } shown ? new ShownPicture(shown.Title, $"{EntryImageAddress}?v={_pictureId}", _pictureFocused) : null
         : TeamPicture();
 
     private ShownPicture? TeamPicture() => _pictureId is { } id && _table.Status.Active?.TeamId is { } teamId
@@ -201,11 +214,11 @@ public sealed class Room : IDisposable
             if (all.GetValueOrDefault(teamId) is not { } team)
                 return null;
             if (team.Medias.Find(media => media.Id == id) is { Kind: MediaKind.Image } own)
-                return new ShownPicture(team.Name, ShownMedia.AddressOf(team, own));
+                return new ShownPicture(team.Name, ShownMedia.AddressOf(team, own), _pictureFocused);
             return team.Characters
                 .Select(character => (character.Name, Media: character.Medias.Find(media => media.Id == id)))
                 .Where(found => found.Media is { Kind: MediaKind.Image })
-                .Select(found => new ShownPicture(found.Name, ShownMedia.AddressOf(team, found.Media!)))
+                .Select(found => new ShownPicture(found.Name, ShownMedia.AddressOf(team, found.Media!), _pictureFocused))
                 .FirstOrDefault();
         })
         : null;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { RollResult } from '../characters/RollResult';
 import type { PublicRoll } from '../characters/types';
 import { PlayersMap } from './PlayersMap';
@@ -12,9 +12,8 @@ const ROLL_STAYS = 30;
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
   const { playing, screen, scene, map, picture, joinAddress, present, rolls, needsGameMaster, version } = room;
-  const image = picture?.image ?? scene?.image;
-  // Empty for the picture of someone whose name the players do not know.
-  const title = picture ? picture.title : (scene?.title ?? (playing || 'Viginti'));
+  const image = scene?.image;
+  const title = scene?.title ?? (playing || 'Viginti');
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
@@ -46,6 +45,7 @@ export function CommonScreen({ room }: { room: RoomState }) {
       ) : (
         image && <img key={image} className="full-picture" src={image} alt="" />
       )}
+      {picture && <PictureCard key={picture.image} {...picture} />}
       {/* Timer and counters: their places, until they exist. */}
       <aside>
         <div className="vg-dial soon" aria-hidden="true">
@@ -60,6 +60,22 @@ export function CommonScreen({ room }: { room: RoomState }) {
         ))}
       </aside>
     </main>
+  );
+}
+
+/** Someone or something the game master shows: a card in the corner, or large in the middle. */
+function PictureCard({ title, image, focused }: NonNullable<RoomState['picture']>) {
+  // The card takes the shape of its picture, known once it is loaded.
+  const [ratio, setRatio] = useState<number | null>(null);
+  return (
+    <figure
+      className={`picture-card${focused ? ' is-focused' : ''}`}
+      style={{ '--ratio': ratio ?? 1, visibility: ratio ? 'visible' : 'hidden' } as CSSProperties}
+    >
+      <img src={image} alt={title} onLoad={({ currentTarget: it }) => setRatio(it.naturalWidth / it.naturalHeight)} />
+      {/* Empty when the players do not know the name. */}
+      {title && <figcaption className="vg-name">{title}</figcaption>}
+    </figure>
   );
 }
 

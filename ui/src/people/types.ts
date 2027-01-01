@@ -7,7 +7,7 @@ export interface Person {
   gameMaster: boolean;
 }
 
-export type ScreenMode = 'scene' | 'map' | 'picture' | 'join' | 'black';
+export type ScreenMode = 'scene' | 'map' | 'join' | 'black';
 
 /** Measures go from 0 to 1 across the map. The point of a token is the top left corner of its cell. */
 export interface ShownMap {
@@ -46,8 +46,8 @@ export interface RoomState {
   scene: { title: string; image: string | null } | null;
   /** Only what the game master has revealed. null unless the screen shows the map. */
   map: ShownMap | null;
-  /** null unless the screen shows it. */
-  picture: { title: string; image: string } | null;
+  /** A card laid on the scene or on the map, large when focused. */
+  picture: { title: string; image: string; focused: boolean } | null;
   joinAddress: string;
   present: string[];
   /** The latest first. */

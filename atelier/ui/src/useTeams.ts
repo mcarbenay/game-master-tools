@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { teams, type Team, type TeamSummary } from './teams';
 
 type Loading = 'waiting' | 'ready' | 'failed';
 
 /** Reads something again each time the person comes back to the page: the tables send their teams on their own. */
-function useReading<T>(read: () => Promise<T>, key: string) {
+export function useReading<T>(read: () => Promise<T>, key: string) {
   const [state, setState] = useState<{ key: string; loading: Loading; value: T | null }>({ key, loading: 'waiting', value: null });
+  const [round, setRound] = useState(0);
+  const reload = useCallback(() => setRound((done) => done + 1), []);
 
   useEffect(() => {
     let left = false;
@@ -22,9 +24,9 @@ function useReading<T>(read: () => Promise<T>, key: string) {
     };
     // "read" only depends on the key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, round]);
 
-  return state.key === key ? state : { key, loading: 'waiting' as Loading, value: null };
+  return { ...(state.key === key ? state : { key, loading: 'waiting' as Loading, value: null }), reload };
 }
 
 export const useTeams = () => useReading<TeamSummary[]>(teams.list, '');

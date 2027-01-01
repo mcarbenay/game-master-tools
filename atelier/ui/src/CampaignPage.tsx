@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Redirect, useLocation, useSearchParams } from 'wouter';
 import type { Versioned } from './api';
+import { AssistantChanges } from './AssistantChanges';
 import { AmbianceView } from './AmbianceView';
 import { CampaignMediaView } from './CampaignMediaView';
 import { CampaignSettings } from './CampaignSettings';
@@ -16,7 +17,9 @@ import { SessionRail } from './SessionRail';
 import { SessionView } from './SessionView';
 import { campaigns, medias as mediaStore } from './stores';
 import { TopBar } from './TopBar';
+import { assistant } from './assistant';
 import { useCampaignContent } from './useCampaignContent';
+import { useReading } from './useTeams';
 import { t } from './i18n';
 
 export function CampaignPage({ id, section }: { id: string; section: string }) {
@@ -25,6 +28,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   const campaignList = useStore(campaigns);
   const seenMedias = useStore(mediaStore);
   const content = useCampaignContent(id);
+  const changes = useReading(() => assistant.changes(id), id);
   const { lore, ambiances, maps, sessions, scenes, medias } = content;
 
   const campaign = campaignList.entries.find((entry) => entry.document.id === id);
@@ -65,6 +69,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     library: () => <LibraryView campaign={medias} />,
     session: () => <SessionView root={root} content={content} />,
     games: () => <GamesView id={id} root={root} content={content} />,
+    assistant: () => <AssistantChanges campaignId={id} root={root} content={content} reading={changes} />,
     steps: () => <GenericStepsView root={root} content={content} />,
   };
   if (!(section in views)) return <Redirect to={`${root}/lore`} replace />;
@@ -90,6 +95,8 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
           </label>
           {rail(`${root}/overview`, t`Présentation`, section === 'overview')}
           {rail(`${root}/games`, t`Parties jouées`, section === 'games')}
+          {((changes.value?.length ?? 0) > 0 || section === 'assistant') &&
+            rail(`${root}/assistant`, t`Changements de l’IA`, section === 'assistant')}
           <h2>{t`Univers`}</h2>
           {rail(`${root}/lore`, t`Toutes les fiches`, inLore && !type, lore.documents.length)}
           {loreTypes.map((key) =>

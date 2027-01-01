@@ -1664,3 +1664,70 @@ select.add {
     flex-direction: column;
   }
 }
+
+/* The help of an assistant. */
+.address {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.address-form {
+  align-self: stretch;
+  align-items: flex-end;
+}
+
+.panel h3,
+.change-field h3 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.access-code {
+  margin-right: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.15em;
+  user-select: all;
+}
+
+.series-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.change {
+  align-self: stretch;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.change > .row {
+  align-items: center;
+  margin-top: 12px;
+}
+
+.change-field {
+  margin-top: 12px;
+}
+
+.change-field p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.change > .row a {
+  color: var(--link);
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}

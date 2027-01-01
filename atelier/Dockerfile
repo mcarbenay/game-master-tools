@@ -25,5 +25,5 @@ COPY --from=ui /wwwroot ./wwwroot
 RUN mkdir -m 777 /vignettes
 ENV Library__Directory=/bibliotheque Library__Thumbnails=/vignettes
 USER $APP_UID
-EXPOSE 8080
+EXPOSE 8080 8091
 ENTRYPOINT ["dotnet", "atelier.dll"]

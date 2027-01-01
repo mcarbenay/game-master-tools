@@ -44,9 +44,15 @@ jobs:
         run: |
           docker network create essai
           docker run -d --name mongo --network essai mongo:4.4
-          docker run -d --name atelier --network essai -p 5090:8080 -e Mongo__Connection=mongodb://mongo:27017 "$IMAGE:latest"
+          docker run -d --name atelier --network essai -p 5090:8080 -p 5091:8091 -e Mongo__Connection=mongodb://mongo:27017 "$IMAGE:latest"
           curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:5090/health \
             || { docker logs atelier; exit 1; }
+          # Le port de l'IA : fermé au départ, puis ouvert, et jamais les pages de l'atelier.
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5091/mcp)" = 404 ]
+          curl --fail --silent --show-error -X PUT -H 'Content-Type: application/json' \
+            -d '{"address":"https://mcp.example.org"}' http://localhost:5090/api/assistant/address
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:5091/mcp)" = 401 ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5091/api/campaigns)" = 404 ]
           docker exec atelier grep -rqF "$VERSION" /app/wwwroot/assets
       - name: Publier
         if: github.ref == 'refs/heads/main'

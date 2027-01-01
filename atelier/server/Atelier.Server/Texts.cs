@@ -1,10 +1,18 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Localization;
 
 namespace Atelier.Server;
 
 /// <summary>What the server says to people. It is written in French in the code, and translated here.</summary>
 public static class Texts
 {
+    public static RequestLocalizationOptions Languages => new()
+    {
+        DefaultRequestCulture = new RequestCulture("", "fr"),
+        SupportedCultures = [CultureInfo.InvariantCulture],
+        SupportedUICultures = [new CultureInfo("fr"), new CultureInfo("en")],
+    };
+
     /// <summary>In the language of the request being answered.</summary>
     public static string Say(FormattableString text) => string.Format(
         CultureInfo.InvariantCulture,
@@ -60,5 +68,15 @@ public static class Texts
         ["Trop de liens."] = "Too many links.",
         ["Cette équipe est trop grosse."] = "This team is too big.",
         ["Ce fichier n’est pas une équipe, ou il vient d’une version plus récente de Viginti."] = "This file is not a team, or it comes from a newer version of Viginti.",
+        ["Ce code n’est pas le bon, ou il ne sert plus. Demandes-en un nouveau dans l’atelier."] = "This is not the right code, or it no longer works. Ask the workshop for a new one.",
+        ["Laisser « {0} » entrer dans ton atelier ?"] = "Let “{0}” into your workshop?",
+        ["Il pourra lire tes campagnes, secrets compris, et les modifier. Chaque changement peut être annulé dans l’atelier."] = "It will be able to read your campaigns, secrets included, and to change them. Each change can be undone in the workshop.",
+        ["Tu reviendras ensuite sur {0}. Si tu n’as rien demandé, ferme cette page."] = "You will then go back to {0}. If you did not ask for anything, close this page.",
+        ["Code donné par l’atelier, dans « Configuration »"] = "Code given by the workshop, under “Settings”",
+        ["Autoriser"] = "Allow",
+        ["Refuser"] = "Refuse",
+        ["Cette demande n’est pas valable."] = "This request is not valid.",
+        ["Retire le connecteur de Claude, puis ajoute-le de nouveau. Rien n’a été autorisé."] = "Remove the connector from Claude, then add it again. Nothing was allowed.",
+        ["Il faut une adresse complète en https, comme https://mcp.exemple.fr, sans rien après le nom."] = "It takes a whole https address, such as https://mcp.example.org, with nothing after the name.",
     };
 }

@@ -1,6 +1,8 @@
+using Atelier.Server.Assistant;
 using Atelier.Server.Tests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MongoDb;
 
 [assembly: AssemblyFixture(typeof(AtelierFixture))]
@@ -17,6 +19,9 @@ public sealed class AtelierFixture : IAsyncLifetime
 
     public string LibraryRoot => Path.Combine(_data.FullName, "bibliotheque");
 
+    /// <summary>The port of the assistants, a real one.</summary>
+    public string AssistantUrl { get; private set; } = null!;
+
     public HttpClient Client { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
@@ -26,8 +31,10 @@ public sealed class AtelierFixture : IAsyncLifetime
         _application = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
             host.UseSetting("Mongo:Connection", _mongo.GetConnectionString())
                 .UseSetting("Library:Directory", LibraryRoot)
-                .UseSetting("Library:Thumbnails", Path.Combine(_data.FullName, "vignettes")));
+                .UseSetting("Library:Thumbnails", Path.Combine(_data.FullName, "vignettes"))
+                .UseSetting("Assistant:Urls", "http://127.0.0.1:0"));
         Client = _application.CreateClient();
+        AssistantUrl = _application.Services.GetRequiredService<AssistantSite>().Urls.Single();
     }
 
     public async ValueTask DisposeAsync()

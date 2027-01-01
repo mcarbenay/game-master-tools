@@ -9,6 +9,8 @@ services:
     user: "1000:1000"
     ports:
       - "5090:8080"
+      # Pour l'aide d'une IA, voir « Configuration ». Le seul à rendre accessible depuis Internet.
+      - "5091:8091"
     environment:
       Mongo__Connection: mongodb://mongo:27017
     volumes:

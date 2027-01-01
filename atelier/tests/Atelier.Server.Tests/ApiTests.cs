@@ -37,6 +37,7 @@ public sealed class ApiTests(AtelierFixture atelier)
         created["acting"] = "Parle bas";
         created["rolls"] = "Baratin +3\nPerspicacité +2";
         created["knownToPlayers"] = true;
+        created["imageIds"] = new JsonArray("a", "b", "a");
         HttpResponseMessage saved = await SaveAsync(entries, created);
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
@@ -44,6 +45,12 @@ public sealed class ApiTests(AtelierFixture atelier)
         foreach (string field in new[] { "type", "name", "text", "acting", "rolls", "knownToPlayers" })
             Assert.Equal(created[field]!.ToJsonString(), read[field]!.ToJsonString());
         Assert.Equal(2, (int)read["version"]!);
+        Assert.Equal("""["a","b"]""", read["imageIds"]!.ToJsonString());
+
+        // A page opened before the pictures existed knows nothing of them.
+        read.AsObject().Remove("imageIds");
+        await SaveAsync(entries, read);
+        Assert.Equal("""["a","b"]""", Assert.Single(await ListAsync(entries))!["imageIds"]!.ToJsonString());
     }
 
     [Fact]

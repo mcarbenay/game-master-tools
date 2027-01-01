@@ -42,6 +42,8 @@ export interface LoreEntry extends Versioned {
   knownToPlayers: boolean;
   acting: string;
   rolls: string;
+  /** Among the medias of the campaign. */
+  imageIds: string[];
 }
 
 export type MediaKind = 'image' | 'musique' | 'fond' | 'effet';

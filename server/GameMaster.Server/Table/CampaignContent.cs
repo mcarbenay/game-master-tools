@@ -69,8 +69,10 @@ public sealed partial record CampaignContent(
     /// <param name="Text">Markdown. A link to another entry is written <c>[@Name](fiche:id)</c>.</param>
     /// <param name="KnownToPlayers">They may see its name, never its texts.</param>
     /// <param name="Rolls">Useful rolls, one per line.</param>
+    /// <param name="ImageIds">Null in the files of an older workshop.</param>
     public sealed record LoreEntry(
-        string Id, string Type, string Name, string Text = "", bool KnownToPlayers = false, string Acting = "", string Rolls = "");
+        string Id, string Type, string Name, string Text = "", bool KnownToPlayers = false, string Acting = "", string Rolls = "",
+        IReadOnlyList<string>? ImageIds = null);
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
     public sealed record Ambiance(

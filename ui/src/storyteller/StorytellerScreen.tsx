@@ -234,7 +234,14 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             />
           )}
           {zone === 'universe' && (
-            <UniverseZone texts={texts} playing={campaign !== null} selectedId={entryId} onSelect={setEntryId} />
+            <UniverseZone
+              texts={texts}
+              playing={campaign !== null}
+              selectedId={entryId}
+              onSelect={setEntryId}
+              shown={room.picture?.image ?? null}
+              send={send}
+            />
           )}
           {zone === 'ambiance' &&
             (library ? (

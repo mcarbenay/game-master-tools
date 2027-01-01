@@ -34,4 +34,7 @@ public sealed class LoreEntry : CampaignDocument
 
     /// <summary>For an NPC: useful rolls, one per line.</summary>
     public string Rolls { get; init; } = "";
+
+    /// <summary>Pictures among the medias of the campaign, in order.</summary>
+    public List<string> ImageIds { get; init; } = [];
 }

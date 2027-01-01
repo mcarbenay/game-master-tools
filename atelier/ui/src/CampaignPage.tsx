@@ -46,7 +46,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   const views: Record<string, () => ReactNode> = {
     overview: () =>
       campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} medias={medias} root={root} />,
-    lore: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
+    lore: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} medias={medias} type={type} />,
     media: () => (
       <CampaignMediaView
         root={root}
@@ -54,6 +54,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         medias={medias}
         ambiances={ambiances.documents}
         scenes={scenes.documents}
+        lore={lore.documents}
         maps={maps.documents}
       />
     ),

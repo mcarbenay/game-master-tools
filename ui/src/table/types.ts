@@ -77,6 +77,7 @@ export interface LoreEntry {
   acting: string;
   /** One per line. */
   rolls: string;
+  imageIds: string[] | null;
 }
 
 export interface WorkshopCampaign {

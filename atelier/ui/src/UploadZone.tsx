@@ -4,16 +4,23 @@ import { MEDIA_KINDS, soundKinds } from './labels';
 import { forgetFailures, upload, useUploads } from './uploads';
 import { t } from './i18n';
 
-const ACCEPTED = '.jpg,.jpeg,.png,.webp,.gif,.avif,.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac';
+const IMAGES = '.jpg,.jpeg,.png,.webp,.gif,.avif';
+const ACCEPTED = `${IMAGES},.wav,.mp3,.flac,.ogg,.opus,.m4a,.aac`;
 
-export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<void> | void }) {
+interface Props {
+  onStored: (media: Media) => Promise<void> | void;
+  imagesOnly?: boolean;
+}
+
+export function UploadZone({ onStored, imagesOnly = false }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const [soundKind, setSoundKind] = useState<MediaKind>('musique');
   const [over, setOver] = useState(false);
   const { done, total, failures } = useUploads();
 
-  const send = (files: FileList | null) => {
-    if (files?.length) upload([...files], soundKind, onStored);
+  const send = (list: FileList | null) => {
+    const files = [...(list ?? [])].filter((file) => !imagesOnly || IMAGES.split(',').some((end) => file.name.toLowerCase().endsWith(end)));
+    if (files.length) upload(files, soundKind, onStored);
   };
   const drop = (event: DragEvent) => {
     event.preventDefault();
@@ -39,22 +46,24 @@ export function UploadZone({ onStored }: { onStored: (media: Media) => Promise<v
           type="file"
           multiple
           hidden
-          accept={ACCEPTED}
+          accept={imagesOnly ? IMAGES : ACCEPTED}
           onChange={(event) => {
             send(event.target.files);
             event.target.value = '';
           }}
         />
-        <label className="inline">
-          {t`Ranger les sons comme`}
-          <select value={soundKind} onChange={(event) => setSoundKind(event.target.value as MediaKind)}>
-            {soundKinds.map((kind) => (
-              <option key={kind} value={kind}>
-                {MEDIA_KINDS[kind].one}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!imagesOnly && (
+          <label className="inline">
+            {t`Ranger les sons comme`}
+            <select value={soundKind} onChange={(event) => setSoundKind(event.target.value as MediaKind)}>
+              {soundKinds.map((kind) => (
+                <option key={kind} value={kind}>
+                  {MEDIA_KINDS[kind].one}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {done < total && (
           <span role="status">
             {t`Envoi du fichier ${done + 1} sur ${total}…`}

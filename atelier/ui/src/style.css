@@ -517,6 +517,49 @@ label > * {
   border-radius: 3px;
 }
 
+.entry-images,
+.image-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.entry-images ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry-images li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Its place is there before the picture is. */
+.entry-images li > a {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e3e5ef;
+}
+
+.entry-images li img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entry-images li .row {
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* As a table of contents. */
 .contents {
   border-top: 2px solid var(--brand-night);

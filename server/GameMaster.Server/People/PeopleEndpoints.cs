@@ -40,6 +40,7 @@ public static class PeopleEndpoints
     public static void MapPeople(this WebApplication app)
     {
         app.MapGet(Room.ImageAddress, (HttpContext context, Room room) => context.Picture(room.ImagePath));
+        app.MapGet(Room.EntryImageAddress, (HttpContext context, Room room) => context.Picture(room.EntryImagePath));
         app.MapGet(Room.MapImageAddress, (HttpContext context, Room room) => context.Picture(room.DrawMap()));
 
         // The rules of the game hold no secret.

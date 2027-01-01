@@ -33,6 +33,9 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         HttpResponseMessage sent = await _client.PutAsync("/api/media/files/glas.mp3?type=musique", new ByteArrayContent(_sound), Cancellation);
         _media = Id((await sent.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!);
         await _client.PutAsync($"{_campaign}/media/{_media}", null, Cancellation);
+        place["imageIds"] = new JsonArray(_media);
+        place["version"] = 2;
+        await PutAsync($"{_campaign}/lore/{Id(place)}", place);
         JsonNode ambiance = await PostAsync($"{_campaign}/ambiances", new { name = "Glas" });
         ambiance["music"] = new JsonObject { ["mode"] = "jouer", ["mediaId"] = _media, ["volume"] = 40 };
         await PutAsync($"{_campaign}/ambiances/{Id(ambiance)}", ambiance);
@@ -107,6 +110,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         Assert.Equal(before, await ContentAsync(_id));
 
         JsonArray lore = await ListAsync(copy, "lore");
+        Assert.Equal(_media, (string?)lore.First(entry => (string?)entry!["name"] == "Crypte")!["imageIds"]![0]);
         string curate = Id(lore.First(entry => (string?)entry!["name"] == "Anselme")!);
         Assert.NotEqual(_curate, curate);
         Assert.Contains(lore, entry => (string?)entry!["text"] == $"[@Anselme](fiche:{curate}) y prie.");

@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'wouter';
 import type { LoreEntry, LoreType, Scene } from './api';
 import { useStore, type DocumentStore, type Entry } from './documentStore';
+import { EntryImages } from './EntryImages';
 import { SaveProblem, useAttempt } from './feedback';
 import { LORE_SLUGS, LORE_TYPES, loreTypes } from './labels';
 import { loreIdsOf } from './scenario';
 import { SceneLinks } from './SceneLinks';
 import { TextEditor } from './TextEditor';
+import type { CampaignMedias } from './useCampaignMedias';
 import { mentionedIds, plain, searchable } from './text';
 import { locale, t } from './i18n';
 
@@ -14,13 +16,14 @@ interface Props {
   root: string;
   store: DocumentStore<LoreEntry>;
   scenes: Scene[];
+  medias: CampaignMedias;
   /** Null shows every type. */
   type: LoreType | null;
 }
 
 const byName = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
 
-export function LoreView({ root, store, scenes, type }: Props) {
+export function LoreView({ root, store, scenes, medias, type }: Props) {
   const { entries } = useStore(store);
   const [search] = useSearchParams();
   const [, navigate] = useLocation();
@@ -92,6 +95,7 @@ export function LoreView({ root, store, scenes, type }: Props) {
           store={store}
           isNew={opened.document.id === justCreated}
           scenes={scenes.filter((scene) => loreIdsOf(scene).has(opened.document.id))}
+          medias={medias}
           root={root}
         />
       )}
@@ -106,10 +110,11 @@ interface SheetProps {
   isNew: boolean;
   /** The scenes that use this entry. */
   scenes: Scene[];
+  medias: CampaignMedias;
   root: string;
 }
 
-function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
+function EntrySheet({ entry, all, store, isNew, scenes, medias, root }: SheetProps) {
   const addressOf = (id: string) => `${root}/lore?entry=${id}`;
   const { document } = entry;
   const [, navigate] = useLocation();
@@ -153,6 +158,9 @@ function EntrySheet({ entry, all, store, isNew, scenes, root }: SheetProps) {
         onChange={(text) => edit({ text })}
         onOpen={(id) => navigate(addressOf(id))}
       />
+      {(document.type === 'pnj' || document.type === 'lieu' || document.imageIds.length > 0) && (
+        <EntryImages entry={document} store={store} medias={medias} />
+      )}
       {document.type === 'pnj' && (
         <>
           <label>

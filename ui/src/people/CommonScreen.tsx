@@ -13,6 +13,8 @@ const ROLL_STAYS = 30;
 export function CommonScreen({ room }: { room: RoomState }) {
   const { playing, screen, scene, map, picture, joinAddress, present, rolls, needsGameMaster, version } = room;
   const image = picture?.image ?? scene?.image;
+  // Empty for the picture of someone whose name the players do not know.
+  const title = picture ? picture.title : (scene?.title ?? (playing || 'Viginti'));
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
@@ -36,7 +38,7 @@ export function CommonScreen({ room }: { room: RoomState }) {
   // What is shown takes the whole screen. The rest lies over it, smaller.
   return (
     <main className={`common-game vg vg-screen${map || image ? ' is-filled' : ''}`} onClick={fullScreen}>
-      <h1 className="vg-name">{picture?.title ?? scene?.title ?? (playing || 'Viginti')}</h1>
+      {title && <h1 className="vg-name">{title}</h1>}
       {map ? (
         <div className="map-frame">
           <PlayersMap map={map} />

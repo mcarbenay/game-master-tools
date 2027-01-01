@@ -29,6 +29,7 @@ public sealed class Room : IDisposable
     private volatile ScreenMode _screen;
     private volatile string? _sceneId;
     private volatile string? _pictureId;
+    private volatile string? _pictureEntryId;
     private volatile ScreenMode _beforePicture;
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
@@ -85,6 +86,11 @@ public sealed class Room : IDisposable
 
     public string? ImagePath => _screen is ScreenMode.Black or ScreenMode.Map ? null : Shown()?.ImagePath;
 
+    public const string EntryImageAddress = "/room/picture";
+
+    /// <summary>Only the picture being shown: the players cannot ask for another.</summary>
+    public string? EntryImagePath => _screen == ScreenMode.Picture ? EntryPicture()?.ImagePath : null;
+
     public byte[]? DrawMap() => _screen == ScreenMode.Map ? _maps.DrawForPlayers() : null;
 
     /// <summary>With the number of the machine: some phones cannot find it by its name.</summary>
@@ -100,11 +106,13 @@ public sealed class Room : IDisposable
         }
     }
 
-    public void ShowPicture(string mediaId)
+    /// <param name="entryId">Null for a picture of the team or of a character.</param>
+    public void ShowPicture(string mediaId, string? entryId = null)
     {
         if (_screen != ScreenMode.Picture)
             _beforePicture = _screen;
         _pictureId = mediaId;
+        _pictureEntryId = entryId;
         Screen = ScreenMode.Picture;
     }
 
@@ -180,7 +188,14 @@ public sealed class Room : IDisposable
 
     private (string Title, string? ImagePath)? Shown() => _sceneId is { } id ? _table.PictureOf(id) : null;
 
-    private ShownPicture? Picture() => _pictureId is { } id && _table.Status.Active?.TeamId is { } teamId
+    private (string Title, string ImagePath)? EntryPicture() =>
+        _pictureEntryId is { } entry && _pictureId is { } id ? _table.PictureOfEntry(entry, id) : null;
+
+    private ShownPicture? Picture() => _pictureEntryId is not null
+        ? EntryPicture() is { } shown ? new ShownPicture(shown.Title, $"{EntryImageAddress}?v={_pictureId}") : null
+        : TeamPicture();
+
+    private ShownPicture? TeamPicture() => _pictureId is { } id && _table.Status.Active?.TeamId is { } teamId
         ? _teams.Read(all =>
         {
             if (all.GetValueOrDefault(teamId) is not { } team)

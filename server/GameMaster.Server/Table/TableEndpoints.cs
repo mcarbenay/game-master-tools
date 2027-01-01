@@ -21,6 +21,8 @@ public static class TableEndpoints
 
         // Under this path, only the game master gets an answer.
         group.MapGet("/story", (TableService table) => table.Story);
+        group.MapGet("/entries/{id}/images/{mediaId}", (string id, string mediaId, HttpContext context, TableService table) =>
+            context.Picture(table.PictureOfEntry(id, mediaId)?.ImagePath));
         group.MapGet("/maps/{id}/image", (string id, HttpContext context, MapTable maps) => context.Picture(maps.ImagePath(id)));
         group.MapGet("/map/players", (HttpContext context, MapTable maps) => context.Picture(maps.DrawForPlayers()));
 

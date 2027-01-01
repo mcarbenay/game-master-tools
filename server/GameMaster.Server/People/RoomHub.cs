@@ -12,7 +12,7 @@ public enum ScreenMode
     Scene,
     Map,
 
-    /// <summary>One of those of the team or of its characters.</summary>
+    /// <summary>One of those of the team, of its characters or of an entry of the campaign.</summary>
     Picture,
     Join,
     Black,
@@ -43,7 +43,7 @@ public sealed record RoomState(
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
 
-/// <param name="Title">Name of the character or of the team.</param>
+/// <param name="Title">Name of the character, of the team or of the entry. Empty when the players do not know it.</param>
 public sealed record ShownPicture(string Title, string Image);
 
 public interface IRoomClient

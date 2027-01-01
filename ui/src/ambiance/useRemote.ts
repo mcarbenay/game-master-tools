@@ -26,6 +26,8 @@ export function useRemote() {
     teamId: null,
     playedScenes: [],
     journalVersion: 0,
+    teamMedias: [],
+    voices: { cooldown: 0, muted: false, mutedPlayers: [] },
   });
   const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);

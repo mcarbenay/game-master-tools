@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -47,6 +48,33 @@ public sealed class TeamTests(AtelierFixture atelier)
         string team = Team("Ceux du mardi", "2026-12-31T20:00:00+00:00");
         Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(team.Replace("\"format\":1", "\"format\":2")));
         Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(team.Replace("\"kind\":\"note\"", "\"sort\":\"note\"")));
+    }
+
+    [Fact]
+    public async Task Pictures_and_sounds_are_asked_for_once_and_given_back_inside_the_file()
+    {
+        byte[] sound = Encoding.UTF8.GetBytes($"RIFF {_id}");
+        string name = Convert.ToHexStringLower(SHA256.HashData(sound).AsSpan(0, 16)) + ".wav";
+        string team = Team("Ceux du mardi", "2026-12-31T20:00:00+00:00")
+            .Replace("\"name\":\"Gautier\"", $$"""
+                "name":"Gautier","medias":[{"id":"m1","kind":"sound","name":"Cri","file":"{{name}}"},{"id":"m2","kind":"image","name":"?","file":"../x.webp"}]
+                """);
+
+        using (HttpResponseMessage asked = await _client.PostAsync("/api/teams", new StringContent(team), Cancellation))
+            Assert.Equal($$"""{"missing":["{{name}}"]}""", await asked.Content.ReadAsStringAsync(Cancellation));
+        string address = $"/api/teams/{_id}/files/{name}";
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync(address, new ByteArrayContent([1, 2]), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsync(address, new ByteArrayContent(sound), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(team));
+
+        Assert.Equal(sound, await _client.GetByteArrayAsync(address, Cancellation));
+        JsonNode file = JsonNode.Parse(await _client.GetStringAsync($"/api/teams/{_id}/file", Cancellation))!;
+        Assert.Equal(Convert.ToBase64String(sound), (string?)file["files"]![name]);
+        Assert.Equal("Élan", (string?)file["team"]!["journal"]![0]!["text"]);
+
+        // Removed from the table, it leaves the workshop too.
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(Team("Ceux du mardi", "2026-12-31T21:00:00+00:00")));
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(address, Cancellation)).StatusCode);
     }
 
     private string Team(string name, string updatedAt) => $$"""

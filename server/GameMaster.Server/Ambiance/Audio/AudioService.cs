@@ -31,6 +31,7 @@ public sealed class AudioService : BackgroundService
     private readonly List<Voice> _effects = [];
     private readonly Dictionary<string, string> _lastVariants = [];
     private Voice? _music;
+    private Voice? _voice;
     private string? _sceneId;
     private string? _storySceneId;
     private int _musicRequest;
@@ -65,6 +66,7 @@ public sealed class AudioService : BackgroundService
                     loop,
                     [.. _ambiences.Keys],
                     [.. _effects.Select(v => v.Sound.Id).Distinct()],
+                    _voice?.Sound.Id,
                     volumes,
                     _output.State);
             }
@@ -135,7 +137,7 @@ public sealed class AudioService : BackgroundService
         Sound sound = Require(soundId);
         int request = Interlocked.Increment(ref _musicRequest);
         string file = await _copies.PrepareAsync(sound);
-        Voice next = Open(sound, file, SoundCategory.Music, _settings.Read(s => s.LoopMusic));
+        Voice next = Open(sound, file, VolumeControl.Music, _settings.Read(s => s.LoopMusic));
         next.Ended += OnMusicEnded;
         lock (_lock)
         {
@@ -211,7 +213,7 @@ public sealed class AudioService : BackgroundService
         try
         {
             string file = await _copies.PrepareAsync(sound);
-            Voice voice = Open(sound, file, SoundCategory.Ambience, loop: true);
+            Voice voice = Open(sound, file, VolumeControl.Ambience, loop: true);
             lock (_lock)
             {
                 if (_startingAmbiences.Contains(soundId) && _ambiences.TryAdd(soundId, voice))
@@ -233,7 +235,7 @@ public sealed class AudioService : BackgroundService
         Sound sound = Require(soundId);
         int silence = Volatile.Read(ref _silenceRequest);
         string file = await _copies.PrepareAsync(PickVariant(sound));
-        Voice voice = Open(sound, file, SoundCategory.Effect, loop: false);
+        Voice voice = Open(sound, file, VolumeControl.Effects, loop: false);
         voice.Ended += OnEffectEnded;
         lock (_lock)
         {
@@ -253,6 +255,39 @@ public sealed class AudioService : BackgroundService
         Changed?.Invoke();
     }
 
+    /// <summary>A short sound of a character. One at a time.</summary>
+    /// <param name="replace">Whether it may interrupt another one.</param>
+    /// <returns>Whether it plays.</returns>
+    public bool PlayVoice(string mediaId, string file, bool replace)
+    {
+        lock (_lock)
+        {
+            if (_voice is not null && !replace)
+                return false;
+            Voice voice = new(
+                _engine, _format, _zone.Bus(VolumeControl.Voices), new Sound(mediaId, "", null, SoundCategory.Effect), file, 1f, loop: false);
+            voice.Ended += OnVoiceEnded;
+            _voice?.Stop(PauseFade);
+            _voice = voice;
+            voice.Start(Immediate);
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    public void StopVoice()
+    {
+        lock (_lock)
+        {
+            _voice?.Stop(PauseFade);
+            _voice = null;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>The first seconds of a file, ready to be played by <see cref="PlayVoice"/>.</summary>
+    public (byte[] Wav, float Seconds) ReadClip(string file, int maxSeconds) => SoundClip.Read(_engine, _format, file, maxSeconds);
+
     /// <summary>Fades everything out.</summary>
     public void Silence()
     {
@@ -263,6 +298,8 @@ public sealed class AudioService : BackgroundService
             _startingAmbiences.Clear();
             _music?.Stop(SilenceFade);
             _music = null;
+            _voice?.Stop(SilenceFade);
+            _voice = null;
             foreach (Voice voice in _ambiences.Values.Concat(_effects))
                 voice.Stop(SilenceFade);
             _ambiences.Clear();
@@ -343,7 +380,7 @@ public sealed class AudioService : BackgroundService
         }
     }
 
-    private Voice Open(Sound sound, string file, SoundCategory bus, bool loop)
+    private Voice Open(Sound sound, string file, VolumeControl bus, bool loop)
     {
         float volume = _settings.ReadSound(sound.Id).Volume ?? 1f;
         return new Voice(_engine, _format, _zone.Bus(bus), sound, file, volume, loop);
@@ -383,6 +420,17 @@ public sealed class AudioService : BackgroundService
     {
         lock (_lock)
             _effects.Remove(voice);
+        voice.Release();
+        Changed?.Invoke();
+    });
+
+    private void OnVoiceEnded(Voice voice) => Task.Run(() =>
+    {
+        lock (_lock)
+        {
+            if (_voice == voice)
+                _voice = null;
+        }
         voice.Release();
         Changed?.Invoke();
     });

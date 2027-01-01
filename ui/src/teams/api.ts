@@ -1,4 +1,4 @@
-import { call } from '../table/api';
+import { call, request } from '../table/api';
 
 interface Imported {
   name: string;
@@ -9,6 +9,16 @@ interface Imported {
 
 export const importTeam = (file: File, replace: boolean) =>
   call<Imported>(`/teams?replace=${replace}`, { method: 'POST', body: file });
+
+/** For the character that this player is playing. */
+export const addOwnMedia = (file: File) =>
+  request(`/room/media?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+
+export const addTeamMedia = (teamId: string, characterId: string | null, file: File) =>
+  call(`/teams/${teamId}/media?${characterId ? `character=${characterId}&` : ''}name=${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    body: file,
+  });
 
 export const teamFile = (id: string) => `/table/teams/${id}/file`;
 export const teamJournal = (id: string) => `/table/teams/${id}/journal`;

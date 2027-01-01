@@ -5,6 +5,7 @@ import { locale, t } from '../i18n';
 import { AddCharacter } from './AddCharacter';
 import { teamFile, teamJournal } from './api';
 import { CharacterOwners, playersText } from './CharacterOwners';
+import { MasterMedias } from './MasterMedias';
 import { JournalView } from './JournalView';
 import type { TeamSummary } from './types';
 
@@ -19,7 +20,8 @@ interface Props {
 
 /** A team, outside of a game: its characters, its campaigns, its journal, and the copies of all that. */
 export function TeamScreen({ team, table, remote, onClose }: Props) {
-  const { send, people, connected, error } = remote;
+  const { send, people, connected, error, state } = remote;
+  const voice = state?.voice ?? null;
   const [name, setName] = useState(team.name);
   useEffect(() => setName(team.name), [team.name]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -57,11 +59,21 @@ export function TeamScreen({ team, table, remote, onClose }: Props) {
                   {openId === one.id ? t`Fermer` : t`Modifier`}
                 </button>
               </div>
-              {openId === one.id && <CharacterOwners {...one} people={people} send={send} />}
+              {openId === one.id && (
+                <>
+                  <MasterMedias teamId={team.id} characterId={one.id} owner={one.name} medias={one.medias} send={send} voice={voice} />
+                  <CharacterOwners id={one.id} name={one.name} players={one.players} people={people} send={send} />
+                </>
+              )}
             </article>
           ))}
           <p className="vg-quiet">{t`Les fiches se remplissent pendant la partie.`}</p>
           <AddCharacter teamId={team.id} people={people} send={send} />
+        </section>
+
+        <section aria-labelledby="medias">
+          <h2 id="medias">{t`Images et sons de l'équipe`}</h2>
+          <MasterMedias teamId={team.id} characterId={null} owner={team.name} medias={team.medias} send={send} voice={voice} />
         </section>
 
         <section aria-labelledby="campaigns">

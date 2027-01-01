@@ -33,6 +33,7 @@ public sealed class AtelierDatabase
         Maps = new(_database.GetCollection<GameMap>("maps"));
         Systems = _database.GetCollection<StoredPack>("systems");
         Teams = _database.GetCollection<StoredTeam>("teams");
+        TeamFiles = _database.GetCollection<TeamFile>("teamFiles");
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
@@ -56,6 +57,9 @@ public sealed class AtelierDatabase
     /// <summary>Copies sent by the tables.</summary>
     public IMongoCollection<StoredTeam> Teams { get; }
 
+    /// <summary>Their pictures and their sounds.</summary>
+    public IMongoCollection<TeamFile> TeamFiles { get; }
+
     public VersionedCollection<Media> Medias { get; }
 
     /// <summary>The same documents as <see cref="Medias"/>, for the searches and the reading of the folder.</summary>
@@ -70,6 +74,7 @@ public sealed class AtelierDatabase
         await IndexByCampaignAsync<Session>("sessions");
         await IndexByCampaignAsync<Scene>("scenes");
         await IndexByCampaignAsync<GameMap>("maps");
+        await TeamFiles.Indexes.CreateOneAsync(new CreateIndexModel<TeamFile>(Builders<TeamFile>.IndexKeys.Ascending(file => file.TeamId)));
     }
 
     /// <summary>The games used to be a closed list, stored under the names of the code.</summary>

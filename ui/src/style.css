@@ -1017,6 +1017,158 @@ a.vg-button {
   font-size: 36px;
 }
 
+/* Pictures and sounds of the characters */
+
+.portrait {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--brand-gold);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.portrait + div {
+  margin-right: auto;
+}
+
+/* Five of them on a narrow phone. */
+.player .vg-segments .vg-button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+}
+
+.zone-head > .portrait {
+  width: 44px;
+  height: 44px;
+}
+
+.card > .zone-head > h3 {
+  margin-right: auto;
+}
+
+.medias,
+.medias > ul,
+.media-form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  list-style: none;
+}
+
+.medias > .notice {
+  padding: 8px 12px;
+  border: 1px solid var(--alert);
+  border-radius: var(--radius-lg);
+}
+
+.media {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.media > :first-child {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+}
+
+.media img {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.media > span {
+  flex: 1 1 90px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.media-form {
+  padding: 10px 0 10px 64px;
+}
+
+.file-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.file-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-picker:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.file-picker[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.pictures img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.vg-pad:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vg .mute[aria-pressed='true'] {
+  border-color: var(--alert);
+  background: var(--alert-ground);
+  color: var(--alert);
+}
+
+.card.players-sounds {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.players-sounds > h3 {
+  flex-basis: 100%;
+}
+
+.players-sounds > label {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.players-sounds > label:last-child {
+  flex: 1 1 200px;
+}
+
+.players-sounds .vg-input {
+  width: auto;
+}
+
 /* The map takes the whole screen. The rest lies over it, smaller. */
 
 .common-game.over-map.vg-screen {

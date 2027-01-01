@@ -23,7 +23,7 @@ public sealed class TeamSender(
         string workshop = settings.Read(s => s.Workshop)
             ?? throw new CampaignException(Texts.Say($"Indique d'abord l'adresse de l'atelier."));
         DateTimeOffset version = teams.Read(all => (all.GetValueOrDefault(teamId) ?? throw TeamStore.Gone()).UpdatedAt);
-        using ByteArrayContent content = new(teams.Export(teamId).Content);
+        using ByteArrayContent content = new(teams.Export(teamId, withFiles: false).Content);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         try
         {
@@ -32,6 +32,9 @@ public sealed class TeamSender(
                 throw new CampaignException(Texts.Say($"L'atelier a une copie plus récente de cette équipe, venue d'une autre table. Il l'a gardée."));
             if (!response.IsSuccessStatusCode)
                 throw new CampaignException(Texts.Say($"L'atelier ne sait pas recevoir les équipes. Il faut peut-être le mettre à jour."));
+            // An older workshop answers nothing, and only keeps the sheets.
+            if (response.Content.Headers.ContentType?.MediaType == "application/json")
+                await SendFilesAsync($"{workshop}/api/teams/{teamId}/files", teamId, (await response.Content.ReadFromJsonAsync<Received>(cancellation))?.Missing ?? [], cancellation);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellation.IsCancellationRequested)
         {
@@ -39,6 +42,23 @@ public sealed class TeamSender(
         }
         settings.Update(s => s.SentTeams[teamId] = version);
         table.RefreshTeams();
+    }
+
+    /// <param name="Missing">Pictures and sounds that the workshop does not have yet.</param>
+    private sealed record Received(IReadOnlyList<string> Missing);
+
+    private async Task SendFilesAsync(string address, string teamId, IReadOnlyList<string> names, CancellationToken cancellation)
+    {
+        foreach (string name in names)
+        {
+            // It may have been removed since: the next copy will say so.
+            if (teams.Files.Find(teamId, name) is not { } path)
+                continue;
+            using ByteArrayContent content = new(await File.ReadAllBytesAsync(path, cancellation));
+            using HttpResponseMessage response = await _http.PutAsync($"{address}/{name}", content, cancellation);
+            if (!response.IsSuccessStatusCode)
+                throw new CampaignException(Texts.Say($"L'atelier n'a pas pu garder une image ou un son de l'équipe."));
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

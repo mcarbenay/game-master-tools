@@ -43,6 +43,8 @@ public sealed class RemoteHub(
     CharacterTable characters,
     TeamStore teams,
     TeamSender sender,
+    TeamMedias medias,
+    Voices voices,
     Journal journal,
     PeopleStore people,
     Room room,
@@ -109,6 +111,18 @@ public sealed class RemoteHub(
     public Task AddCharacter(string teamId, string name, string[] personIds) => TellErrors(() => Do(() => teams.AddCharacter(teamId, name, personIds)));
     public Task SetPlayers(string characterId, string[] personIds) => TellErrors(() => Do(() => teams.SetPlayers(characterId, personIds)));
     public Task RemoveCharacter(string characterId) => TellErrors(() => Do(() => teams.RemoveCharacter(characterId)));
+    public Task RenameMedia(string teamId, string mediaId, string name) => TellErrors(() => Do(() => medias.Rename(teamId, mediaId, name)));
+    public Task RemoveMedia(string teamId, string mediaId) => TellErrors(() => Do(() => medias.Remove(teamId, mediaId)));
+    public Task SetPortrait(string teamId, string mediaId) => TellErrors(() => Do(() => medias.SetPortrait(teamId, mediaId)));
+    public Task ShowPicture(string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId)));
+    public void HidePicture() => room.HidePicture();
+    public Task PlayTeamSound(string teamId, string mediaId) => TellErrors(() => Do(() => voices.Play(teamId, mediaId)));
+    public void StopTeamSound() => audio.StopVoice();
+
+    /// <param name="personIds">Null for every player.</param>
+    public void MuteSounds(string[]? personIds, bool muted) => voices.Mute(personIds, muted);
+
+    public void SetSoundCooldown(int seconds) => voices.SetCooldown(seconds);
     public Task WriteNote(string text, bool secret) => TellErrors(() => Do(() => journal.Note(Me, text, secret)));
     public Task ChangeNote(string lineId, string text) => TellErrors(() => Do(() => journal.ChangeNote(Me, lineId, text)));
     public Task RemoveNote(string lineId) => TellErrors(() => Do(() => journal.RemoveNote(Me, lineId)));

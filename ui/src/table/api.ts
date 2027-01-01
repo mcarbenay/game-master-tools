@@ -2,10 +2,13 @@ import type { CampaignTexts, InstallResult, WorkshopCampaign } from './types';
 import { t } from '../i18n';
 
 /** Throws an error whose message can be shown. */
-export async function call<T>(path: string, options?: RequestInit): Promise<T> {
+export const call = <T>(path: string, options?: RequestInit) => request<T>(`/table${path}`, options);
+
+/** The same, for the addresses that are open to the players. */
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/table${path}`, options);
+    response = await fetch(path, options);
   } catch {
     throw new Error(t`La table ne répond pas. Vérifie le Wi-Fi, puis réessaie.`);
   }

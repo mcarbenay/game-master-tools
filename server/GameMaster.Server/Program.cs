@@ -38,6 +38,8 @@ builder.Services.AddSingleton<TeamStore>();
 builder.Services.AddSingleton<Journal>();
 builder.Services.AddSingleton<TeamSender>();
 builder.Services.AddHostedService(services => services.GetRequiredService<TeamSender>());
+builder.Services.AddSingleton<TeamMedias>();
+builder.Services.AddSingleton<Voices>();
 builder.Services.AddSingleton<MapPicture>();
 builder.Services.AddSingleton<MapTable>();
 builder.Services.AddSingleton<CharacterTable>();
@@ -61,7 +63,7 @@ app.UseOldAddresses();
 
 // The commands belong to the game master. The accounts and the common screen are for everyone in the house.
 string[] forGameMaster = [RemoteHub.Path, UpdateEndpoints.Path, TableEndpoints.Path];
-string[] forEveryone = [PeopleEndpoints.Path, RoomHub.Path];
+string[] forEveryone = [PeopleEndpoints.Path, RoomHub.Path, MediaEndpoints.Path];
 app.Use(async (context, next) =>
 {
     bool command = forGameMaster.Any(path => context.Request.Path.StartsWithSegments(path));
@@ -78,6 +80,7 @@ app.UseStaticFiles();
 app.MapHub<RemoteHub>(RemoteHub.Path);
 app.MapHub<RoomHub>(RoomHub.Path);
 app.MapPeople();
+app.MapTeamMedias();
 app.MapUpdates();
 app.MapTable();
 app.MapFallbackToFile("/screen", "index.html");

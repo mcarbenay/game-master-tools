@@ -11,6 +11,9 @@ public enum ScreenMode
 {
     Scene,
     Map,
+
+    /// <summary>One of those of the team or of its characters.</summary>
+    Picture,
     Join,
     Black,
 }
@@ -20,6 +23,7 @@ public enum ScreenMode
 /// <param name="Playing">The campaign being played, an empty text without a campaign, or null when the table is free.</param>
 /// <param name="Scene">The scene shown to everyone, once the first one has started.</param>
 /// <param name="Map">Null unless the screen shows it. Then, only what the game master has revealed.</param>
+/// <param name="Picture">Null unless the screen shows it.</param>
 /// <param name="JoinAddress">What the QR code contains.</param>
 /// <param name="Present">Names of those whose screen is on.</param>
 /// <param name="Rolls">The last ones, the latest first, without those of the game master.</param>
@@ -31,12 +35,16 @@ public sealed record RoomState(
     ScreenMode Screen,
     ShownScene? Scene,
     ShownMap? Map,
+    ShownPicture? Picture,
     string JoinAddress,
     IReadOnlyList<string> Present,
     IReadOnlyList<PublicRoll> Rolls);
 
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
+
+/// <param name="Title">Name of the character or of the team.</param>
+public sealed record ShownPicture(string Title, string Image);
 
 public interface IRoomClient
 {
@@ -47,7 +55,7 @@ public interface IRoomClient
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, Journal journal) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -69,6 +77,11 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void ChangeNote(string lineId, string text) => Explain(() => journal.ChangeNote(Me, lineId, text));
     public void RemoveNote(string lineId) => Explain(() => journal.RemoveNote(Me, lineId));
 
+    public void PlaySound(string mediaId) => Explain(() => voices.Play(Me, mediaId));
+    public void RenameMedia(string mediaId, string name) => Explain(() => medias.Rename(MyTeam, mediaId, name, Me));
+    public void RemoveMedia(string mediaId) => Explain(() => medias.Remove(MyTeam, mediaId, Me));
+    public void SetPortrait(string mediaId) => Explain(() => medias.SetPortrait(MyTeam, mediaId, Me));
+
     public RollAnswer Roll(RollRequest request)
     {
         RollAnswer? answer = null;
@@ -80,6 +93,8 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     private Person Me => Context.GetHttpContext()!.Person() is { GameMaster: false } person
         ? person
         : throw new CampaignException(Texts.Say($"Cet appareil n'a pas de fiche."));
+
+    private string MyTeam => characters.PlaceOf(Me).TeamId;
 
     /// <summary>SignalR hides exceptions from clients, except this type.</summary>
     private static void Explain(Action action)

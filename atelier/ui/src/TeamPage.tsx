@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { TeamJournal } from './TeamJournal';
-import { gaugeText, readPack, say, teams, type Character, type Pack, type Team } from './teams';
+import { gaugeText, portraitOf, readPack, say, teams, type Character, type Pack, type Team, type TeamMedia } from './teams';
 import { reasonOf } from './uploads';
 import { useStore } from './documentStore';
 import { campaigns } from './stores';
@@ -46,9 +46,16 @@ function TeamView({ team }: { team: Team }) {
         <h2>{t`Personnages`}</h2>
         {team.characters.length === 0 && <p className="quiet">{t`Aucun personnage.`}</p>}
         {team.characters.map((character) => (
-          <CharacterSheet key={character.id} character={character} pack={pack} />
+          <CharacterSheet key={character.id} teamId={team.id} character={character} pack={pack} />
         ))}
       </section>
+
+      {team.medias && team.medias.length > 0 && (
+        <section className="panel">
+          <h2>{t`Images et sons de l’équipe`}</h2>
+          <Medias teamId={team.id} medias={team.medias} />
+        </section>
+      )}
 
       <section className="panel">
         <h2>{t`Campagnes jouées`}</h2>
@@ -79,11 +86,13 @@ function TeamView({ team }: { team: Team }) {
   );
 }
 
-function CharacterSheet({ character, pack }: { character: Character; pack: Pack | null }) {
+function CharacterSheet({ teamId, character, pack }: { teamId: string; character: Character; pack: Pack | null }) {
+  const portrait = portraitOf(character);
   const players = character.players.map((player) => player.name).join(', ');
   return (
     <details className="game">
       <summary>
+        {portrait && <img className="portrait" src={teams.mediaAddress(teamId, portrait.file)} alt="" />}
         <strong>{character.name}</strong>
         <span className="quiet">{players ? t`joué par ${players}` : t`sans joueur`}</span>
       </summary>
@@ -109,7 +118,29 @@ function CharacterSheet({ character, pack }: { character: Character; pack: Pack 
           })}
         </dl>
       )}
+      {character.medias && <Medias teamId={teamId} medias={character.medias} />}
     </details>
+  );
+}
+
+/** Pictures, then sounds. They are added and removed on the table. */
+function Medias({ teamId, medias }: { teamId: string; medias: TeamMedia[] }) {
+  const pictures = medias.filter((media) => media.kind === 'image');
+  const sounds = medias.filter((media) => media.kind === 'sound');
+  return (
+    <div className="team-medias">
+      {pictures.map((media) => (
+        <a key={media.id} href={teams.mediaAddress(teamId, media.file)} target="_blank" rel="noreferrer">
+          <img src={teams.mediaAddress(teamId, media.file)} alt={media.name} loading="lazy" />
+        </a>
+      ))}
+      {sounds.map((media) => (
+        <figure key={media.id}>
+          <figcaption>{media.name}</figcaption>
+          <audio src={teams.mediaAddress(teamId, media.file)} controls preload="none" aria-label={media.name} />
+        </figure>
+      ))}
+    </div>
   );
 }
 

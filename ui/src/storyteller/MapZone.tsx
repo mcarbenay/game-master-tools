@@ -113,6 +113,11 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
                 {mode.label}
               </button>
             ))}
+            {room.screen === 'picture' && (
+              <button type="button" className="vg-button" aria-pressed>
+                {t`Image`}
+              </button>
+            )}
           </div>
         </div>
         <fieldset className="stack-tight" disabled={!open}>

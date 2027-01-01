@@ -1,4 +1,4 @@
-import type { PlayerRef } from '../teams/types';
+import type { Media, PlayerRef } from '../teams/types';
 
 /** Same in every language, or one text for each. */
 export type LocalText = string | { fr: string; en: string };
@@ -61,6 +61,7 @@ export interface CharacterSheet {
   gauges: Record<string, GaugeState>;
   penalty: number;
   ask: { rollId: string; name: string } | null;
+  medias: Media[];
 }
 
 export interface SheetState {
@@ -74,6 +75,9 @@ export interface SheetState {
   team: string | null;
   /** Changes with the journal. */
   journal: number;
+  teamMedias: Media[];
+  /** wait: seconds before the next sound. */
+  voices: { muted: boolean; wait: number };
 }
 
 export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';
@@ -96,6 +100,9 @@ export interface CharactersState {
   playedScenes: string[];
   /** Changes with the whole journal. */
   journalVersion: number;
+  teamMedias: Media[];
+  /** The sounds of the players. cooldown: in seconds. mutedPlayers: person ids. */
+  voices: { cooldown: number; muted: boolean; mutedPlayers: string[] };
 }
 
 /** What everyone may see of a roll. */

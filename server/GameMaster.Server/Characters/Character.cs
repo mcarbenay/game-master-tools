@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Characters;
@@ -16,6 +17,15 @@ public sealed class Character
 
     /// <summary>By gauge id.</summary>
     public Dictionary<string, GaugeState> Gauges { get; set; } = [];
+
+    public List<Media> Medias { get; set; } = [];
+
+    /// <summary>Id of the chosen picture, or null for the first one.</summary>
+    public string? Portrait { get; set; }
+
+    [JsonIgnore]
+    public Media? PortraitMedia => Medias.Find(media => media.Id == Portrait && media.Kind == MediaKind.Image)
+        ?? Medias.Find(media => media.Kind == MediaKind.Image);
 }
 
 /// <param name="Value">The points, the rank of the level, or the boxes ticked.</param>
@@ -28,7 +38,8 @@ public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? 
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record CharacterSheet(
     string Id, string Name, IReadOnlyList<PlayerRef> Players,
-    IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask);
+    IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
+    IReadOnlyList<ShownMedia> Medias);
 
 /// <summary>Without the difficulty, which only the game master knows.</summary>
 public sealed record AskedRoll(string RollId, string Name);
@@ -39,8 +50,10 @@ public sealed record AskedRoll(string RollId, string Name);
 /// <param name="Characters">All those of this player.</param>
 /// <param name="Team">Null when no team is playing.</param>
 /// <param name="Journal">Changes with the journal.</param>
+/// <param name="TeamMedias">Those of the whole team. Those of the character are on the sheet.</param>
 public sealed record SheetState(
-    string? System, CharacterSheet? Sheet, IReadOnlyList<OwnCharacter> Characters, string? Team, int Journal);
+    string? System, CharacterSheet? Sheet, IReadOnlyList<OwnCharacter> Characters, string? Team, int Journal,
+    IReadOnlyList<ShownMedia> TeamMedias, PlayerVoices Voices);
 
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record OwnCharacter(string Id, string Name, AskedRoll? Ask);
@@ -52,7 +65,8 @@ public sealed record OwnCharacter(string Id, string Name, AskedRoll? Ask);
 /// <param name="JournalVersion">Changes with the whole journal.</param>
 public sealed record CharactersState(
     string? System, IReadOnlyList<CharacterSheet> Sheets, IReadOnlyList<JournalEntry> Journal,
-    string? TeamId, IReadOnlyList<string> PlayedScenes, int JournalVersion);
+    string? TeamId, IReadOnlyList<string> PlayedScenes, int JournalVersion,
+    IReadOnlyList<ShownMedia> TeamMedias, VoicesState Voices);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
 public sealed record JournalEntry(string Id, string Who, string Roll, Reading Reading, bool Secret);

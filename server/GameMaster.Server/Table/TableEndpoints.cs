@@ -29,7 +29,7 @@ public static class TableEndpoints
             Explain(() => Results.Ok(journal.Page(id, count, withSecrets: true))));
         group.MapGet("/teams/{id}/file", (string id, TeamStore teams) => Explain(() =>
         {
-            (string name, byte[] content) = teams.Export(id);
+            (string name, byte[] content) = teams.Export(id, withFiles: true);
             return Results.File(content, "application/octet-stream", $"{string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_'))}.equipe");
         }));
 
@@ -57,7 +57,7 @@ public static class TableEndpoints
         }
     }
 
-    private static async Task<IResult> ExplainAsync<T>(Func<Task<T>> action)
+    public static async Task<IResult> ExplainAsync<T>(Func<Task<T>> action)
     {
         try
         {

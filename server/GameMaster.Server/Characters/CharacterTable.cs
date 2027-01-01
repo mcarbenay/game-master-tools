@@ -16,19 +16,22 @@ public sealed class CharacterTable
     private readonly TableService _table;
     private readonly TeamStore _teams;
     private readonly Journal _journal;
+    private readonly Voices _voices;
     private readonly ConcurrentDictionary<string, (string RollId, int Difficulty)> _asked = [];
     private ActiveGame? _game;
 
-    public CharacterTable(SettingsStore settings, TableService table, TeamStore teams, Journal journal)
+    public CharacterTable(SettingsStore settings, TableService table, TeamStore teams, Journal journal, Voices voices)
     {
         _settings = settings;
         _table = table;
         _teams = teams;
         _journal = journal;
+        _voices = voices;
         _game = settings.Read(s => s.Active);
         table.Changed += OnTableChanged;
         teams.Changed += () => Changed?.Invoke();
         journal.Changed += () => Changed?.Invoke();
+        voices.Changed += () => Changed?.Invoke();
     }
 
     public event Action? Changed;
@@ -44,12 +47,14 @@ public sealed class CharacterTable
     public CharactersState State => new(
         Address,
         System is { } system && TeamId is { } id
-            ? _teams.Read(all => (all.GetValueOrDefault(id)?.Characters ?? []).Select(character => SheetOf(system, character)).ToArray())
+            ? _teams.Read(all => all.GetValueOrDefault(id) is { } team ? team.Characters.Select(character => SheetOf(system, team, character)).ToArray() : [])
             : [],
         _journal.Rolls(MaxJournal, withSecrets: true),
         TeamId,
         _journal.PlayedScenes(),
-        _journal.Version);
+        _journal.Version,
+        TeamId is { } own ? _teams.Read(all => all.GetValueOrDefault(own) is { } team ? ShownMedia.Of(team) : []) : [],
+        _voices.State);
 
     public IReadOnlyList<PublicRoll> LastRolls => [.. _journal.Rolls(5, withSecrets: false).Select(entry => new PublicRoll(
         entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone))];
@@ -57,19 +62,22 @@ public sealed class CharacterTable
     public SheetState SheetFor(Person? person)
     {
         SystemPack? system = System;
+        SheetState none = new(Address, null, [], null, _journal.Version, [], new PlayerVoices(false, 0));
         if (person is null or { GameMaster: true } || TeamId is not { } id)
-            return new SheetState(Address, null, [], null, _journal.Version);
+            return none;
         return _teams.Read(all =>
         {
             if (all.GetValueOrDefault(id) is not { } team)
-                return new SheetState(Address, null, [], null, _journal.Version);
+                return none;
             Character? playing = PlayedBy(team, person);
             return new SheetState(
                 Address,
-                system is null || playing is null ? null : SheetOf(system, playing),
+                system is null || playing is null ? null : SheetOf(system, team, playing),
                 [.. team.Characters.Where(one => _teams.Plays(person, one)).Select(one => new OwnCharacter(one.Id, one.Name, AskOf(system, one.Id)))],
                 team.Name,
-                _journal.Version);
+                _journal.Version,
+                ShownMedia.Of(team),
+                _voices.For(person));
         });
     }
 
@@ -78,6 +86,8 @@ public sealed class CharacterTable
         TeamId is { } id && _teams.Read(all => all.GetValueOrDefault(id) is { } team ? PlayedBy(team, person)?.Id : null) is { } found
             ? found
             : throw new CampaignException(Texts.Say($"Tu n'as pas de personnage dans cette équipe."));
+
+    public (string TeamId, string CharacterId) PlaceOf(Person person) => (RequireTeam(), CharacterOf(person));
 
     /// <summary>Someone new in the team, for this player.</summary>
     public void Create(Person person, string name)
@@ -205,7 +215,7 @@ public sealed class CharacterTable
                 ? new AskedRoll(waiting.Id, $"{waiting.Name}")
                 : null;
 
-    private CharacterSheet SheetOf(SystemPack system, Character character)
+    private CharacterSheet SheetOf(SystemPack system, Team team, Character character)
     {
         Dictionary<string, int> allTraits = [];
         foreach (TraitGroup group in system.Traits)
@@ -217,7 +227,8 @@ public sealed class CharacterTable
             gauge => gauge.Id, gauge => Complete(gauge, character.Gauges.GetValueOrDefault(gauge.Id) ?? new GaugeState(gauge.Start)));
         return new CharacterSheet(
             character.Id, character.Name, _teams.PlayersOf(character), allTraits, allGauges,
-            system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id));
+            system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id),
+            ShownMedia.Of(team, character));
     }
 
     /// <summary>A state in words, for the journal.</summary>
@@ -269,6 +280,7 @@ public sealed class CharacterTable
         {
             _game = game;
             _asked.Clear();
+            _voices.Reset();
         }
         Changed?.Invoke();
     }

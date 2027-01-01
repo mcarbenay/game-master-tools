@@ -27,6 +27,7 @@ export interface Volumes {
   music: number;
   ambience: number;
   effects: number;
+  voices: number;
 }
 
 export interface AppState {
@@ -37,6 +38,8 @@ export interface AppState {
   loopMusic: boolean;
   ambiences: string[];
   effects: string[];
+  /** Id of the sound of a character, or of the team, being heard. */
+  voice: string | null;
   volumes: Volumes;
   output: { selected: string | null; active: string | null; available: string[] };
 }

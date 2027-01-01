@@ -7,7 +7,9 @@ import type { RollAnswer, SheetState } from '../characters/types';
 import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
 import { JournalView } from '../teams/JournalView';
 import { NoteForm } from '../teams/NoteForm';
+import { portraitOf } from '../teams/Medias';
 import { leave } from './api';
+import { PlayerMedias } from './PlayerMedias';
 import type { Person, RoomState } from './types';
 import type { AskRoom } from './useRoom';
 import { t } from '../i18n';
@@ -22,8 +24,8 @@ interface Props {
 }
 
 /** The phone of a player: the state of the character, the rolls, and what happens at the table. */
-export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal }, ask, problem, onLeft }: Props) {
-  const [tab, setTab] = useState<'rolls' | 'sheet' | 'journal' | 'table'>('rolls');
+export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal, teamMedias, voices }, ask, problem, onLeft }: Props) {
+  const [tab, setTab] = useState<'rolls' | 'sheet' | 'medias' | 'journal' | 'table'>('rolls');
   const [rollId, setRollId] = useState<string | null>(null);
   const system = useSystem(address);
   const { playing, scene, screen, present, rolls } = room;
@@ -31,6 +33,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
   const others = characters.filter((one) => one.id !== sheet?.id);
   const waiting = others.find((one) => one.ask);
   const done = async (answer: Promise<unknown>) => (await answer) !== null;
+  const portrait = sheet && portraitOf(sheet.medias);
   const roll = ready ? system.rolls.find((one) => one.id === rollId) : undefined;
 
   const actions: SheetActions = {
@@ -71,6 +74,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
   return (
     <div className="player vg">
       <header className="vg-hero">
+        {portrait && <img className="portrait" src={portrait} alt="" />}
         <div>
           <h1 className="vg-name">{sheet?.name || me.name}</h1>
           <p className="vg-quiet">{sheet?.name ? me.name : playing || t`Joueur`}</p>
@@ -162,6 +166,9 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
               <button type="button" className="vg-button" aria-pressed={tab === 'sheet'} onClick={() => setTab('sheet')}>
                 {t`Fiche`}
               </button>
+              <button type="button" className="vg-button" aria-pressed={tab === 'medias'} onClick={() => setTab('medias')}>
+                {t`Médias`}
+              </button>
               <button type="button" className="vg-button" aria-pressed={tab === 'journal'} onClick={() => setTab('journal')}>
                 {t`Journal`}
               </button>
@@ -187,6 +194,9 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                   <NewCharacter onCreate={(name) => void ask('CreateCharacter', name)} />
                 </details>
               </>
+            )}
+            {tab === 'medias' && (
+              <PlayerMedias key={sheet.id} sheet={sheet} team={team} teamMedias={teamMedias} voices={voices} ask={ask} />
             )}
             {tab === 'journal' && notes}
             {tab === 'table' && table}

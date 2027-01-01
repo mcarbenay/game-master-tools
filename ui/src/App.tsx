@@ -63,7 +63,7 @@ function GameMasterApp({ room }: { room: RoomState }) {
   const openSettings = () => setSettings(true);
   const updateReady = Boolean(updates.status?.available);
   if (!active) {
-    return <HomeScreen table={table} remote={remote} updateReady={updateReady} onSettings={openSettings} />;
+    return <HomeScreen table={table} version={room.version} remote={remote} updateReady={updateReady} onSettings={openSettings} />;
   }
 
   const { campaignId, sessionId } = active;

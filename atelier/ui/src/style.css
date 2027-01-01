@@ -199,6 +199,20 @@ label > * {
   font-weight: 400;
 }
 
+/* No room for it on a phone. */
+@media (width < 700px) {
+  .brand small {
+    display: none;
+  }
+}
+
+.brand small {
+  margin-left: -6px;
+  color: #b4b8dc;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
 .top :focus-visible {
   outline-color: #ffffff;
 }

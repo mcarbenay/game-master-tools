@@ -2,8 +2,9 @@ name: Application de la table
 
 on:
   push:
+    # La table et l'atelier sont publiés ensemble, pour garder le même numéro.
     branches: [main]
-    paths: [server/**, atelier/server/Atelier.Server/Systems/**, tests/**, ui/**, design-system/**, tools/**, deploy/**, .github/workflows/table.yml]
+    paths-ignore: ['**.md']
   pull_request:
     paths: [server/**, atelier/server/Atelier.Server/Systems/**, tests/**, ui/**, design-system/**, tools/**, deploy/**, .github/workflows/table.yml]
 
@@ -13,10 +14,6 @@ permissions:
 concurrency:
   group: table-${{ github.ref }}
 
-env:
-  # Chaque publication prend le numéro suivant. Changer les deux premiers à la main.
-  VERSION: 0.3.${{ github.run_number }}
-
 jobs:
   version:
     # La même famille de processeur que le Raspberry Pi, pour lancer vraiment l'application.
@@ -24,6 +21,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Tout l'historique, sans les fichiers : le numéro de version compte les fusions.
+          fetch-depth: 0
+          filter: tree:0
+      - name: Calculer le numéro de version
+        run: echo "VERSION=$(tools/version.sh)" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x

@@ -108,7 +108,7 @@ La bibliothèque est alors dans `server/Atelier.Server/donnees/bibliotheque`, à
 L'image se construit depuis la racine du dépôt :
 
 ```sh
-docker build --build-context design=design-system -t viginti-atelier atelier
+docker build --build-context design=design-system --build-arg VERSION="$(tools/version.sh)" -t viginti-atelier atelier
 ```
 
 Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.

@@ -139,12 +139,15 @@ Il faut .NET 10 et Node 22.
 dotnet run --project server/GameMaster.Server -- --donnees ./donnees
 npm --prefix ui install && npm --prefix ui run dev     # http://localhost:5173
 dotnet test
-deploy/publier-pi.sh 0.3.0                             # archive pour le Pi
+deploy/publier-pi.sh "$(tools/version.sh)"              # archive pour le Pi
 ```
 
-À chaque changement de la table sur `main`, GitHub lance les tests, essaie
+À chaque fusion sur `main`, GitHub lance les tests, essaie
 l'application sur une machine ARM et met une nouvelle version en téléchargement.
 Les Pi déjà installés la proposent alors.
+
+La table et l'atelier sont toujours publiés ensemble, avec le même numéro de version, qui
+augmente à chaque fusion (`tools/version.sh`).
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.

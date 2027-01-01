@@ -332,4 +332,5 @@ export const en: Record<string, string> = {
   "Équipes": "Teams",
   "Les équipes arrivent toutes seules de la table après chaque partie, avec leurs personnages et leur journal. Il suffit que la table connaisse l’adresse de l’atelier.": "Teams come from the table by themselves after each game, with their characters and their journal. The table only needs to know the address of the workshop.",
   "à jour du {0}": "as of {0}",
+  "Version {0}": "Version {0}",
 };

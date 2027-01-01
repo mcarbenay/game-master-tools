@@ -9,13 +9,14 @@ import { t } from '../i18n';
 
 interface Props {
   table: TableStatus;
+  version: string;
   remote: Remote;
   updateReady: boolean;
   onSettings: () => void;
 }
 
 /** What every screen shows while nothing is being played. */
-export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
+export function HomeScreen({ table, version, remote, updateReady, onSettings }: Props) {
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
   const team = table.teams.find((one) => one.id === teamId);
@@ -77,6 +78,7 @@ export function HomeScreen({ table, remote, updateReady, onSettings }: Props) {
             </div>
           </section>
         </div>
+        <p className="vg-quiet version">{t`Version ${version}`}</p>
       </main>
     </div>
   );

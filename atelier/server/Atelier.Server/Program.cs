@@ -1,5 +1,6 @@
-using System.Globalization;
+using Atelier.Server;
 using Atelier.Server.Ambiances;
+using Atelier.Server.Assistant;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
 using Atelier.Server.Exchange;
@@ -9,7 +10,6 @@ using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 using Atelier.Server.Systems;
 using Atelier.Server.Teams;
-using Microsoft.AspNetCore.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<AtelierDatabase>();
@@ -20,6 +20,10 @@ builder.Services.AddSingleton<LibraryReader>();
 builder.Services.AddSingleton<SystemCatalog>();
 builder.Services.AddSingleton<CampaignExporter>();
 builder.Services.AddSingleton<CampaignImporter>();
+builder.Services.AddSingleton<AssistantDoor>();
+builder.Services.AddSingleton<AssistantHistory>();
+builder.Services.AddSingleton<AssistantSite>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AssistantSite>());
 builder.Services.AddHostedService(services => services.GetRequiredService<LibraryReader>());
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -32,12 +36,7 @@ await app.Services.GetRequiredService<AtelierDatabase>().CreateIndexesAsync();
 await app.Services.GetRequiredService<AtelierDatabase>().RenameGamesAsync();
 
 // The page asks for the language chosen by the person.
-app.UseRequestLocalization(new RequestLocalizationOptions
-{
-    DefaultRequestCulture = new RequestCulture("", "fr"),
-    SupportedCultures = [CultureInfo.InvariantCulture],
-    SupportedUICultures = [new CultureInfo("fr"), new CultureInfo("en")],
-});
+app.UseRequestLocalization(Texts.Languages);
 // A page names its own scripts: kept by the browser, it would bring back the look of an older version.
 StaticFileOptions pages = new()
 {
@@ -56,6 +55,7 @@ app.MapMaps();
 app.MapSystems();
 app.MapTeams();
 app.MapExchange();
+app.MapAssistant();
 app.MapGet("/health", async (AtelierDatabase database, CancellationToken cancellation) =>
 {
     await database.PingAsync(cancellation);

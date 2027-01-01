@@ -1,4 +1,5 @@
 using Atelier.Server.Ambiances;
+using Atelier.Server.Assistant;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Library;
 using Atelier.Server.Lore;
@@ -37,6 +38,10 @@ public sealed class AtelierDatabase
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
+        AssistantSettings = _database.GetCollection<AssistantSettings>("assistantSettings");
+        AssistantAccesses = _database.GetCollection<AssistantAccess>("assistantAccesses");
+        AssistantTokens = _database.GetCollection<AssistantToken>("assistantTokens");
+        AssistantChanges = _database.GetCollection<AssistantChange>("assistantChanges");
     }
 
     public VersionedCollection<Campaign> Campaigns { get; }
@@ -67,6 +72,14 @@ public sealed class AtelierDatabase
 
     public IMongoCollection<MediaFile> MediaFiles { get; }
 
+    public IMongoCollection<AssistantSettings> AssistantSettings { get; }
+
+    public IMongoCollection<AssistantAccess> AssistantAccesses { get; }
+
+    public IMongoCollection<AssistantToken> AssistantTokens { get; }
+
+    public IMongoCollection<AssistantChange> AssistantChanges { get; }
+
     public async Task CreateIndexesAsync()
     {
         await IndexByCampaignAsync<LoreEntry>("lore");
@@ -75,6 +88,11 @@ public sealed class AtelierDatabase
         await IndexByCampaignAsync<Scene>("scenes");
         await IndexByCampaignAsync<GameMap>("maps");
         await TeamFiles.Indexes.CreateOneAsync(new CreateIndexModel<TeamFile>(Builders<TeamFile>.IndexKeys.Ascending(file => file.TeamId)));
+        await AssistantChanges.Indexes.CreateOneAsync(new CreateIndexModel<AssistantChange>(
+            Builders<AssistantChange>.IndexKeys.Ascending(change => change.CampaignId).Descending(change => change.At)));
+        // MongoDB removes the tokens by itself once they no longer open anything.
+        await AssistantTokens.Indexes.CreateOneAsync(new CreateIndexModel<AssistantToken>(
+            Builders<AssistantToken>.IndexKeys.Ascending(token => token.ExpiresAt), new CreateIndexOptions { ExpireAfter = TimeSpan.Zero }));
     }
 
     /// <summary>The games used to be a closed list, stored under the names of the code.</summary>

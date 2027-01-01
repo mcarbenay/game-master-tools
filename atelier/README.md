@@ -37,6 +37,8 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   fiches, le journal et, pour chaque campagne, les scènes déjà jouées.
 - **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,
   pour la sauvegarder ou la passer à un autre atelier.
+- **Aide d'une IA** : Claude lit une campagne, cherche les incohérences, prépare et étoffe du
+  contenu. Il écrit directement ; « Changements de l'IA » montre l'avant et l'après, et revient en arrière.
 
 À venir : envoi vers la table.
 
@@ -49,7 +51,8 @@ L'atelier est sur `http://<serveur>:5090`.
 - MongoDB est en 4.4, la dernière version qui tourne sans les instructions AVX. Elle ne
   reçoit plus de correctifs : garder l'atelier sur le réseau local, sans ouvrir le port
   de la base.
-- Il n'y a ni compte ni mot de passe : ne pas ouvrir le port sur Internet.
+- Il n'y a ni compte ni mot de passe : ne pas ouvrir le port 5090 sur Internet. Seul le port
+  5091 est fait pour cela, voir ci-dessous.
 
 Pour mettre à jour, dans le dossier de la pile :
 
@@ -59,6 +62,44 @@ docker compose pull && docker compose up -d
 
 GitHub publie l'image `ghcr.io/viginti-app/viginti-atelier` à chaque changement de
 `main`. Pour revenir en arrière, remplacer `latest` par l'identifiant complet d'un commit.
+
+## Se faire aider par une IA
+
+Le port 5091 est un serveur MCP, séparé de l'atelier : ni les pages ni l'API de l'atelier n'y
+existent. Claude (site, téléphone, ordinateur) s'y connecte depuis les serveurs d'Anthropic, donc
+par Internet, en HTTPS.
+
+1. Dans la pile, ajouter le port `5091:8091`, comme dans [`compose.yaml`](compose.yaml).
+2. Donner un nom à ce port dans le proxy inverse, avec un certificat. Par exemple avec nginx :
+
+   ```nginx
+   server {
+     listen 443 ssl;
+     server_name mcp.exemple.fr;
+     # ssl_certificate et ssl_certificate_key, comme pour les autres sites
+     location / {
+       proxy_pass http://<serveur>:5091;
+       proxy_http_version 1.1;
+       proxy_buffering off;
+       proxy_read_timeout 300s;
+       client_max_body_size 2m;
+     }
+   }
+   ```
+
+   Pour n'accepter que Claude, autoriser seulement `160.79.104.0/21`, sauf pour `/authorize`, que ton navigateur
+   ouvre lui-même.
+3. Dans l'atelier, « Configuration », « Aide d'une IA » : enregistrer `https://mcp.exemple.fr`.
+4. Dans Claude, « Paramètres », « Connecteurs », ajouter un connecteur personnalisé avec l'adresse
+   affichée, puis « Connecter ».
+5. Une page demande un code : il vient du bouton « Donner un code d'accès » de l'atelier. Il sert une
+   seule fois, pendant dix minutes.
+
+L'IA lit toutes les campagnes, secrets compris, ainsi que le journal des équipes. Elle peut ajouter et
+modifier fiches, sessions, scènes et présentation, mais rien supprimer, ni toucher aux cartes,
+aux images et aux sons. Un accès se retire dans « Configuration ». Effacer l'adresse ferme le port.
+
+Avec Claude Code : `claude mcp add --transport http viginti https://mcp.exemple.fr/mcp`.
 
 ## Ranger la bibliothèque
 
@@ -124,4 +165,8 @@ Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.
   depuis une copie dépassée est refusé.
 - Les textes sont en Markdown. Un lien vers une fiche s'écrit `[@Nom](fiche:id)`.
 - Une image ou un son a pour identifiant l'empreinte SHA-256 du fichier.
+- Le port de l'IA demande OAuth 2.1, avec PKCE : c'est ce que Claude accepte. Il n'y a pas de mot de passe,
+  seulement un code à usage unique que l'atelier donne, et l'atelier ne se voit que de la maison.
+  Après l'accord, on ne peut revenir que vers Claude ou vers l'ordinateur lui-même. Les jetons ne sont gardés que hachés.
+- Annuler un changement de l'IA ne touche que les champs qu'elle a changés, et refuse si quelqu'un a réécrit dessus.
 - Une suppression garde le document dans la base, avec une date de suppression.

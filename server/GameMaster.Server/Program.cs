@@ -43,6 +43,7 @@ builder.Services.AddSingleton<Voices>();
 builder.Services.AddSingleton<MapPicture>();
 builder.Services.AddSingleton<MapTable>();
 builder.Services.AddSingleton<CharacterTable>();
+builder.Services.AddSingleton<TableTools>();
 builder.Services.AddSingleton<Room>();
 builder.Services.AddSingleton<GameMasterConnections>();
 builder.Services.AddSingleton<StateBroadcaster>();

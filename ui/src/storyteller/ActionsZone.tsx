@@ -7,6 +7,8 @@ import { t } from '../i18n';
 import { JournalView } from '../teams/JournalView';
 import { NoteForm } from '../teams/NoteForm';
 import { teamJournal } from '../teams/api';
+import type { Counter } from '../table/types';
+import { TableCounters } from './TableCounters';
 import { NoSystem } from './CharactersZone';
 
 interface Props {
@@ -16,6 +18,7 @@ interface Props {
 }
 
 interface ZoneProps extends Props {
+  counters: Counter[] | null;
   /** The game master, who wrote some of the notes. */
   me: string | undefined;
   /** The note is what they came for. */
@@ -23,7 +26,7 @@ interface ZoneProps extends Props {
 }
 
 /** What the game master asks for and throws, and everything that was rolled. */
-export function ActionsZone({ characters, system, send, me, noting }: ZoneProps) {
+export function ActionsZone({ characters, system, send, me, noting, counters }: ZoneProps) {
   const { teamId, journalVersion } = characters;
   return (
     <section className="zone-body" aria-labelledby="zone-title">
@@ -37,15 +40,7 @@ export function ActionsZone({ characters, system, send, me, noting }: ZoneProps)
           </div>
         )}
         <div className="stack">
-          <fieldset className="stack" disabled>
-            <h3>{t`Compteurs de la table`}</h3>
-            <div className="input-row">
-              <input className="vg-input" aria-label={t`Nom du nouveau compteur`} placeholder={t`Nouveau compteur`} />
-              <button type="button" className="vg-button">
-                {t`Ajouter`}
-              </button>
-            </div>
-          </fieldset>
+          <TableCounters counters={counters} send={send} />
           {teamId && (
             <>
               <h3>{t`Journal`}</h3>

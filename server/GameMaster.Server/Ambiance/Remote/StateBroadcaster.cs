@@ -20,6 +20,7 @@ public sealed class StateBroadcaster(
     TableService table,
     MapTable maps,
     CharacterTable characters,
+    TableTools tools,
     PeopleStore people,
     GameMasterConnections connections,
     IHubContext<RemoteHub, IRemoteClient> hub) : BackgroundService
@@ -34,6 +35,7 @@ public sealed class StateBroadcaster(
     private int _mapsChanged;
     private int _charactersChanged;
     private int _peopleChanged;
+    private int _toolsChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
         [.. library.All.Select(s =>
@@ -52,6 +54,7 @@ public sealed class StateBroadcaster(
         maps.Changed += SendMaps;
         characters.Changed += SendCharacters;
         people.Changed += OnPeopleChanged;
+        tools.Changed += SendTools;
         try
         {
             await foreach (bool _ in _wake.Reader.ReadAllAsync(stoppingToken))
@@ -68,6 +71,8 @@ public sealed class StateBroadcaster(
                     await hub.Clients.All.Characters(characters.State);
                 if (Interlocked.Exchange(ref _peopleChanged, 0) != 0)
                     await hub.Clients.All.People(people.All);
+                if (Interlocked.Exchange(ref _toolsChanged, 0) != 0)
+                    await hub.Clients.All.Tools(tools.State);
                 await hub.Clients.All.State(audio.State);
                 await Task.Delay(MinimumInterval, stoppingToken);
             }
@@ -85,6 +90,7 @@ public sealed class StateBroadcaster(
             maps.Changed -= SendMaps;
             characters.Changed -= SendCharacters;
             people.Changed -= OnPeopleChanged;
+            tools.Changed -= SendTools;
         }
     }
 
@@ -113,6 +119,12 @@ public sealed class StateBroadcaster(
     private void SendCharacters()
     {
         Interlocked.Exchange(ref _charactersChanged, 1);
+        _wake.Writer.TryWrite(true);
+    }
+
+    private void SendTools()
+    {
+        Interlocked.Exchange(ref _toolsChanged, 1);
         _wake.Writer.TryWrite(true);
     }
 

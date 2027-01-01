@@ -449,6 +449,66 @@ public sealed class TeamTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_timer_counts_down_with_a_pause_and_goes_away_with_the_game()
+    {
+        await PlayAsync();
+        TableTools tools = Get<TableTools>();
+        Room room = Get<Room>();
+        tools.AddTime(60);
+        Assert.Null(tools.Timer);
+        tools.StartTimer(120, shown: false);
+        Assert.Null(room.State.Timer);
+        tools.ShowTimer(true);
+        _clock.Forward(TimeSpan.FromSeconds(50));
+        Assert.InRange(room.State.Timer!.Left, 60, 70);
+
+        tools.PauseTimer(true);
+        _clock.Forward(TimeSpan.FromMinutes(5));
+        tools.PauseTimer(true);
+        Assert.InRange(tools.Timer!.Left, 60, 70);
+        tools.AddTime(60);
+        tools.PauseTimer(false);
+        Assert.InRange(tools.Timer!.Left, 120, 130);
+        Assert.Equal(130, tools.Timer.Total, 1.0);
+
+        _clock.Forward(TimeSpan.FromMinutes(10));
+        Assert.True(tools.Timer.Left < 0);
+        tools.AddTime(30);
+        Assert.InRange(tools.Timer.Left, 20, 30);
+        Table.Close();
+        Assert.Null(tools.Timer);
+    }
+
+    [Fact]
+    public async Task Counters_stay_with_the_team_and_the_players_only_see_those_shown()
+    {
+        Assert.Null(Get<TableTools>().Counters);
+        await PlayAsync();
+        TableTools tools = Get<TableTools>();
+        Room room = Get<Room>();
+        string teamId = TeamId;
+        tools.AddCounter(" Alarme ");
+        tools.AddCounter("Jours");
+        Counter alarm = tools.Counters![0];
+        Assert.Equal(("Alarme", 0, false), (alarm.Name, alarm.Value, alarm.Shown));
+        Assert.Empty(room.State.Counters);
+        tools.SetCounter(alarm.Id, 3);
+        tools.ShowCounter(alarm.Id, true);
+        Assert.Equal(new ShownCounter(alarm.Id, "Alarme", 3), Assert.Single(room.State.Counters));
+        tools.SetCounter(alarm.Id, -1);
+        Assert.Equal(0, tools.Counters[0].Value);
+        Assert.Throws<CampaignException>(() => tools.AddCounter("  "));
+        Assert.Throws<CampaignException>(() => tools.SetCounter("unknown", 1));
+
+        Table.Close();
+        Assert.Empty(room.State.Counters);
+        Table.Launch(Campaign, Session, teamId);
+        Assert.Equal(["Alarme", "Jours"], tools.Counters!.Select(counter => counter.Name));
+        tools.RemoveCounter(alarm.Id);
+        Assert.Equal("Jours", Assert.Single(tools.Counters!).Name);
+    }
+
+    [Fact]
     public async Task The_medias_travel_inside_the_file_of_the_team()
     {
         await PlayAsync();

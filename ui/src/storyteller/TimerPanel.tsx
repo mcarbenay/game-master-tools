@@ -1,0 +1,90 @@
+import { useState } from 'react';
+import type { Send } from '../ambiance/useRemote';
+import type { TimerState } from '../table/types';
+import { useTimeLeft } from '../table/useTimeLeft';
+import { TimerDial } from '../table/TimerDial';
+import { t } from '../i18n';
+
+const presets = [1, 2, 5, 10];
+const MAX_MINUTES = 24 * 60;
+
+/** Starts a timer, then holds it. */
+export function TimerPanel({ timer, send }: { timer: TimerState | null; send: Send }) {
+  const [shown, setShown] = useState(true);
+  const [minutes, setMinutes] = useState('');
+  const start = (wanted: number) => {
+    void send('StartTimer', Math.round(wanted * 60), shown);
+    setMinutes('');
+  };
+  const typed = Number(minutes.replace(',', '.'));
+
+  return (
+    <div className="stack timer-panel">
+      {timer ? (
+        <Running timer={timer} send={send} />
+      ) : (
+        <>
+          <div className="vg-group" role="group" aria-label={t`Durée`}>
+            {presets.map((preset) => (
+              <button key={preset} type="button" className="vg-button" onClick={() => start(preset)}>
+                {t`${preset} min`}
+              </button>
+            ))}
+          </div>
+          <form
+            className="input-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (typed > 0 && typed <= MAX_MINUTES) start(typed);
+            }}
+          >
+            <input
+              className="vg-input"
+              inputMode="decimal"
+              aria-label={t`Autre durée, en minutes`}
+              placeholder={t`Autre durée, en minutes`}
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+            />
+            <button type="submit" className="vg-button" disabled={!(typed > 0 && typed <= MAX_MINUTES)}>
+              {t`Démarrer`}
+            </button>
+          </form>
+        </>
+      )}
+      <label className="vg-check">
+        <input
+          type="checkbox"
+          checked={timer?.shown ?? shown}
+          onChange={(event) => {
+            setShown(event.target.checked);
+            if (timer) void send('ShowTimer', event.target.checked);
+          }}
+        />
+        {t`Visible des joueurs`}
+      </label>
+    </div>
+  );
+}
+
+function Running({ timer, send }: { timer: TimerState; send: Send }) {
+  const over = useTimeLeft(timer) <= 0;
+  return (
+    <>
+      <TimerDial timer={timer} />
+      <div className="vg-group">
+        {!over && (
+          <button type="button" className="vg-button" onClick={() => void send('PauseTimer', timer.running)}>
+            {timer.running ? t`Suspendre` : t`Reprendre`}
+          </button>
+        )}
+        <button type="button" className="vg-button" onClick={() => void send('AddTime', 60)}>
+          {t`+ 1 min`}
+        </button>
+        <button type="button" className="vg-button" onClick={() => void send('StopTimer')}>
+          {over ? t`Retirer` : t`Arrêter`}
+        </button>
+      </div>
+    </>
+  );
+}

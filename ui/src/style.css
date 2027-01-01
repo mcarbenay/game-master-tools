@@ -1237,7 +1237,7 @@ a.vg-button {
   font-size: max(13px, 1.8vmin);
 }
 
-/* No roll to show. */
+/* Nothing to show. */
 .common-game > aside:empty {
   display: none;
 }
@@ -1250,6 +1250,29 @@ a.vg-button {
 
 .common-game > aside .vg-dial strong {
   font-size: 2.6vmin;
+}
+
+.common-game > aside > .timer {
+  width: 17vmin;
+  margin: 0 auto;
+}
+
+.common-game > aside > .timer strong {
+  font-size: 4vmin;
+}
+
+.common-game > aside > .timer.is-over strong {
+  font-size: 2.6vmin;
+}
+
+.common-game > aside .vg-counter {
+  gap: 1vmin;
+  padding: 0.8vmin 1.2vmin;
+  overflow-wrap: anywhere;
+}
+
+.common-game > aside .vg-counter strong {
+  font-size: 3vmin;
 }
 
 .common-game > aside .vg-result .vg-dial {
@@ -1575,6 +1598,97 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
   margin: 0 auto;
 }
 
+/* Timer and counters */
+
+.timer:is(.is-urgent, .is-over) {
+  --tone: var(--alert);
+}
+
+.timer:is(.is-urgent, .is-over) strong {
+  color: var(--alert);
+}
+
+.stack > .timer strong {
+  font-size: 40px;
+}
+
+.stack > .timer.is-over strong {
+  font-size: 26px;
+}
+
+.storyteller {
+  position: relative;
+}
+
+.timer-pop {
+  position: absolute;
+  z-index: 5;
+  top: 68px;
+  right: 14px;
+  width: min(360px, calc(100vw - 28px));
+  box-shadow: var(--shadow-popover);
+}
+
+/* Under the bar, which takes two lines on a phone. */
+@media (max-width: 760px) {
+  .timer-pop {
+    position: static;
+    width: auto;
+    margin: 8px 14px 0;
+  }
+}
+
+.timer-pop .vg-button,
+.timer-panel .vg-button {
+  flex: 1 1 auto;
+}
+
+.tools .is-running {
+  border-color: var(--brand-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.table-counter > strong {
+  overflow-wrap: anywhere;
+}
+
+.shared-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.shared-tools > .timer {
+  width: 92px;
+}
+
+.shared-tools > .timer strong {
+  font-size: 20px;
+}
+
+.shared-tools > .timer.is-over strong {
+  font-size: 15px;
+}
+
+.shared-tools > .vg-counter {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+
+.shared-tools > .vg-counter strong {
+  font-size: 24px;
+}
+
 /* The thread of the scenario: a line that links the scenes */
 .thread {
   margin: 0;
@@ -1758,13 +1872,23 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
 }
 
 @media (max-width: 1150px) {
-  .tools span {
+  .tools :not(.is-running) > span {
+    display: none;
+  }
+
+  .tools .is-running > svg {
     display: none;
   }
 
   .tools .vg-button {
     width: 44px;
     padding: 0;
+  }
+
+  .tools .vg-button.is-running {
+    width: auto;
+    min-width: 44px;
+    padding: 0 4px;
   }
 }
 

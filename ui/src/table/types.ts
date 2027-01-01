@@ -99,3 +99,28 @@ const games: Record<string, string> = {
 };
 
 export const gameName = (game: string, system?: LocalText | null) => (system ? say(system) : (games[game] ?? t`Autre jeu`));
+
+export interface TimerState {
+  /** Seconds it was given. */
+  total: number;
+  /** Seconds, negative once the time is up. */
+  left: number;
+  running: boolean;
+  /** Whether the players see it. */
+  shown: boolean;
+  /** When this device learnt it, by its own clock. */
+  at: number;
+}
+
+export interface Counter {
+  id: string;
+  name: string;
+  value: number;
+  shown: boolean;
+}
+
+export interface ToolsState {
+  timer: TimerState | null;
+  /** null when no team plays: there is nowhere to keep them. */
+  counters: Counter[] | null;
+}

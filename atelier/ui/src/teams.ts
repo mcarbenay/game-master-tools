@@ -24,6 +24,16 @@ export interface Team {
   campaigns: Record<string, { name: string; sessionId?: string | null; lastPlayed?: string | null }>;
   /** The oldest first. */
   journal: JournalLine[];
+  /** Of the whole team. Older tables have none. */
+  medias?: TeamMedia[];
+}
+
+/** file: its name in the workshop, made from its content. */
+export interface TeamMedia {
+  id: string;
+  kind: 'image' | 'sound';
+  name: string;
+  file: string;
 }
 
 export interface Character {
@@ -32,6 +42,9 @@ export interface Character {
   players: { id: string; name: string }[];
   traits: Record<string, number>;
   gauges: Record<string, { value: number; max?: number | null; counts?: number[] | null }>;
+  medias?: TeamMedia[];
+  /** Identifier of the chosen picture, otherwise the first one. */
+  portrait?: string | null;
 }
 
 export interface JournalLine {
@@ -69,6 +82,12 @@ export const teams = {
   read: async (id: string) => (await send<{ team: Team }>('GET', `/api/teams/${id}`)).team,
   remove: (id: string) => send('DELETE', `/api/teams/${id}`),
   fileAddress: (id: string) => `/api/teams/${id}/file`,
+  mediaAddress: (id: string, file: string) => `/api/teams/${id}/files/${file}`,
+};
+
+export const portraitOf = ({ medias = [], portrait }: Character) => {
+  const pictures = medias.filter((media) => media.kind === 'image');
+  return pictures.find((media) => media.id === portrait) ?? pictures[0];
 };
 
 /** The pack of a game, or null when this workshop does not have it. */

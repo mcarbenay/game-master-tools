@@ -26,6 +26,8 @@ export function useRemote() {
     teamId: null,
     playedScenes: [],
     journalVersion: 0,
+    teamMedias: [],
+    voices: { cooldown: 0, muted: false, mutedPlayers: [] },
   });
   const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);
@@ -107,4 +109,5 @@ export function useRemote() {
 }
 
 export type Remote = ReturnType<typeof useRemote>;
+export type Ask = ReturnType<typeof useRemote>['ask'];
 export type Send = ReturnType<typeof useRemote>['send'];

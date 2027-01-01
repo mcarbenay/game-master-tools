@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../ambiance/Icon';
 import { GaugeTile } from '../characters/GaugeTile';
 import { RollPanel } from '../characters/RollPanel';
 import { RollResult } from '../characters/RollResult';
@@ -7,7 +8,12 @@ import type { RollAnswer, SheetState } from '../characters/types';
 import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
 import { JournalView } from '../teams/JournalView';
 import { NoteForm } from '../teams/NoteForm';
+import { addOwnMedia } from '../teams/api';
+import { FirstMedias, useFirstMedias } from '../teams/FirstMedias';
+import { portraitOf } from '../teams/Medias';
 import { leave } from './api';
+import { MyCharacters } from './MyCharacters';
+import { PlayerSounds } from './PlayerSounds';
 import type { Person, RoomState } from './types';
 import type { AskRoom } from './useRoom';
 import { t } from '../i18n';
@@ -22,8 +28,10 @@ interface Props {
 }
 
 /** The phone of a player: the state of the character, the rolls, and what happens at the table. */
-export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal }, ask, problem, onLeft }: Props) {
-  const [tab, setTab] = useState<'rolls' | 'sheet' | 'journal' | 'table'>('rolls');
+export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal, teamMedias, voices, mine }, ask, problem, onLeft }: Props) {
+  const [tab, setTab] = useState<'rolls' | 'sheet' | 'sounds' | 'journal' | 'table'>('rolls');
+  const [preparing, setPreparing] = useState(false);
+  const firstMedias = useFirstMedias();
   const [rollId, setRollId] = useState<string | null>(null);
   const system = useSystem(address);
   const { playing, scene, screen, present, rolls } = room;
@@ -31,7 +39,14 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
   const others = characters.filter((one) => one.id !== sheet?.id);
   const waiting = others.find((one) => one.ask);
   const done = async (answer: Promise<unknown>) => (await answer) !== null;
+  const portrait = sheet && portraitOf(sheet.medias);
   const roll = ready ? system.rolls.find((one) => one.id === rollId) : undefined;
+
+  const create = async (name: string, files: File[]) => {
+    const id = await ask<string>('CreateCharacter', name);
+    if (id) await firstMedias.sendAll(files, (file) => addOwnMedia(id, file));
+  };
+  const pictures = teamMedias.filter((media) => media.kind === 'image');
 
   const actions: SheetActions = {
     rename: (name) => void ask('RenameCharacter', name),
@@ -61,6 +76,18 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
       {rolls.map((one) => (
         <RollResult key={one.id} {...one} />
       ))}
+      {pictures.length > 0 && (
+        <>
+          <h3>{team}</h3>
+          <div className="pictures">
+            {pictures.map((picture) => (
+              <a key={picture.id} href={picture.address} target="_blank" rel="noreferrer">
+                <img src={picture.address} alt={picture.name} loading="lazy" />
+              </a>
+            ))}
+          </div>
+        </>
+      )}
       <p>{t`À table : ${present.join(', ')}`}</p>
       <button type="button" className="vg-link" onClick={() => void leave().then(onLeft, () => {})}>
         {t`Ce n'est pas moi`}
@@ -71,6 +98,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
   return (
     <div className="player vg">
       <header className="vg-hero">
+        {portrait && <img className="portrait" src={portrait} alt="" />}
         <div>
           <h1 className="vg-name">{sheet?.name || me.name}</h1>
           <p className="vg-quiet">{sheet?.name ? me.name : playing || t`Joueur`}</p>
@@ -81,15 +109,26 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             <strong>{signed(sheet.penalty)}</strong>
           </div>
         )}
+        {mine.length > 0 && !preparing && (
+          <button type="button" className="vg-button is-icon" aria-label={t`Préparer mes personnages`} onClick={() => setPreparing(true)}>
+            <Icon name="settings" />
+          </button>
+        )}
       </header>
       <main>
         {problem && <p className="notice">{problem}</p>}
-        {!ready && (
+        {firstMedias.problem && (
+          <p className="notice" role="alert">
+            {firstMedias.problem}
+          </p>
+        )}
+        {preparing && <MyCharacters characters={mine} ask={ask} onClose={() => setPreparing(false)} />}
+        {!preparing && !ready && (
           <>
             {playing !== null && system && team && (
               <NewCharacter
                 title={t`Tu n'as pas encore de personnage dans « ${team} ».`}
-                onCreate={(name) => void ask('CreateCharacter', name)}
+                onCreate={(name, files) => void create(name, files)}
               />
             )}
             {table}
@@ -97,7 +136,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             {notes}
           </>
         )}
-        {ready && roll && (
+        {!preparing && ready && roll && (
           <RollPanel
             key={roll.id}
             system={system}
@@ -107,7 +146,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             onClose={() => setRollId(null)}
           />
         )}
-        {ready && !roll && (
+        {!preparing && ready && !roll && (
           <>
             {sheet.ask && (
               <div className="vg-ask">
@@ -162,6 +201,9 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
               <button type="button" className="vg-button" aria-pressed={tab === 'sheet'} onClick={() => setTab('sheet')}>
                 {t`Fiche`}
               </button>
+              <button type="button" className="vg-button" aria-pressed={tab === 'sounds'} onClick={() => setTab('sounds')}>
+                {t`Sons`}
+              </button>
               <button type="button" className="vg-button" aria-pressed={tab === 'journal'} onClick={() => setTab('journal')}>
                 {t`Journal`}
               </button>
@@ -184,9 +226,12 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                 <SheetEditor key={sheet.id} system={system} sheet={sheet} actions={actions} />
                 <details>
                   <summary>{t`Jouer aussi quelqu'un d'autre`}</summary>
-                  <NewCharacter onCreate={(name) => void ask('CreateCharacter', name)} />
+                  <NewCharacter onCreate={(name, files) => void create(name, files)} />
                 </details>
               </>
+            )}
+            {tab === 'sounds' && (
+              <PlayerSounds key={sheet.id} sheet={sheet} teamMedias={teamMedias} voices={voices} ask={ask} onPrepare={() => setPreparing(true)} />
             )}
             {tab === 'journal' && notes}
             {tab === 'table' && table}
@@ -197,15 +242,17 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
   );
 }
 
-function NewCharacter({ title, onCreate }: { title?: string; onCreate: (name: string) => void }) {
+function NewCharacter({ title, onCreate }: { title?: string; onCreate: (name: string, files: File[]) => void }) {
   const [name, setName] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   return (
     <form
       className="card"
       onSubmit={(event) => {
         event.preventDefault();
-        onCreate(name);
+        onCreate(name, files);
         setName('');
+        setFiles([]);
       }}
     >
       {title && <p>{title}</p>}
@@ -213,6 +260,7 @@ function NewCharacter({ title, onCreate }: { title?: string; onCreate: (name: st
         {t`Nom du personnage`}
         <input className="vg-input" required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
+      <FirstMedias files={files} onChange={setFiles} />
       <button type="submit" className="vg-button is-primary">
         {t`Créer mon personnage`}
       </button>

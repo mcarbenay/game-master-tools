@@ -12,7 +12,7 @@ public sealed partial class TeamStore : IDisposable
 {
     private const int MaxNameLength = 60;
     private const int MaxCharacters = 100;
-    private const long MaxFileLength = 50_000_000;
+    private const long MaxFileLength = 80_000_000;
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
     private readonly Lock _lock = new();
@@ -31,11 +31,12 @@ public sealed partial class TeamStore : IDisposable
         _logger = logger;
         _folder = Path.Combine(settings.DataDirectory, "equipes");
         Directory.CreateDirectory(_folder);
+        Files = new TeamFiles(_folder);
         foreach (string file in Directory.GetFiles(_folder, "*.json"))
         {
             try
             {
-                Team team = Read(File.ReadAllText(file));
+                Team team = Read(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(file))).Team;
                 _teams[team.Id] = team;
             }
             catch (Exception exception) when (exception is CampaignException or IOException or UnauthorizedAccessException)
@@ -47,7 +48,9 @@ public sealed partial class TeamStore : IDisposable
         _timer = new Timer(_ => Save());
     }
 
-    /// <summary>The list of the teams, of their characters or of their players.</summary>
+    public TeamFiles Files { get; }
+
+    /// <summary>The list of the teams, of their characters, of their players or of their medias.</summary>
     public event Action? Changed;
 
     /// <summary>Anything at all in a team.</summary>
@@ -92,7 +95,7 @@ public sealed partial class TeamStore : IDisposable
         return team.Id;
     }
 
-    public void Rename(string teamId, string name) => Listed(teamId, team =>
+    public void Rename(string teamId, string name) => Change(teamId, team =>
         team.Name = Clean(name) is { Length: > 0 } given ? given : throw new CampaignException(Texts.Say($"Donne un nom à l'équipe.")));
 
     public void Delete(string teamId)
@@ -103,6 +106,7 @@ public sealed partial class TeamStore : IDisposable
                 throw Gone();
             _dirty.Remove(teamId);
             File.Delete(FileOf(teamId));
+            Files.DeleteAll(teamId);
         }
         Changed?.Invoke();
     }
@@ -110,7 +114,7 @@ public sealed partial class TeamStore : IDisposable
     public string AddCharacter(string teamId, string name, IReadOnlyList<string> personIds)
     {
         string id = Guid.NewGuid().ToString("N");
-        Listed(teamId, team =>
+        Change(teamId, team =>
         {
             if (team.Characters.Count >= MaxCharacters)
                 throw new CampaignException(Texts.Say($"Cette équipe a déjà {MaxCharacters} personnages."));
@@ -133,10 +137,11 @@ public sealed partial class TeamStore : IDisposable
         || (string.Equals(player.Name, person.Name, StringComparison.OrdinalIgnoreCase) && _people.All.All(known => known.Id != player.Id)));
 
     /// <summary>The content of the file to keep, or to take to another table.</summary>
-    public (string Name, byte[] Content) Export(string teamId) => Read(teams =>
+    /// <param name="withFiles">With its pictures and its sounds.</param>
+    public (string Name, byte[] Content) Export(string teamId, bool withFiles) => Read(teams =>
     {
         Team team = teams.GetValueOrDefault(teamId) ?? throw Gone();
-        return (team.Name, JsonSerializer.SerializeToUtf8Bytes(new TeamFile(TeamFile.KnownFormat, team), AppJson.File));
+        return (team.Name, JsonSerializer.SerializeToUtf8Bytes(new TeamFile(TeamFile.KnownFormat, team) { Files = withFiles ? Files.Read(team) : null }, AppJson.File));
     });
 
     /// <summary>Adds the team of a file.</summary>
@@ -153,7 +158,8 @@ public sealed partial class TeamStore : IDisposable
             if (content.Length > MaxFileLength)
                 throw NotATeam();
         }
-        Team team = Read(System.Text.Encoding.UTF8.GetString(content.GetBuffer(), 0, (int)content.Length));
+        TeamFile file = Read(content.GetBuffer().AsMemory(0, (int)content.Length));
+        Team team = file.Team;
         lock (_lock)
         {
             if (_teams.GetValueOrDefault(team.Id) is { } known)
@@ -164,6 +170,11 @@ public sealed partial class TeamStore : IDisposable
                 // One step back, by hand.
                 File.Copy(FileOf(team.Id), FileOf(team.Id) + ".avant-import", overwrite: true);
             }
+            foreach ((string name, byte[] bytes) in file.Files ?? [])
+                Files.Write(team.Id, name, bytes);
+            // A copy of the workshop may have left before all of its files had arrived.
+            foreach (List<Media> medias in team.Characters.Select(character => character.Medias).Append(team.Medias))
+                medias.RemoveAll(media => Files.Find(team.Id, media.File) is null);
         }
         Add(team);
         return (team, null);
@@ -202,7 +213,8 @@ public sealed partial class TeamStore : IDisposable
         })];
     }
 
-    private void Listed(string teamId, Action<Team> update)
+    /// <summary>Like <see cref="Update(string, Action{Team})"/>, for what the lists show.</summary>
+    public void Change(string teamId, Action<Team> update)
     {
         Update(teamId, update);
         Changed?.Invoke();
@@ -212,7 +224,7 @@ public sealed partial class TeamStore : IDisposable
     {
         string teamId = Read(teams => teams.Values.FirstOrDefault(team => team.Characters.Exists(one => one.Id == characterId))?.Id)
             ?? throw NoCharacter();
-        Listed(teamId, team => change(team, team.Characters.Find(one => one.Id == characterId) ?? throw NoCharacter()));
+        Change(teamId, team => change(team, team.Characters.Find(one => one.Id == characterId) ?? throw NoCharacter()));
     }
 
     public static CampaignException NoCharacter() => new(Texts.Say($"Ce personnage n'est plus dans l'équipe."));
@@ -234,17 +246,21 @@ public sealed partial class TeamStore : IDisposable
 
     private static CampaignException NotATeam() => new(Texts.Say($"Ce fichier n'est pas une équipe, ou il est abîmé."));
 
-    private static Team Read(string text)
+    private static TeamFile Read(ReadOnlyMemory<byte> text)
     {
         try
         {
+            if (text.Span.StartsWith("\uFEFF"u8))
+                text = text[3..];
             using JsonDocument json = JsonDocument.Parse(text);
             if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > TeamFile.KnownFormat)
                 throw new CampaignException(Texts.Say($"Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie."));
-            Team? team = json.Deserialize<TeamFile>(Strict)?.Team;
-            // Its identifier becomes the name of a file.
-            if (team is not null && Identifier().IsMatch(team.Id) && team.Characters.All(character => character.Id.Length > 0))
-                return team;
+            TeamFile? file = json.Deserialize<TeamFile>(Strict);
+            // Its identifier becomes the name of a file, and so do those of its medias.
+            if (file?.Team is { } team && Identifier().IsMatch(team.Id) && team.Characters.All(character => character.Id.Length > 0)
+                && team.AllMedias.All(media => TeamFiles.IsName(media.File))
+                && (file.Files ?? []).All(one => TeamFiles.IsName(one.Key) && TeamFiles.NameOf(one.Value, Path.GetExtension(one.Key)) == one.Key))
+                return file;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
         {

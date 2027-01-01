@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import type { Send } from '../ambiance/useRemote';
+import type { AppState } from '../ambiance/types';
+import type { Ask, Send } from '../ambiance/useRemote';
 import { GaugeTile } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
-import type { Person } from '../people/types';
+import type { Person, RoomState } from '../people/types';
 import { AddCharacter } from '../teams/AddCharacter';
 import { CharacterOwners, playersText } from '../teams/CharacterOwners';
+import { MasterMedias } from '../teams/MasterMedias';
+import { portraitOf } from '../teams/Medias';
+import { MuteButton, PlayersSounds } from '../teams/PlayersSounds';
 import type { CharactersState, SystemPack } from '../characters/types';
 import { t } from '../i18n';
 
@@ -13,16 +17,21 @@ interface Props {
   system: SystemPack | null;
   people: Person[];
   send: Send;
+  ask: Ask;
+  state: AppState;
+  room: RoomState;
 }
 
 /** The state of each character, and their sheets when needed. */
-export function CharactersZone({ characters, system, people, send }: Props) {
+export function CharactersZone({ characters, system, people, send, ask, state, room }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const { sheets } = characters;
+  const { sheets, teamId, voices, teamMedias } = characters;
+  const medias = { send, voice: state.voice, live: true, shown: room.picture?.image ?? null };
 
   return (
     <section className="zone-body" aria-labelledby="zone-title">
       <h2 id="zone-title">{t`Personnages`}</h2>
+      {teamId && <PlayersSounds voices={voices} volume={state.volumes.voices} send={send} />}
       {!characters.system && <NoSystem />}
       {characters.system && sheets.length === 0 && (
         <p>{t`L'équipe n'a pas encore de personnage. Chaque joueur crée le sien sur son téléphone, ou tu l'ajoutes ici.`}</p>
@@ -30,6 +39,9 @@ export function CharactersZone({ characters, system, people, send }: Props) {
       {system &&
         sheets.map((sheet) => {
           const { id: characterId, players, name } = sheet;
+          const portrait = portraitOf(sheet.medias);
+          const playerIds = players.map((player) => player.id);
+          const muted = playerIds.length > 0 && playerIds.every((id) => voices.mutedPlayers.includes(id));
           const unfolded = characterId === openId;
           const actions = {
             rename: (next: string) => void send('RenameCharacter', characterId, next),
@@ -39,8 +51,16 @@ export function CharactersZone({ characters, system, people, send }: Props) {
           return (
             <article key={characterId} className="card">
               <div className="zone-head">
+                {portrait && <img className="portrait" src={portrait} alt="" />}
                 <h3>{name}</h3>
                 <span className="vg-quiet">{playersText(players)}</span>
+                {playerIds.length > 0 && (
+                  <MuteButton
+                    muted={muted}
+                    label={t`Couper les sons de ${playersText(players)}`}
+                    onMute={(next) => void send('MuteSounds', playerIds, next)}
+                  />
+                )}
                 <button
                   type="button"
                   className="vg-button"
@@ -64,13 +84,25 @@ export function CharactersZone({ characters, system, people, send }: Props) {
               {unfolded && (
                 <>
                   <SheetEditor system={system} sheet={sheet} actions={actions} />
+                  {sheet.medias.length > 0 && (
+                    <>
+                      <h4 className="label">{t`Images et sons`}</h4>
+                      <MasterMedias {...medias} teamId={teamId!} characterId={characterId} owner={name} medias={sheet.medias} />
+                    </>
+                  )}
                   <CharacterOwners id={characterId} name={name} players={players} people={people} send={send} />
                 </>
               )}
             </article>
           );
         })}
-      {system && characters.teamId && <AddCharacter teamId={characters.teamId} people={people} send={send} />}
+      {system && teamId && <AddCharacter teamId={teamId} people={people} ask={ask} />}
+      {teamId && teamMedias.length > 0 && (
+        <article className="card">
+          <h3>{t`Images et sons de l'équipe`}</h3>
+          <MasterMedias {...medias} teamId={teamId} characterId={null} owner={t`l'équipe`} medias={teamMedias} />
+        </article>
+      )}
     </section>
   );
 }

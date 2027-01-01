@@ -24,7 +24,7 @@ export function HomeScreen({ table, version, remote, updateReady, onSettings }: 
     window.scrollTo(0, 0);
   }, [teamId]);
 
-  if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} onClose={() => setTeamId(null)} />;
+  if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
 
   return (
     <div className="home vg">

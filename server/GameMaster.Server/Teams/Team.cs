@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
@@ -26,6 +27,13 @@ public sealed class Team
 
     /// <summary>The oldest first.</summary>
     public List<JournalLine> Journal { get; set; } = [];
+
+    /// <summary>Of the whole team: its arms, a picture of everyone, its war cry.</summary>
+    public List<Media> Medias { get; set; } = [];
+
+    /// <summary>With those of the characters.</summary>
+    [JsonIgnore]
+    public IEnumerable<Media> AllMedias => Medias.Concat(Characters.SelectMany(character => character.Medias));
 
     public CampaignRun RunOf(CampaignContent content)
     {
@@ -95,15 +103,19 @@ public sealed record JournalLine(
 public sealed record TeamFile(int Format, Team Team)
 {
     public const int KnownFormat = 1;
+
+    /// <summary>Pictures and sounds, by name. Only in the file that someone takes away.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, byte[]>? Files { get; init; }
 }
 
 /// <summary>A team as the game master sees it in a list.</summary>
 /// <param name="SentAt">When the workshop last received it as it is now, or null.</param>
 public sealed record TeamSummary(
     string Id, string Name, string Game, IReadOnlyList<CharacterSummary> Characters, IReadOnlyList<RunSummary> Campaigns,
-    DateTimeOffset? LastPlayed, DateTimeOffset? SentAt);
+    DateTimeOffset? LastPlayed, DateTimeOffset? SentAt, IReadOnlyList<ShownMedia> Medias);
 
-public sealed record CharacterSummary(string Id, string Name, IReadOnlyList<PlayerRef> Players);
+public sealed record CharacterSummary(string Id, string Name, IReadOnlyList<PlayerRef> Players, IReadOnlyList<ShownMedia> Medias);
 
 public sealed record RunSummary(string Id, string Name, string? SessionId, DateTimeOffset? LastPlayed);
 

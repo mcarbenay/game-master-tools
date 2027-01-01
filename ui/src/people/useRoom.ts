@@ -16,7 +16,7 @@ export function useRoom() {
   const [room, setRoom] = useState<RoomState | null>(null);
   /** undefined until the server has said who holds this device. */
   const [me, setMe] = useState<Person | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0 });
+  const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0, teamMedias: [], voices: { muted: false, wait: 0 }, mine: [] });
   const [problem, setProblem] = useState('');
   const [connected, setConnected] = useState(false);
   const link = useRef<HubConnection | null>(null);

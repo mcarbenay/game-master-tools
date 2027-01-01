@@ -108,5 +108,16 @@ public static class Texts
         ["Ce personnage n'est plus dans l'équipe."] = "This character is no longer in the team.",
         ["Donne un nom au personnage."] = "Give the character a name.",
         ["Ce fichier n'est pas une équipe, ou il est abîmé."] = "This file is not a team, or it is damaged.",
+        ["Ce fichier est trop gros ({0} Mo au plus)."] = "This file is too big ({0} MB at most).",
+        ["Il y a déjà {0} images et sons ici. Retires-en un d'abord."] = "There are already {0} pictures and sounds here. Remove one first.",
+        ["Les images et les sons de l'équipe prennent trop de place. Retires-en d'abord."] = "The pictures and sounds of the team take too much room. Remove some first.",
+        ["Donne un nom de {0} lettres au plus."] = "Give a name of {0} letters at most.",
+        ["Cette image ou ce son n'est plus là."] = "This picture or sound is no longer there.",
+        ["Ce fichier n'est ni une image ni un son que la table sait lire."] = "This file is neither a picture nor a sound that the table can read.",
+        ["Ce son est à un autre personnage."] = "This sound belongs to another character.",
+        ["Le MJ a coupé les sons."] = "The GM has muted the sounds.",
+        ["Encore {0} s avant le prochain son."] = "{0} s to go before the next sound.",
+        ["Un autre son est en cours. Attends qu'il finisse."] = "Another sound is playing. Wait until it ends.",
+        ["L'atelier n'a pas pu garder une image ou un son de l'équipe."] = "The workshop could not keep a picture or a sound of the team.",
     };
 }

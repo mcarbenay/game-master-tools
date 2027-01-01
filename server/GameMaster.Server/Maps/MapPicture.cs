@@ -26,7 +26,7 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
             if (_readable.TryGetValue(path, out bool readable))
                 return readable;
             using SKCodec? codec = SKCodec.Create(path);
-            readable = codec is not null && Fits(SizeOf(codec));
+            readable = codec is not null && Fits(SizeOf(codec, Side));
             if (!readable)
                 logger.LogWarning("Image de carte illisible pour l'écran des joueurs : {Path}", path);
             return _readable[path] = readable;
@@ -42,7 +42,7 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
             if (path != _path)
             {
                 _whole?.Dispose();
-                _whole = Load(path);
+                _whole = Load(path, Side);
                 _path = path;
             }
             if (_whole is not { } whole)
@@ -74,22 +74,23 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
     private static bool Fits(SKSizeI size) => (long)size.Width * size.Height <= MaxPixels;
 
     /// <summary>Some formats can be decoded smaller than they are.</summary>
-    private static SKSizeI SizeOf(SKCodec codec) =>
-        codec.GetScaledDimensions(Math.Min(1f, Side * 2f / Math.Max(codec.Info.Width, codec.Info.Height)));
+    private static SKSizeI SizeOf(SKCodec codec, int side) =>
+        codec.GetScaledDimensions(Math.Min(1f, side * 2f / Math.Max(codec.Info.Width, codec.Info.Height)));
 
-    private static SKImage? Load(string path)
+    /// <summary>A picture, upright and no larger than needed. Null when it cannot be read.</summary>
+    public static SKImage? Load(string path, int side)
     {
         using SKCodec? codec = SKCodec.Create(path);
         if (codec is null)
             return null;
-        SKSizeI size = SizeOf(codec);
+        SKSizeI size = SizeOf(codec, side);
         if (!Fits(size))
             return null;
         using SKBitmap decoded = new(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
         if (codec.GetPixels(decoded.Info, decoded.GetPixels()) is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
             return null;
 
-        float scale = Math.Min(1f, (float)Side / Math.Max(size.Width, size.Height));
+        float scale = Math.Min(1f, (float)side / Math.Max(size.Width, size.Height));
         int width = Math.Max(1, (int)(size.Width * scale));
         int height = Math.Max(1, (int)(size.Height * scale));
         bool sideways = codec.EncodedOrigin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop

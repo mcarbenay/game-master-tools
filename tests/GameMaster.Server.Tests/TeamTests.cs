@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
@@ -17,6 +18,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 using Xunit;
 
 namespace GameMaster.Server.Tests;
@@ -280,15 +282,18 @@ public sealed class TeamTests : IAsyncDisposable
     public async Task The_workshop_receives_the_team()
     {
         ConcurrentQueue<string> received = [];
-        int answer = 200;
+        ConcurrentQueue<string> files = [];
+        string[] missing = [];
+        int answer = 204;
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         await using WebApplication workshop = builder.Build();
         workshop.MapPost("/api/teams", async (HttpRequest request) =>
         {
             received.Enqueue(await new StreamReader(request.Body, Encoding.UTF8).ReadToEndAsync());
-            return Results.StatusCode(answer);
+            return answer == 0 ? Results.Ok(new { missing }) : Results.StatusCode(answer);
         });
+        workshop.MapPut("/api/teams/{id}/files/{name}", (string id, string name) => files.Enqueue($"{id}/{name}"));
         await workshop.StartAsync(Cancellation);
         string address = workshop.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
@@ -301,9 +306,182 @@ public sealed class TeamTests : IAsyncDisposable
         Assert.NotNull(Table.Status.Teams.Single().SentAt);
         Journal.Note(Ada, "Suite", secret: false);
         Assert.Null(Table.Status.Teams.Single().SentAt);
+
+        await Get<TeamMedias>().AddAsync(TeamId, null, "Cri.wav", new MemoryStream(Tone(1)), Cancellation);
+        string sound = Path.GetFileName(Table.Status.Teams.Single().Medias.Single().Address);
+        answer = 0;
+        missing = [sound];
+        await sender.SendAsync(TeamId, Cancellation);
+        Assert.Equal($"{TeamId}/{sound}", Assert.Single(files));
+        Journal.Note(Ada, "Fin", secret: false);
         answer = 409;
         await Assert.ThrowsAsync<CampaignException>(() => sender.SendAsync(TeamId, Cancellation));
         Assert.Null(Table.Status.Teams.Single().SentAt);
+    }
+
+    [Fact]
+    public async Task Players_add_their_medias_and_only_touch_their_own()
+    {
+        await PlayAsync();
+        Get<PeopleStore>().Join("Cléo");
+        Person cleo = Get<PeopleStore>().All.Single(person => person.Name == "Cléo");
+        string aude = Characters.Create(cleo, "Sœur Aude");
+        using HttpClient phone = _application.CreateClient();
+        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync($"/room/media?character={aude}&name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        await phone.PostAsJsonAsync("/accounts/players", new { Name = "Bob" }, Cancellation);
+        Assert.Equal(HttpStatusCode.BadRequest, (await phone.PostAsync($"/room/media?character={aude}&name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        string gautier = Characters.Create(Bob, "Gautier");
+        string team = TeamId;
+        // Prepared at home, before the next game.
+        Table.Close();
+
+        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync($"/room/media?character={gautier}&name=mon_portrait.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.PostAsync($"/room/media?character={gautier}&name=Cri.wav", new ByteArrayContent(Tone(12)), Cancellation)).StatusCode);
+        using (HttpResponseMessage refused = await phone.PostAsync($"/room/media?character={gautier}&name=notes.txt", new StringContent("bonjour à tous"), Cancellation))
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.PostAsync($"/table/teams/{team}/media?name=x.png", new ByteArrayContent(Picture()), Cancellation)).StatusCode);
+
+        OwnMedias mine = Assert.Single(Characters.SheetFor(Bob).Mine);
+        Assert.Equal(("Gautier", "Première équipe"), (mine.Name, mine.Team));
+        IReadOnlyList<ShownMedia> own = mine.Medias;
+        Assert.Equal(("mon portrait", MediaKind.Image, true), (own[0].Name, own[0].Kind, own[0].Portrait));
+        Assert.Equal(("Cri", MediaKind.Sound, 10f), (own[1].Name, own[1].Kind, own[1].Seconds));
+        using (SKBitmap image = SKBitmap.Decode(await phone.GetByteArrayAsync(own[0].Address, Cancellation)))
+            Assert.Equal((1600, 800), (image.Width, image.Height));
+
+        TeamMedias medias = Get<TeamMedias>();
+        Assert.Throws<CampaignException>(() => medias.Remove(team, own[0].Id, cleo));
+        Assert.Throws<CampaignException>(() => medias.SetPortrait(team, own[1].Id, Bob));
+        medias.Rename(team, own[1].Id, "  Montjoie ! ", Bob);
+        Assert.Equal("Montjoie !", Characters.SheetFor(Bob).Mine.Single().Medias[1].Name);
+        medias.Remove(team, own[0].Id, Bob);
+        Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync(own[0].Address, Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync($"/room/media/{team}/..%2F{team}.json", Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_player_waits_between_two_sounds_and_the_game_master_can_mute()
+    {
+        await PlayAsync();
+        Get<PeopleStore>().Join("Cléo");
+        Person cleo = Get<PeopleStore>().All.Single(person => person.Name == "Cléo");
+        Characters.Create(Bob, "Gautier");
+        Characters.Create(cleo, "Sœur Aude");
+        TeamMedias medias = Get<TeamMedias>();
+        await medias.AddAsync(TeamId, Characters.CharacterOf(Bob), "Cri.wav", new MemoryStream(Tone(1)), Cancellation);
+        await medias.AddAsync(TeamId, null, "Tous.wav", new MemoryStream(Tone(2)), Cancellation);
+        string cry = Characters.SheetFor(Bob).Sheet!.Medias.Single().Id;
+        string shared = Characters.SheetFor(Bob).TeamMedias.Single().Id;
+        Voices voices = Get<Voices>();
+        AudioService audio = Get<AudioService>();
+
+        Assert.Throws<CampaignException>(() => voices.Play(cleo, cry));
+        voices.Play(Bob, cry);
+        Assert.Equal(cry, audio.State.Voice);
+        Assert.Throws<CampaignException>(() => voices.Play(cleo, shared));
+        audio.StopVoice();
+        Assert.InRange(Characters.SheetFor(Bob).Voices.Wait, 28, 30);
+        Assert.Throws<CampaignException>(() => voices.Play(Bob, shared));
+        voices.Play(cleo, shared);
+
+        // The one who is heard is cut at once. The others go on.
+        voices.Mute([Bob.Id], true);
+        Assert.Equal(shared, audio.State.Voice);
+        voices.Mute([cleo.Id], true);
+        Assert.Null(audio.State.Voice);
+        _clock.Forward(TimeSpan.FromSeconds(31));
+        Assert.True(Characters.SheetFor(Bob).Voices.Muted);
+        Assert.Throws<CampaignException>(() => voices.Play(Bob, cry));
+        voices.Mute([Bob.Id], false);
+        voices.Mute(null, true);
+        Assert.Throws<CampaignException>(() => voices.Play(Bob, cry));
+        voices.Play(TeamId, shared);
+        voices.Play(TeamId, cry);
+        Assert.Equal(cry, audio.State.Voice);
+
+        // A new game starts with everyone able to speak.
+        Table.Close();
+        Table.Launch(Campaign, Session, null);
+        Assert.Equal(new PlayerVoices(false, 0), Characters.SheetFor(cleo).Voices);
+        voices.SetCooldown(0);
+        voices.Play(Bob, cry);
+        audio.StopVoice();
+        voices.Play(Bob, cry);
+    }
+
+    [Fact]
+    public async Task A_picture_goes_on_the_common_screen_until_the_next_scene_or_its_removal()
+    {
+        await PlayAsync();
+        Characters.Create(Bob, "Gautier");
+        await Get<TeamMedias>().AddAsync(TeamId, Characters.CharacterOf(Bob), "a.png", new MemoryStream(Picture()), Cancellation);
+        ShownMedia picture = Characters.SheetFor(Bob).Sheet!.Medias.Single();
+        Room room = Get<Room>();
+        Assert.Null(room.State.Picture);
+        room.Screen = ScreenMode.Join;
+        room.ShowPicture(picture.Id);
+        Assert.Equal((ScreenMode.Picture, new ShownPicture("Gautier", picture.Address)), (room.State.Screen, room.State.Picture));
+        room.HidePicture();
+        Assert.Equal((ScreenMode.Join, null), (room.State.Screen, room.State.Picture));
+        room.ShowPicture(picture.Id);
+        Get<TeamMedias>().Remove(TeamId, picture.Id);
+        Assert.Equal((ScreenMode.Scene, null), (room.State.Screen, room.State.Picture));
+    }
+
+    [Fact]
+    public async Task The_medias_travel_inside_the_file_of_the_team()
+    {
+        await PlayAsync();
+        Characters.Create(Bob, "Gautier");
+        await Get<TeamMedias>().AddAsync(TeamId, Characters.CharacterOf(Bob), "a.png", new MemoryStream(Picture()), Cancellation);
+        using HttpClient ada = await GameMasterAsync(_application);
+        byte[] file = await ada.GetByteArrayAsync($"/table/teams/{TeamId}/file", Cancellation);
+
+        await using WebApplicationFactory<Program> other = Start(_elsewhere);
+        using HttpClient zoe = await GameMasterAsync(other, "Zoé");
+        string text = Encoding.UTF8.GetString(file);
+        string name = Path.GetFileName(Characters.SheetFor(Bob).Sheet!.Medias.Single().Address);
+        foreach (string broken in new[] { text.Replace(name, "../../reglages.webp"), text.Replace(name, $"{new string('0', 32)}.webp") })
+            Assert.Equal(HttpStatusCode.BadRequest, (await zoe.PostAsync("/table/teams", new StringContent(broken), Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await zoe.PostAsync("/table/teams", new ByteArrayContent(file), Cancellation)).StatusCode);
+        ShownMedia media = other.Services.GetRequiredService<TableService>().Status.Teams.Single().Characters.Single().Medias.Single();
+        Assert.Equal(await ada.GetByteArrayAsync(media.Address, Cancellation), await zoe.GetByteArrayAsync(media.Address, Cancellation));
+        // The file of every day stays light.
+        other.Services.GetRequiredService<TeamStore>().SaveNow();
+        Assert.DoesNotContain("\"files\"", await File.ReadAllTextAsync(Path.Combine(_elsewhere.Path, "equipes", $"{TeamId}.json"), Cancellation));
+        other.Services.GetRequiredService<TableService>().DeleteTeam(TeamId);
+        Assert.Empty(Directory.GetDirectories(Path.Combine(_elsewhere.Path, "equipes")));
+    }
+
+    private static byte[] Picture()
+    {
+        using SKBitmap bitmap = new(2000, 1000);
+        bitmap.Erase(SKColors.Teal);
+        using SKData data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    /// <summary>A WAV file of one channel, 8 bits, 8 kHz.</summary>
+    private static byte[] Tone(int seconds)
+    {
+        using MemoryStream file = new();
+        using BinaryWriter writer = new(file);
+        int length = seconds * 8000;
+        writer.Write("RIFF"u8);
+        writer.Write(36 + length);
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(8000);
+        writer.Write(8000);
+        writer.Write((short)1);
+        writer.Write((short)8);
+        writer.Write("data"u8);
+        writer.Write(length);
+        for (int i = 0; i < length; i++)
+            writer.Write((byte)(128 + 40 * Math.Sin(i * 0.3)));
+        return file.ToArray();
     }
 
     private T Get<T>() where T : notnull => _application.Services.GetRequiredService<T>();

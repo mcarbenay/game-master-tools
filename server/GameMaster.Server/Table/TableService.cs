@@ -45,10 +45,11 @@ public sealed class TableService(
                     team.Id,
                     team.Name,
                     team.Game,
-                    [.. team.Characters.Select(one => new CharacterSummary(one.Id, one.Name, teams.PlayersOf(one)))],
+                    [.. team.Characters.Select(one => new CharacterSummary(one.Id, one.Name, teams.PlayersOf(one), ShownMedia.Of(team, one)))],
                     [.. team.Campaigns.Select(run => new RunSummary(run.Key, run.Value.Name, run.Value.SessionId, run.Value.LastPlayed))],
                     team.Campaigns.Values.Max(run => run.LastPlayed),
-                    sent.TryGetValue(team.Id, out DateTimeOffset at) && at == team.UpdatedAt ? at : null))
+                    sent.TryGetValue(team.Id, out DateTimeOffset at) && at == team.UpdatedAt ? at : null,
+                    ShownMedia.Of(team)))
                 .ToArray());
             lock (_lock)
             {

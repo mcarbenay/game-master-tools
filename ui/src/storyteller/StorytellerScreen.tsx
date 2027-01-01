@@ -20,6 +20,7 @@ import { t } from '../i18n';
 const shownToPlayers: Record<ScreenMode, string> = {
   scene: t`Les joueurs voient la scène`,
   map: t`Les joueurs voient la carte`,
+  picture: t`Les joueurs voient une image`,
   join: t`Les joueurs voient le QR code`,
   black: t`Écran noir`,
 };
@@ -260,7 +261,9 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
                 send={send}
               />
             ))}
-          {zone === 'characters' && <CharactersZone characters={characters} system={system} people={people} send={send} />}
+          {zone === 'characters' && (
+            <CharactersZone characters={characters} system={system} people={people} send={send} ask={remote.ask} state={state} room={room} />
+          )}
           {zone === 'actions' && (
             <ActionsZone
               key={characters.system}

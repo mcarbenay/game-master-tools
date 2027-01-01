@@ -20,6 +20,7 @@ public sealed class Room : IDisposable
     private readonly MapTable _maps;
     private readonly CharacterTable _characters;
     private readonly Journal _journal;
+    private readonly TeamStore _teams;
     private readonly AudioService _audio;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
@@ -27,10 +28,12 @@ public sealed class Room : IDisposable
     private volatile int _port = 5080;
     private volatile ScreenMode _screen;
     private volatile string? _sceneId;
+    private volatile string? _pictureId;
+    private volatile ScreenMode _beforePicture;
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, AudioService audio, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -38,6 +41,7 @@ public sealed class Room : IDisposable
         _maps = maps;
         _characters = characters;
         _journal = journal;
+        _teams = teams;
         _audio = audio;
         _hub = hub;
         _version = updates.Status.Current;
@@ -57,14 +61,17 @@ public sealed class Room : IDisposable
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
             ShownMap? map = screen == ScreenMode.Map ? _maps.Shown(MapImageAddress) : null;
+            ShownPicture? picture = screen == ScreenMode.Picture ? Picture() : null;
+            bool gone = (screen == ScreenMode.Map && map is null) || (screen == ScreenMode.Picture && picture is null);
             return new RoomState(
                 _version,
                 Texts.Language,
                 _people.NeedsGameMaster,
                 Playing(),
-                screen == ScreenMode.Map && map is null ? ScreenMode.Scene : screen,
-                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
+                gone ? ScreenMode.Scene : screen,
+                Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null || picture is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
                 map,
+                picture,
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
                 _characters.LastRolls);
@@ -91,6 +98,21 @@ public sealed class Room : IDisposable
             _screen = value;
             Send();
         }
+    }
+
+    public void ShowPicture(string mediaId)
+    {
+        if (_screen != ScreenMode.Picture)
+            _beforePicture = _screen;
+        _pictureId = mediaId;
+        Screen = ScreenMode.Picture;
+    }
+
+    /// <summary>Back to what the screen showed before the picture.</summary>
+    public void HidePicture()
+    {
+        if (_screen == ScreenMode.Picture)
+            Screen = _beforePicture;
     }
 
     public void Enter(string connection, string? personId, int port)
@@ -139,6 +161,7 @@ public sealed class Room : IDisposable
         WriteWhoIsThere();
         _screen = ScreenMode.Scene;
         _sceneId = null;
+        _pictureId = null;
         Send();
     }
 
@@ -150,12 +173,27 @@ public sealed class Room : IDisposable
         _sceneId = id;
         _journal.Scene(id, _table.PictureOf(id)!.Value.Title);
         bool mapped = _maps.OpenForScene(id);
-        if (_screen is ScreenMode.Scene or ScreenMode.Map)
+        if (_screen is ScreenMode.Scene or ScreenMode.Map or ScreenMode.Picture)
             _screen = mapped ? ScreenMode.Map : ScreenMode.Scene;
         Send();
     }
 
     private (string Title, string? ImagePath)? Shown() => _sceneId is { } id ? _table.PictureOf(id) : null;
+
+    private ShownPicture? Picture() => _pictureId is { } id && _table.Status.Active?.TeamId is { } teamId
+        ? _teams.Read(all =>
+        {
+            if (all.GetValueOrDefault(teamId) is not { } team)
+                return null;
+            if (team.Medias.Find(media => media.Id == id) is { Kind: MediaKind.Image } own)
+                return new ShownPicture(team.Name, ShownMedia.AddressOf(team, own));
+            return team.Characters
+                .Select(character => (character.Name, Media: character.Medias.Find(media => media.Id == id)))
+                .Where(found => found.Media is { Kind: MediaKind.Image })
+                .Select(found => new ShownPicture(found.Name, ShownMedia.AddressOf(team, found.Media!)))
+                .FirstOrDefault();
+        })
+        : null;
 
     private string? Playing() => _table.Status is { Active: { } active } status
         ? status.Campaigns.FirstOrDefault(c => c.Id == active.CampaignId)?.Name ?? ""

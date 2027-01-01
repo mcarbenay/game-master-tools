@@ -41,6 +41,13 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
   dans un fichier `.equipe`, et l'atelier en reçoit une copie après chaque partie.
+- **Images et sons des personnages** : chaque joueur prépare les siens depuis son téléphone,
+  à la création du personnage ou plus tard, même hors partie
+  (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe
+  dans ses réglages. Un son dure
+  10 secondes au plus et sort par les enceintes de la table ; chaque joueur attend ensuite
+  30 secondes, durée que le MJ règle. Le MJ coupe les sons d'un joueur ou de tous, et montre
+  une image sur l'écran partagé. Tout part avec l'équipe, dans son fichier et dans l'atelier.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
@@ -153,7 +160,7 @@ augmente à chaque fusion (`tools/version.sh`).
   Chaque futur module aura son dossier à côté.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
-- `server/GameMaster.Server/Teams` : les équipes, leur journal et l'envoi vers l'atelier.
+- `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.
 - `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur

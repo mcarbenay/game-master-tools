@@ -41,6 +41,9 @@ public sealed class AppSettings
     /// <summary>The last change of each team that the workshop has received, by team id.</summary>
     public Dictionary<string, DateTimeOffset> SentTeams { get; set; } = [];
 
+    /// <summary>Seconds that a player waits between two sounds of their character.</summary>
+    public int VoiceCooldown { get; set; } = 30;
+
     /// <summary>Address of the workshop, where campaigns are prepared.</summary>
     public string? Workshop { get; set; }
 }
@@ -72,6 +75,9 @@ public enum VolumeControl
     Music,
     Ambience,
     Effects,
+
+    /// <summary>The sounds of the characters, launched by the players.</summary>
+    Voices,
 }
 
 public sealed record BusVolumes
@@ -80,12 +86,14 @@ public sealed record BusVolumes
     public float Music { get; init; } = 0.9f;
     public float Ambience { get; init; } = 0.9f;
     public float Effects { get; init; } = 0.9f;
+    public float Voices { get; init; } = 0.9f;
 
     public BusVolumes With(VolumeControl control, float value) => control switch
     {
         VolumeControl.Master => this with { Master = value },
         VolumeControl.Music => this with { Music = value },
         VolumeControl.Ambience => this with { Ambience = value },
+        VolumeControl.Voices => this with { Voices = value },
         _ => this with { Effects = value },
     };
 }

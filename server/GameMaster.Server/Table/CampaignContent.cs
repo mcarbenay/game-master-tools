@@ -18,7 +18,8 @@ public sealed partial record CampaignContent(
     IReadOnlyList<CampaignContent.Session> Sessions,
     IReadOnlyList<CampaignContent.Scene> Scenes,
     IReadOnlyList<CampaignContent.Ambiance> Ambiances,
-    IReadOnlyList<CampaignContent.Media> Medias)
+    IReadOnlyList<CampaignContent.Media> Medias,
+    IReadOnlyList<CampaignContent.LoreEntry>? Lore = null)
 {
     public const string FileName = "campagne.json";
     private const int KnownFormat = 1;
@@ -32,11 +33,25 @@ public sealed partial record CampaignContent(
 
     public sealed record Header(string Id, string Name, string Game);
 
-    public sealed record Session(string Id, string Name, double Position);
+    /// <param name="Truth">What is really going on. Markdown, for the game master alone, like the other texts.</param>
+    public sealed record Session(
+        string Id, string Name, double Position, string Truth = "", string KnownToPlayers = "", string Intention = "");
 
     /// <param name="SessionId">Null for a generic step, offered in every session.</param>
     /// <param name="ImageId">The picture shown on the common screen.</param>
-    public sealed record Scene(string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position);
+    /// <param name="Text">Markdown. The entries it links to count among those of the scene.</param>
+    /// <param name="Reminders">What must not be forgotten, one per line.</param>
+    /// <param name="LoreIds">Useful entries that the text does not mention.</param>
+    public sealed record Scene(
+        string Id, string Name, string? SessionId, string? AmbianceId, string? ImageId, double Position,
+        string Text = "", string Reminders = "", IReadOnlyList<string>? LoreIds = null);
+
+    /// <param name="Type">"pnj", "lieu", "groupe" or "secret".</param>
+    /// <param name="Text">Markdown. A link to another entry is written <c>[@Name](fiche:id)</c>.</param>
+    /// <param name="KnownToPlayers">They may see its name, never its texts.</param>
+    /// <param name="Rolls">Useful rolls, one per line.</param>
+    public sealed record LoreEntry(
+        string Id, string Type, string Name, string Text = "", bool KnownToPlayers = false, string Acting = "", string Rolls = "");
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
     public sealed record Ambiance(
@@ -60,7 +75,7 @@ public sealed partial record CampaignContent(
     public static async Task<CampaignContent> ReadAsync(ZipArchive archive, CancellationToken cancellation)
     {
         if (archive.GetEntry(FileName) is not { Length: <= MaxLength } entry)
-            throw new CampaignException("Ce fichier n'est pas une campagne.");
+            throw new CampaignException(Texts.Say($"Ce fichier n'est pas une campagne."));
         await using Stream stream = await entry.OpenAsync(cancellation);
         return await ReadAsync(stream, cancellation);
     }
@@ -72,7 +87,7 @@ public sealed partial record CampaignContent(
             using JsonDocument json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
             // Checked first: the rest of a newer file may not have the expected shape.
             if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > KnownFormat)
-                throw new CampaignException("Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie.");
+                throw new CampaignException(Texts.Say($"Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie."));
             CampaignContent? content = json.Deserialize<CampaignContent>(Options);
             // The identifiers become names of folders and files.
             if (content is not null
@@ -84,7 +99,7 @@ public sealed partial record CampaignContent(
         {
             // Told below.
         }
-        throw new CampaignException("Ce fichier de campagne est abîmé.");
+        throw new CampaignException(Texts.Say($"Ce fichier de campagne est abîmé."));
     }
 
     public static bool IsIdentifier(string id) => Identifier().IsMatch(id);

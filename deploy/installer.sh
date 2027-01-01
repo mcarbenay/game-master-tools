@@ -51,7 +51,7 @@ systemctl --user enable --quiet "$nom"
 systemctl --user restart "$nom"
 
 for _ in $(seq 20); do
-  if curl -fs http://localhost:5080/sante >/dev/null 2>&1; then
+  if curl -fs http://localhost:5080/health >/dev/null 2>&1; then
     echo "C'est prêt, en version $version."
     echo "  Télécommande : http://$(hostname).local:5080 ou http://$(hostname -I | awk '{print $1}'):5080"
     echo "  Tes sons     : $HOME/$nom/sons (musiques, ambiances, effets)"

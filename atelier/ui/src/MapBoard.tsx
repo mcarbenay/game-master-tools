@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import { fileAddress, type GameMap, type MapPoint, type MapRoom } from './api';
 import { areaBetween, cellAt, shortName, type Cell } from './mapGrid';
+import { t } from './i18n';
 
 /** One of the fixed tools, or the id of the token to place. */
 export type MapTool = 'montrer' | 'piece' | 'depart' | (string & {});
@@ -55,13 +56,13 @@ export function MapBoard({ map, imageId, tool, onPress, onRoom }: Props) {
   };
 
   const cellSize = { width: 1 / columns, height: 1 / rows };
-  const description = rooms.map((room) => `${room.name} ${room.visible ? 'visible' : 'cachée'}`).join(', ');
+  const description = rooms.map((room) => `${room.name} ${room.visible ? t`visible` : t`cachée`}`).join(', ');
 
   return (
     <div
       className={imageId ? 'board pictured' : 'board'}
       role="img"
-      aria-label={`Carte ${map.name}${description && ` : ${description}`}`}
+      aria-label={description ? t`Carte ${map.name} : ${description}` : t`Carte ${map.name}`}
       style={{ '--columns': columns, '--rows': rows } as CSSProperties}
       onPointerDown={press}
       onPointerMove={(event) => tool === 'piece' && corner && setPointed(cellAt(pointUnder(event), map))}
@@ -75,12 +76,12 @@ export function MapBoard({ map, imageId, tool, onPress, onRoom }: Props) {
           <span>
             <strong>{room.name}</strong>
             <br />
-            {room.visible ? 'Visible au départ' : 'Cachée'}
+            {room.visible ? t`Visible au départ` : t`Cachée`}
           </span>
         </div>
       ))}
       <div className={tool === 'depart' ? 'token players chosen' : 'token players'} style={place({ ...start, ...cellSize })}>
-        <span>PJ</span>
+        <span>{t`PJ`}</span>
       </div>
       {tokens.map((token) => (
         <div key={token.id} className={tool === token.id ? 'token chosen' : 'token'} style={place({ ...token, ...cellSize })} title={token.name}>

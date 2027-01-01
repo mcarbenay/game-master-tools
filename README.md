@@ -15,7 +15,7 @@ réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagne
 
 ## Écran partagé, MJ et joueurs
 
-`http://<adresse du Pi>:5080/ecran` s'ouvre sur la télé. Au repos, il affiche un QR code :
+`http://<adresse du Pi>:5080/screen` s'ouvre sur la télé. Au repos, il affiche un QR code :
 le premier appareil qui le scanne devient le MJ, les suivants sont des joueurs. En partie,
 il montre le titre et l'illustration de la scène, et le MJ peut rappeler le QR code ou
 passer l'écran au noir. Le MJ ajoute ses autres tablettes et passe la main depuis ses réglages.
@@ -33,6 +33,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
   en joue une au hasard.
+- **Scénario, univers et PNJ** : l'écran du MJ montre le texte et les rappels de la
+  scène, le scénario de la session, les PNJ de la scène avec « Comment le jouer » et
+  leurs jets utiles, et une recherche dans tout l'univers. Le Pi ne donne ces textes
+  qu'au MJ.
 - Un volume par catégorie, un volume général et un bouton « Tout couper ».
 - Le choix de la sortie audio. Si elle est débranchée, le son passe sur une
   autre, puis revient quand elle est rebranchée.
@@ -40,6 +44,17 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 
 Formats : WAV, MP3, FLAC, OGG, Opus, M4A et AAC. Pour une boucle sans raccord,
 préférer WAV, FLAC ou OGG.
+
+## Langues
+
+L'interface existe en français et en anglais. Sur la table, le MJ choisit la langue de
+tous les écrans dans les Réglages. Dans l'atelier, chacun choisit la sienne sur la page
+d'accueil ; au départ, c'est celle du navigateur.
+
+Dans le code, un texte affiché s'écrit en français, avec `` t`…` `` dans les interfaces et
+`Texts.Say($"…")` dans les serveurs. Sa traduction va dans `i18n/en.ts` ou `Texts.cs`.
+`node tools/check-texts.mjs` signale celles qui manquent. Les adresses des pages et des
+serveurs sont en anglais.
 
 ## Installer sur le Raspberry Pi
 

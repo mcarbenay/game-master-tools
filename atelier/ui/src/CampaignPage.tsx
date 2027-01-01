@@ -8,7 +8,7 @@ import { CampaignSettings } from './CampaignSettings';
 import { useStore, type Entry } from './documentStore';
 import { SaveStatusLine, UndoRemoval } from './feedback';
 import { GenericStepsView } from './GenericStepsView';
-import { isLoreType, LORE_TYPES, loreTypes } from './labels';
+import { LORE_SLUGS, LORE_TYPES, loreTypes } from './labels';
 import { LibraryView } from './LibraryView';
 import { LoreView } from './LoreView';
 import { MapView } from './MapView';
@@ -16,6 +16,7 @@ import { SessionRail } from './SessionRail';
 import { SessionView } from './SessionView';
 import { campaigns, medias as mediaStore } from './stores';
 import { useCampaignContent } from './useCampaignContent';
+import { t } from './i18n';
 
 export function CampaignPage({ id, section }: { id: string; section: string }) {
   const [, navigate] = useLocation();
@@ -29,9 +30,9 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   if (campaignList.loading === 'ready' && !campaign) return <Redirect to="/" replace />;
 
   const requested = search.get('type');
-  const type = isLoreType(requested) ? requested : null;
-  const root = `/campagnes/${id}`;
-  const inLore = section === 'univers';
+  const type = loreTypes.find((key) => LORE_SLUGS[key] === requested) ?? null;
+  const root = `/campaigns/${id}`;
+  const inLore = section === 'lore';
   const states = [campaignList.loading, ...content.states];
 
   const rail = (href: string, label: string, on: boolean, count?: number) => (
@@ -42,10 +43,10 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   );
 
   const views: Record<string, () => ReactNode> = {
-    presentation: () =>
+    overview: () =>
       campaign && <CampaignSettings key={campaign.epoch} campaign={campaign} lore={lore.documents} medias={medias} root={root} />,
-    univers: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
-    medias: () => (
+    lore: () => <LoreView key={type} root={root} store={lore.store} scenes={scenes.documents} type={type} />,
+    media: () => (
       <CampaignMediaView
         root={root}
         medias={medias}
@@ -57,12 +58,12 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     ambiances: () => (
       <AmbianceView root={root} store={ambiances.store} medias={medias} scenes={scenes.documents} />
     ),
-    cartes: () => <MapView root={root} content={content} />,
-    bibliotheque: () => <LibraryView campaign={medias} />,
+    maps: () => <MapView root={root} content={content} />,
+    library: () => <LibraryView campaign={medias} />,
     session: () => <SessionView root={root} content={content} />,
-    etapes: () => <GenericStepsView root={root} content={content} />,
+    steps: () => <GenericStepsView root={root} content={content} />,
   };
-  if (!(section in views)) return <Redirect to={`${root}/univers`} replace />;
+  if (!(section in views)) return <Redirect to={`${root}/lore`} replace />;
 
   return (
     <>
@@ -75,10 +76,10 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         />
       </header>
       <div className="workshop">
-        <nav className="rail" aria-label="Contenu de la campagne">
+        <nav className="rail" aria-label={t`Contenu de la campagne`}>
           <label>
-            Campagne
-            <select value={id} onChange={(event) => navigate(`/campagnes/${event.target.value}/univers`)}>
+            {t`Campagne`}
+            <select value={id} onChange={(event) => navigate(`/campaigns/${event.target.value}/lore`)}>
               {campaignList.entries.map(({ document }) => (
                 <option key={document.id} value={document.id}>
                   {document.name}
@@ -86,35 +87,35 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
               ))}
             </select>
           </label>
-          {rail(`${root}/presentation`, 'Présentation', section === 'presentation')}
-          <h2>Univers</h2>
-          {rail(`${root}/univers`, 'Toutes les fiches', inLore && !type, lore.documents.length)}
+          {rail(`${root}/overview`, t`Présentation`, section === 'overview')}
+          <h2>{t`Univers`}</h2>
+          {rail(`${root}/lore`, t`Toutes les fiches`, inLore && !type, lore.documents.length)}
           {loreTypes.map((key) =>
             rail(
-              `${root}/univers?type=${key}`,
+              `${root}/lore?type=${LORE_SLUGS[key]}`,
               LORE_TYPES[key].many,
               inLore && type === key,
               lore.documents.filter((entry) => entry.type === key).length,
             ),
           )}
-          <h2>Médias</h2>
-          {rail(`${root}/medias`, 'Images et sons', section === 'medias', medias.entries.length)}
-          {rail(`${root}/ambiances`, 'Ambiances', section === 'ambiances', ambiances.documents.length)}
-          {rail(`${root}/cartes`, 'Cartes', section === 'cartes', maps.documents.length)}
-          {rail(`${root}/bibliotheque`, 'Bibliothèque commune', section === 'bibliotheque')}
+          <h2>{t`Médias`}</h2>
+          {rail(`${root}/media`, t`Images et sons`, section === 'media', medias.entries.length)}
+          {rail(`${root}/ambiances`, t`Ambiances`, section === 'ambiances', ambiances.documents.length)}
+          {rail(`${root}/maps`, t`Cartes`, section === 'maps', maps.documents.length)}
+          {rail(`${root}/library`, t`Bibliothèque commune`, section === 'library')}
           <SessionRail root={root} content={content} openedId={section === 'session' ? search.get('session') : null} />
-          {rail(`${root}/etapes`, 'Étapes génériques', section === 'etapes', scenes.documents.filter((scene) => !scene.sessionId).length)}
+          {rail(`${root}/steps`, t`Étapes génériques`, section === 'steps', scenes.documents.filter((scene) => !scene.sessionId).length)}
         </nav>
         {states.includes('failed') && (
           <main className="message" role="alert">
-            <p>Le serveur ne répond pas.</p>
+            <p>{t`Le serveur ne répond pas.`}</p>
             <button
               onClick={() => {
                 void campaigns.refresh();
                 content.refresh();
               }}
             >
-              Réessayer
+              {t`Réessayer`}
             </button>
           </main>
         )}

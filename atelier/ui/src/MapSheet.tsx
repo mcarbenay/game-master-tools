@@ -6,6 +6,7 @@ import { SaveProblem, useAttempt } from './feedback';
 import { MapBoard, type MapTool } from './MapBoard';
 import { areaBetween, cellAt, DEFAULT_RATIO, MAX_COLUMNS, newId, pointOf, roomAt, rowsFor, type Cell } from './mapGrid';
 import { SceneLinks } from './SceneLinks';
+import { locale, t } from './i18n';
 
 interface Props {
   entry: Entry<GameMap>;
@@ -33,14 +34,14 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
   }, [isNew]);
 
   const image = images.find((media) => media.id === document.imageId);
-  const sortedImages = [...images].sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
+  const sortedImages = [...images].sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
   const moved = tokens.find((token) => token.id === tool);
 
   const editRoom = (id: string, changes: Partial<MapRoom>) =>
     edit({ rooms: rooms.map((room) => (room.id === id ? { ...room, ...changes } : room)) });
 
   const addRoom = (from: Cell, to: Cell) => {
-    const room = { id: newId(), name: `Pièce ${rooms.length + 1}`, ...areaBetween(from, to, document), visible: false };
+    const room = { id: newId(), name: t`Pièce ${rooms.length + 1}`, ...areaBetween(from, to, document), visible: false };
     edit({ rooms: [...rooms, room] });
   };
 
@@ -90,15 +91,15 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
         <div className="map-area">
           <MapBoard map={document} imageId={image?.path ? image.id : null} tool={tool} onPress={press} onRoom={addRoom} />
           <p className="quiet" role="status">
-            {tool === 'montrer' && 'Clique sur une pièce pour décider si les joueurs la voient dès le départ.'}
-            {tool === 'piece' && 'Fais glisser la souris d’un coin à l’autre de la pièce, ou clique sur les deux coins.'}
-            {tool === 'depart' && 'Clique sur la case où les joueurs commencent.'}
-            {moved && `Clique sur la case où placer « ${moved.name} ».`}
+            {tool === 'montrer' && t`Clique sur une pièce pour décider si les joueurs la voient dès le départ.`}
+            {tool === 'piece' && t`Fais glisser la souris d’un coin à l’autre de la pièce, ou clique sur les deux coins.`}
+            {tool === 'depart' && t`Clique sur la case où les joueurs commencent.`}
+            {moved && t`Clique sur la case où placer « ${moved.name} ».`}
           </p>
         </div>
-        <aside className="map-side" aria-label="Réglages de la carte">
+        <aside className="map-side" aria-label={t`Réglages de la carte`}>
           <label>
-            Nom
+            {t`Nom`}
             <input
               ref={nameField}
               value={document.name}
@@ -107,39 +108,39 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
             />
           </label>
           <label>
-            Image de fond
+            {t`Image de fond`}
             <select value={document.imageId ?? ''} onChange={(event) => changeImage(event.target.value)}>
-              <option value="">Aucune, plan simple</option>
-              {document.imageId && !image && <option value={document.imageId}>Image retirée de la campagne</option>}
+              <option value="">{t`Aucune, plan simple`}</option>
+              {document.imageId && !image && <option value={document.imageId}>{t`Image retirée de la campagne`}</option>}
               {sortedImages.map((media) => (
                 <option key={media.id} value={media.id} disabled={!media.path}>
-                  {media.path ? media.name : `${media.name} (fichier absent)`}
+                  {media.path ? media.name : t`${media.name} (fichier absent)`}
                 </option>
               ))}
             </select>
           </label>
           {images.length === 0 && (
-            <Link href={`${root}/medias`} className="text-link start">
-              Ajouter des images à la campagne
+            <Link href={`${root}/media`} className="text-link start">
+              {t`Ajouter des images à la campagne`}
             </Link>
           )}
           <ColumnsField key={columns} columns={columns} onChange={changeColumns} />
-          {imageFailed && <p role="alert">Impossible de lire cette image. Réessaie.</p>}
+          {imageFailed && <p role="alert">{t`Impossible de lire cette image. Réessaie.`}</p>}
 
           <fieldset className="tools">
-            <legend>Outil</legend>
-            {toolButton('montrer', 'Montrer ou cacher une pièce')}
-            {toolButton('piece', 'Dessiner une pièce')}
+            <legend>{t`Outil`}</legend>
+            {toolButton('montrer', t`Montrer ou cacher une pièce`)}
+            {toolButton('piece', t`Dessiner une pièce`)}
           </fieldset>
 
           <fieldset className="tools">
-            <legend>Pions à placer</legend>
-            {toolButton('depart', 'Départ des joueurs')}
+            <legend>{t`Pions à placer`}</legend>
+            {toolButton('depart', t`Départ des joueurs`)}
             {tokens.map((token) => (
               <div key={token.id} className="map-item">
                 {toolButton(token.id, token.name)}
                 <button
-                  aria-label={`Supprimer le pion ${token.name}`}
+                  aria-label={t`Supprimer le pion ${token.name}`}
                   onClick={() => {
                     edit({ tokens: tokens.filter((other) => other !== token) });
                     if (tool === token.id) setTool('montrer');
@@ -154,8 +155,8 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
                 value={tokenName}
                 maxLength={200}
                 list="personnages"
-                aria-label="Nom du nouveau pion"
-                placeholder="Nouveau pion"
+                aria-label={t`Nom du nouveau pion`}
+                placeholder={t`Nouveau pion`}
                 onChange={(event) => setTokenName(event.target.value)}
               />
               <datalist id="personnages">
@@ -163,32 +164,32 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
                   <option key={name} value={name} />
                 ))}
               </datalist>
-              <button type="submit">Ajouter</button>
+              <button type="submit">{t`Ajouter`}</button>
             </form>
           </fieldset>
 
           <fieldset className="tools">
-            <legend>Pièces</legend>
-            {rooms.length === 0 && <span className="quiet">Aucune pour l’instant</span>}
+            <legend>{t`Pièces`}</legend>
+            {rooms.length === 0 && <span className="quiet">{t`Aucune pour l’instant`}</span>}
             {rooms.map((room) => (
               <div key={room.id} className="map-item">
                 <input
                   value={room.name}
                   maxLength={200}
-                  aria-label="Nom de la pièce"
+                  aria-label={t`Nom de la pièce`}
                   onChange={(event) => editRoom(room.id, { name: event.target.value })}
                 />
                 <label className="inline">
                   <input
                     type="checkbox"
                     checked={room.visible}
-                    aria-label={`${room.name} visible au départ`}
+                    aria-label={t`${room.name} visible au départ`}
                     onChange={(event) => editRoom(room.id, { visible: event.target.checked })}
                   />
-                  Visible
+                  {t`Visible`}
                 </label>
                 <button
-                  aria-label={`Supprimer la pièce ${room.name}`}
+                  aria-label={t`Supprimer la pièce ${room.name}`}
                   onClick={() => edit({ rooms: rooms.filter((other) => other !== room) })}
                 >
                   ×
@@ -199,9 +200,9 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
 
           <SceneLinks scenes={scenes} root={root} />
           <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
-            Supprimer la carte
+            {t`Supprimer la carte`}
           </button>
-          {failed && <p role="alert">Le serveur ne répond pas. La carte est toujours là.</p>}
+          {failed && <p role="alert">{t`Le serveur ne répond pas. La carte est toujours là.`}</p>}
         </aside>
       </div>
     </>
@@ -218,7 +219,7 @@ function ColumnsField({ columns, onChange }: { columns: number; onChange: (colum
   };
   return (
     <label>
-      Cases en largeur
+      {t`Cases en largeur`}
       <input
         type="number"
         min={2}
@@ -230,7 +231,7 @@ function ColumnsField({ columns, onChange }: { columns: number; onChange: (colum
           if (event.key === 'Enter') apply();
         }}
       />
-      <span className="quiet">Si l’image a déjà un quadrillage, compte ses cases.</span>
+      <span className="quiet">{t`Si l’image a déjà un quadrillage, compte ses cases.`}</span>
     </label>
   );
 }

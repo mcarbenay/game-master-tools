@@ -6,6 +6,7 @@ import type { LoreEntry } from './api';
 import { EntryMention, textExtensions } from './editorExtensions';
 import { LORE_TYPES } from './labels';
 import { plain } from './text';
+import { locale, t } from './i18n';
 
 interface Props {
   label: string;
@@ -53,7 +54,7 @@ export function TextEditor({ label, initialText, lore, onChange, onOpen }: Props
   const editor = useEditor({
     extensions: [
       ...textExtensions,
-      Placeholder.configure({ placeholder: 'Écris ici. Tape @ pour citer une fiche.' }),
+      Placeholder.configure({ placeholder: t`Écris ici. Tape @ pour citer une fiche.` }),
       EntryMention.configure({
         deleteTriggerWithBackspace: true,
         renderText: ({ node }) => nameOf(current.current.lore, node.attrs),
@@ -66,7 +67,7 @@ export function TextEditor({ label, initialText, lore, onChange, onOpen }: Props
               'data-id': node.attrs.id,
               'data-label': node.attrs.label,
               class: exists ? 'mention' : 'mention missing',
-              title: exists ? 'Ouvrir la fiche' : 'Cette fiche a été supprimée',
+              title: exists ? t`Ouvrir la fiche` : t`Cette fiche a été supprimée`,
             },
             nameOf(current.current.lore, node.attrs),
           ];
@@ -118,7 +119,7 @@ export function TextEditor({ label, initialText, lore, onChange, onOpen }: Props
       </div>
       <EditorContent editor={editor} />
       {place && (
-        <ul id={listId} className="choices" role="listbox" aria-label="Fiches à citer" style={placeNear(place)}>
+        <ul id={listId} className="choices" role="listbox" aria-label={t`Fiches à citer`} style={placeNear(place)}>
           {choices.map((entry, index) => (
             <li
               key={entry.id}
@@ -157,20 +158,20 @@ function Toolbar({ editor }: { editor: Editor }) {
   );
   const chain = () => editor.chain().focus();
   return (
-    <div className="toolbar" role="toolbar" aria-label="Mise en forme">
-      {button('Gras', on.bold, () => chain().toggleBold().run())}
-      {button('Italique', on.italic, () => chain().toggleItalic().run())}
-      {button('Titre', on.heading, () => chain().toggleHeading({ level: 2 }).run())}
-      {button('Liste', on.bulletList, () => chain().toggleBulletList().run())}
-      {button('Numéros', on.orderedList, () => chain().toggleOrderedList().run())}
-      {button('Citation', on.blockquote, () => chain().toggleBlockquote().run())}
+    <div className="toolbar" role="toolbar" aria-label={t`Mise en forme`}>
+      {button(t`Gras`, on.bold, () => chain().toggleBold().run())}
+      {button(t`Italique`, on.italic, () => chain().toggleItalic().run())}
+      {button(t`Titre`, on.heading, () => chain().toggleHeading({ level: 2 }).run())}
+      {button(t`Liste`, on.bulletList, () => chain().toggleBulletList().run())}
+      {button(t`Numéros`, on.orderedList, () => chain().toggleOrderedList().run())}
+      {button(t`Citation`, on.blockquote, () => chain().toggleBlockquote().run())}
     </div>
   );
 }
 
 /** The current name, or the one written at the time if the entry is gone. */
 const nameOf = (lore: LoreEntry[], link: { id?: string | null; label?: string | null }) =>
-  lore.find((entry) => entry.id === link.id)?.name || link.label || 'fiche supprimée';
+  lore.find((entry) => entry.id === link.id)?.name || link.label || t`fiche supprimée`;
 
 function findEntries(lore: LoreEntry[], query: string) {
   const wanted = plain(query).trim();
@@ -182,7 +183,7 @@ function findEntries(lore: LoreEntry[], query: string) {
   return lore
     .map((entry) => ({ entry, rank: rank(entry) }))
     .filter(({ rank }) => rank < 3)
-    .sort((a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name, 'fr'))
+    .sort((a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name, locale))
     .slice(0, MAX_CHOICES)
     .map(({ entry }) => entry);
 }

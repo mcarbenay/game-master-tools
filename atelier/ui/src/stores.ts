@@ -1,10 +1,10 @@
 import { collectionAt, type Ambiance, type Campaign, type GameMap, type LoreEntry, type Media, type Scene, type Session, type Versioned } from './api';
 import { DocumentStore } from './documentStore';
 
-export const campaigns = new DocumentStore<Campaign>(collectionAt('/api/campagnes'));
+export const campaigns = new DocumentStore<Campaign>(collectionAt('/api/campaigns'));
 
 /** Only the medias seen so far: the library is too large to be loaded whole. */
-export const medias = new DocumentStore<Media>(collectionAt('/api/medias'));
+export const medias = new DocumentStore<Media>(collectionAt('/api/media'));
 
 /** One store per campaign. It stays in memory, so that a save in progress can finish. */
 function perCampaign<T extends Versioned>(name: string) {
@@ -12,7 +12,7 @@ function perCampaign<T extends Versioned>(name: string) {
   const of = (campaignId: string) => {
     let store = stores.get(campaignId);
     if (!store) {
-      store = new DocumentStore<T>(collectionAt(`/api/campagnes/${campaignId}/${name}`));
+      store = new DocumentStore<T>(collectionAt(`/api/campaigns/${campaignId}/${name}`));
       stores.set(campaignId, store);
     }
     return store;
@@ -20,11 +20,11 @@ function perCampaign<T extends Versioned>(name: string) {
   return { of, all: () => [...stores.values()] };
 }
 
-const lore = perCampaign<LoreEntry>('fiches');
+const lore = perCampaign<LoreEntry>('lore');
 const ambiances = perCampaign<Ambiance>('ambiances');
 const sessions = perCampaign<Session>('sessions');
 const scenes = perCampaign<Scene>('scenes');
-const maps = perCampaign<GameMap>('cartes');
+const maps = perCampaign<GameMap>('maps');
 
 export const loreOf = lore.of;
 export const ambiancesOf = ambiances.of;

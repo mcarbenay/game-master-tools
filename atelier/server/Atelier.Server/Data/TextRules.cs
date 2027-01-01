@@ -9,13 +9,13 @@ public static class TextRules
     public static string? Check(string name, params ReadOnlySpan<string> texts)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return "Le nom est vide.";
+            return Texts.Say($"Le nom est vide.");
         if (name.Length > NameLength)
-            return $"Le nom dépasse {NameLength} caractères.";
+            return Texts.Say($"Le nom dépasse {NameLength} caractères.");
         foreach (string text in texts)
         {
             if (text.Length > TextLength)
-                return $"Un texte dépasse {TextLength} caractères.";
+                return Texts.Say($"Un texte dépasse {TextLength} caractères.");
         }
         return null;
     }

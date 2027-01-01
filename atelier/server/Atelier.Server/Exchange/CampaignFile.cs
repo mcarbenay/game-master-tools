@@ -37,13 +37,13 @@ public static class CampaignFile
         ZipArchive archive, JsonSerializerOptions options, CancellationToken cancellation)
     {
         if (archive.GetEntry(ContentName) is not { Length: <= MaxContentLength } entry)
-            throw new CampaignFileException("Ce fichier n’est pas une campagne.");
+            throw new CampaignFileException(Texts.Say($"Ce fichier n’est pas une campagne."));
         await using Stream stream = await entry.OpenAsync(cancellation);
         using JsonDocument json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellation);
         // Checked first: the rest of a newer file may not have the expected shape.
         if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > CampaignContent.CurrentFormat)
-            throw new CampaignFileException("Ce fichier vient d’une version plus récente de Viginti. Mets cet atelier à jour, puis réessaie.");
+            throw new CampaignFileException(Texts.Say($"Ce fichier vient d’une version plus récente de Viginti. Mets cet atelier à jour, puis réessaie."));
         CampaignContent? content = json.Deserialize<CampaignContent>(options);
-        return content?.IsConsistent() == true ? content : throw new CampaignFileException("Ce fichier de campagne est abîmé.");
+        return content?.IsConsistent() == true ? content : throw new CampaignFileException(Texts.Say($"Ce fichier de campagne est abîmé."));
     }
 }

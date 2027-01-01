@@ -113,8 +113,8 @@ public sealed class AudioService : BackgroundService
         if (missing > 0)
         {
             throw new KeyNotFoundException(missing == 1
-                ? $"Un son de la scène « {scene.Name} » n'est plus dans la bibliothèque."
-                : $"{missing} sons de la scène « {scene.Name} » ne sont plus dans la bibliothèque.");
+                ? Texts.Say($"Un son de la scène « {scene.Name} » n'est plus dans la bibliothèque.")
+                : Texts.Say($"{missing} sons de la scène « {scene.Name} » ne sont plus dans la bibliothèque."));
         }
     }
 
@@ -365,7 +365,7 @@ public sealed class AudioService : BackgroundService
     }
 
     private Sound Require(string soundId) =>
-        _library.Find(soundId) ?? throw new KeyNotFoundException("Ce son n'est plus dans la bibliothèque.");
+        _library.Find(soundId) ?? throw new KeyNotFoundException(Texts.Say($"Ce son n'est plus dans la bibliothèque."));
 
     // The end of a sound is announced on the audio thread, which must never wait for a lock.
     private void OnMusicEnded(Voice voice) => Task.Run(() =>

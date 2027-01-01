@@ -6,6 +6,7 @@ import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { SceneLinks } from './SceneLinks';
 import type { CampaignMedias } from './useCampaignMedias';
+import { locale, plural, t } from './i18n';
 
 interface Props {
   root: string;
@@ -22,7 +23,7 @@ export function AmbianceView({ root, store, medias, scenes }: Props) {
   const [failed, attempt] = useAttempt();
 
   const addressOf = (id: string) => `${root}/ambiances?ambiance=${id}`;
-  const sorted = [...entries].sort((a, b) => a.document.name.localeCompare(b.document.name, 'fr', { numeric: true }));
+  const sorted = [...entries].sort((a, b) => a.document.name.localeCompare(b.document.name, locale, { numeric: true }));
   const opened = entries.find((entry) => entry.document.id === search.get('ambiance'));
   const first = sorted[0]?.document.id;
   // The address always names the open ambiance: renaming it may move it in the list.
@@ -32,27 +33,27 @@ export function AmbianceView({ root, store, medias, scenes }: Props) {
 
   const create = () =>
     attempt(async () => {
-      const ambiance = await store.create({ name: 'Nouvelle ambiance' });
+      const ambiance = await store.create({ name: t`Nouvelle ambiance` });
       setJustCreated(ambiance.id);
       navigate(addressOf(ambiance.id));
     });
 
   return (
     <main className="columns">
-      <section className="list" aria-label="Ambiances">
+      <section className="list" aria-label={t`Ambiances`}>
         <div className="row spread">
-          <h1>Ambiances</h1>
-          <button onClick={create}>Nouvelle</button>
+          <h1>{t`Ambiances`}</h1>
+          <button onClick={create}>{t`Nouvelle`}</button>
         </div>
-        {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+        {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
         {sorted.length === 0 && (
-          <p className="quiet">Une ambiance réunit une musique, des fonds sonores, des effets et une lumière.</p>
+          <p className="quiet">{t`Une ambiance réunit une musique, des fonds sonores, des effets et une lumière.`}</p>
         )}
         <ul>
           {sorted.map(({ document }) => (
             <li key={document.id}>
               <Link href={addressOf(document.id)} aria-current={document === opened?.document ? 'true' : undefined}>
-                <strong>{document.name.trim() || 'Sans nom'}</strong>
+                <strong>{document.name.trim() || t`Sans nom`}</strong>
                 <span className="quiet">
                   {document.light && <span className="swatch" style={{ background: document.light.color }} />}
                   {describe(document)}
@@ -79,8 +80,8 @@ export function AmbianceView({ root, store, medias, scenes }: Props) {
 
 function describe(ambiance: Ambiance) {
   const count = soundsOf(ambiance).size;
-  const sounds = count === 0 ? 'Aucun son' : `${count} son${count > 1 ? 's' : ''}`;
-  return ambiance.general ? `${sounds}, générale` : sounds;
+  const sounds = count === 0 ? t`Aucun son` : plural(count, t`${count} son`, t`${count} sons`);
+  return ambiance.general ? t`${sounds}, générale` : sounds;
 }
 
 interface SheetProps {
@@ -105,30 +106,30 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
   }, [isNew]);
 
   const ofKind = (kind: MediaKind) =>
-    medias.filter((media) => media.kind === kind).sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
+    medias.filter((media) => media.kind === kind).sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
   const nameOf = (id: string) => {
     const media = medias.find((other) => other.id === id);
-    if (!media) return 'Son retiré de la campagne';
-    return media.path ? media.name : `${media.name} (fichier absent)`;
+    if (!media) return t`Son retiré de la campagne`;
+    return media.path ? media.name : t`${media.name} (fichier absent)`;
   };
   const musics = ofKind('musique');
   const unusedBackgrounds = ofKind('fond').filter((media) => !backgrounds.some((sound) => sound.mediaId === media.id));
   // An effect stays visible here even if its type was changed afterwards.
   const effects = [...new Set([...ofKind('effet').map((media) => media.id), ...effectIds])];
-  const none = (what: string) => (
+  const none = (reason: string) => (
     <span className="quiet">
-      Aucun {what} dans la campagne.{' '}
-      <Link href={`${root}/medias`} className="text-link">
-        En ajouter
+      {reason}{' '}
+      <Link href={`${root}/media`} className="text-link">
+        {t`En ajouter`}
       </Link>
     </span>
   );
 
   return (
-    <section className="sheet" aria-label="Ambiance ouverte">
+    <section className="sheet" aria-label={t`Ambiance ouverte`}>
       <SaveProblem store={store} entry={entry} />
       <label>
-        Nom
+        {t`Nom`}
         <input
           ref={nameField}
           value={document.name}
@@ -138,9 +139,9 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
       </label>
 
       <fieldset>
-        <legend>Musique</legend>
+        <legend>{t`Musique`}</legend>
         <select
-          aria-label="Musique"
+          aria-label={t`Musique`}
           value={music.mode === 'jouer' ? (music.mediaId ?? '') : music.mode}
           onChange={({ target: { value } }) =>
             edit({
@@ -151,8 +152,8 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             })
           }
         >
-          <option value="garder">Garder la musique en cours</option>
-          <option value="silence">Silence</option>
+          <option value="garder">{t`Garder la musique en cours`}</option>
+          <option value="silence">{t`Silence`}</option>
           {music.mediaId && !musics.some((media) => media.id === music.mediaId) && (
             <option value={music.mediaId}>{nameOf(music.mediaId)}</option>
           )}
@@ -171,11 +172,11 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             onVolume={(volume) => edit({ music: { ...music, volume } })}
           />
         )}
-        {musics.length === 0 && none('morceau')}
+        {musics.length === 0 && none(t`Aucun morceau dans la campagne.`)}
       </fieldset>
 
       <fieldset>
-        <legend>Fonds sonores, en boucle</legend>
+        <legend>{t`Fonds sonores, en boucle`}</legend>
         {backgrounds.map((sound) => (
           <SoundRow
             key={sound.mediaId}
@@ -190,11 +191,11 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
         ))}
         {unusedBackgrounds.length > 0 && (
           <select
-            aria-label="Ajouter un fond sonore"
+            aria-label={t`Ajouter un fond sonore`}
             value=""
             onChange={(event) => edit({ backgrounds: [...backgrounds, { mediaId: event.target.value, volume: 50 }] })}
           >
-            <option value="">Ajouter un fond sonore…</option>
+            <option value="">{t`Ajouter un fond sonore…`}</option>
             {unusedBackgrounds.map((media) => (
               <option key={media.id} value={media.id}>
                 {nameOf(media.id)}
@@ -202,11 +203,11 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             ))}
           </select>
         )}
-        {unusedBackgrounds.length === 0 && backgrounds.length === 0 && none('fond sonore')}
+        {unusedBackgrounds.length === 0 && backgrounds.length === 0 && none(t`Aucun fond sonore dans la campagne.`)}
       </fieldset>
 
       <fieldset>
-        <legend>Effets à portée de main</legend>
+        <legend>{t`Effets à portée de main`}</legend>
         <div className="toolbar">
           {effects.map((id) => {
             const on = effectIds.includes(id);
@@ -221,23 +222,23 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             );
           })}
         </div>
-        {effects.length === 0 && none('effet')}
+        {effects.length === 0 && none(t`Aucun effet dans la campagne.`)}
       </fieldset>
 
       <fieldset>
-        <legend>Lumière</legend>
+        <legend>{t`Lumière`}</legend>
         <label className="check">
           <input
             type="checkbox"
             checked={light !== null}
             onChange={(event) => edit({ light: event.target.checked ? { color: '#ffb35c', power: 60 } : null })}
           />
-          Changer la lumière
+          {t`Changer la lumière`}
         </label>
         {light && (
           <div className="row light">
             <label>
-              Couleur
+              {t`Couleur`}
               <input
                 type="color"
                 value={light.color}
@@ -245,7 +246,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
               />
             </label>
             <label className="grow">
-              Puissance : {light.power} %
+              {t`Puissance : ${light.power} %`}
               <input
                 type="range"
                 min={0}
@@ -257,7 +258,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
           </div>
         )}
         <p className="quiet">
-          Tu choisis une couleur, pas des lampes : chaque table l’envoie aux siennes, donc l’ambiance marche aussi chez les autres.
+          {t`Tu choisis une couleur, pas des lampes : chaque table l’envoie aux siennes, donc l’ambiance marche aussi chez les autres.`}
         </p>
       </fieldset>
 
@@ -267,13 +268,13 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
           checked={document.general}
           onChange={(event) => edit({ general: event.target.checked })}
         />
-        Ambiance générale, proposée au conteur dans toutes les scènes
+        {t`Ambiance générale, proposée au conteur dans toutes les scènes`}
       </label>
       <SceneLinks scenes={scenes} root={root} />
       <button className="danger start" onClick={() => attempt(() => store.remove(document.id))}>
-        Supprimer l’ambiance
+        {t`Supprimer l’ambiance`}
       </button>
-      {failed && <p role="alert">Le serveur ne répond pas. L’ambiance est toujours là.</p>}
+      {failed && <p role="alert">{t`Le serveur ne répond pas. L’ambiance est toujours là.`}</p>}
     </section>
   );
 }
@@ -299,10 +300,10 @@ function SoundRow({ name, hideName, mediaId, volume, onVolume, onRemove }: Sound
       {!hideName && <strong>{name}</strong>}
       <audio key={mediaId} ref={player} src={fileAddress(mediaId)} controls controlsList="nodownload noplaybackrate" loop preload="none" />
       <label>
-        Volume : {volume} %
+        {t`Volume : ${volume} %`}
         <input
           type="range"
-          aria-label={`Volume de ${name}`}
+          aria-label={t`Volume de ${name}`}
           min={0}
           max={100}
           value={volume}
@@ -310,8 +311,8 @@ function SoundRow({ name, hideName, mediaId, volume, onVolume, onRemove }: Sound
         />
       </label>
       {onRemove && (
-        <button onClick={onRemove} aria-label={`Retirer ${name}`}>
-          Retirer
+        <button onClick={onRemove} aria-label={t`Retirer ${name}`}>
+          {t`Retirer`}
         </button>
       )}
     </div>

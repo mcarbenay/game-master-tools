@@ -9,7 +9,7 @@ public static class CampaignCollection
     /// <summary>Addresses under a campaign, which answer 404 when it does not exist.</summary>
     public static RouteGroupBuilder MapCampaignGroup(this IEndpointRouteBuilder routes, string name)
     {
-        RouteGroupBuilder group = routes.MapGroup($"/api/campagnes/{{campaignId}}/{name}");
+        RouteGroupBuilder group = routes.MapGroup($"/api/campaigns/{{campaignId}}/{name}");
         group.AddEndpointFilter(async (context, next) =>
         {
             HttpContext http = context.HttpContext;
@@ -35,7 +35,7 @@ public static class CampaignCollection
         group.MapDelete("/{id}", async (string campaignId, string id, AtelierDatabase database, CancellationToken cancellation) =>
             await collection(database).DeleteAsync(In<T>(campaignId), id, cancellation) ? Results.NoContent() : Results.NotFound());
 
-        group.MapPut("/{id}/restauration", async (string campaignId, string id, AtelierDatabase database, CancellationToken cancellation) =>
+        group.MapPut("/{id}/restore", async (string campaignId, string id, AtelierDatabase database, CancellationToken cancellation) =>
             await collection(database).RestoreAsync(In<T>(campaignId), id, cancellation) is { } document
                 ? Results.Ok(document)
                 : Results.NotFound());

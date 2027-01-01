@@ -10,12 +10,13 @@ import { HomeScreen } from './table/HomeScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { useUpdates } from './updates/useUpdates';
+import { t } from './i18n';
 
-const isCommonScreen = location.pathname.startsWith('/ecran');
+const isCommonScreen = location.pathname.startsWith('/screen');
 
 export function App() {
   const { room, me, reconnect } = useRoom();
-  const [invitation] = useState(() => new URLSearchParams(location.search).get('mj'));
+  const [invitation] = useState(() => new URLSearchParams(location.search).get('invite'));
   const [accepting, setAccepting] = useState(invitation !== null);
   const [problem, setProblem] = useState('');
 
@@ -28,9 +29,9 @@ export function App() {
       .finally(() => setAccepting(false));
   }, [invitation, reconnect]);
 
-  if (!room || accepting) return <p className="waiting">Connexion à la table…</p>;
+  if (!room || accepting) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (isCommonScreen) return <CommonScreen room={room} />;
-  if (me === undefined) return <p className="waiting">Connexion à la table…</p>;
+  if (me === undefined) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (me?.gameMaster) return <GameMasterApp room={room} />;
   if (me && !room.needsGameMaster) return <PlayerScreen me={me} room={room} onLeft={reconnect} />;
   return <WelcomeScreen key={problem} room={room} problem={problem} onArrived={reconnect} />;
@@ -52,7 +53,7 @@ function GameMasterApp({ room }: { room: RoomState }) {
     window.scrollTo(0, 0);
   }, [settings, playing]);
 
-  if (!state || !table) return <p className="waiting">Connexion à la table…</p>;
+  if (!state || !table) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (settings) {
     return (
       <SettingsScreen remote={remote} state={state} updates={updates} room={room} onClose={() => setSettings(false)} />

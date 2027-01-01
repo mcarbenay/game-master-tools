@@ -4,6 +4,7 @@ import type { Scene } from './api';
 import { useAttempt } from './feedback';
 import { DRAGGED_SCENE, inOrder, lastPosition, missingIn, moveScene, sceneAddress } from './scenario';
 import type { CampaignContent } from './useCampaignContent';
+import { t } from './i18n';
 
 interface Props {
   root: string;
@@ -25,7 +26,6 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
   const imageIds = new Set(medias.entries.map((entry) => entry.document.id));
   const mapIds = new Set(maps.documents.map((map) => map.id));
   const move = (id: string, index: number) => moveScene(scenes.store, scenes.documents, id, sessionId, index);
-  const what = sessionId ? 'scène' : 'étape';
 
   const create = (event: FormEvent) => {
     event.preventDefault();
@@ -40,9 +40,9 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
   const stateOf = (scene: Scene) => {
     const missing = missingIn(scene, ambianceIds, imageIds, mapIds);
     return missing.length > 0 ? (
-      <span className="warn">Manque : {missing.join(', ')}</span>
+      <span className="warn">{t`Manque : ${missing.join(', ')}`}</span>
     ) : (
-      <span className="ready">Prête</span>
+      <span className="ready">{t`Prête`}</span>
     );
   };
 
@@ -72,17 +72,17 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
               draggable
               onDragStart={(event) => event.dataTransfer.setData(DRAGGED_SCENE, scene.id)}
             >
-              <strong>{scene.name.trim() || 'Sans nom'}</strong>
+              <strong>{scene.name.trim() || t`Sans nom`}</strong>
               {stateOf(scene)}
             </Link>
             <span className="order">
-              <button disabled={index === 0} onClick={() => move(scene.id, index - 1)} aria-label={`Monter ${scene.name}`}>
+              <button disabled={index === 0} onClick={() => move(scene.id, index - 1)} aria-label={t`Monter ${scene.name}`}>
                 ↑
               </button>
               <button
                 disabled={index === own.length - 1}
                 onClick={() => move(scene.id, index + 1)}
-                aria-label={`Descendre ${scene.name}`}
+                aria-label={t`Descendre ${scene.name}`}
               >
                 ↓
               </button>
@@ -95,12 +95,12 @@ export function SceneList({ root, content, sessionId, openedId }: Props) {
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}
-          aria-label={`Nom de la nouvelle ${what}`}
-          placeholder={`Nouvelle ${what}`}
+          aria-label={sessionId ? t`Nom de la nouvelle scène` : t`Nom de la nouvelle étape`}
+          placeholder={sessionId ? t`Nouvelle scène` : t`Nouvelle étape`}
         />
-        <button type="submit">Ajouter</button>
+        <button type="submit">{t`Ajouter`}</button>
       </form>
-      {failed && <p role="alert">Le serveur ne répond pas. Réessaie.</p>}
+      {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { matches } from '../ambiance/search';
 import { categories, SoundPanel } from '../ambiance/SoundPanel';
 import type { AppState, Category, Sound } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import { t } from '../i18n';
 
 interface Props {
   state: AppState;
@@ -20,24 +21,24 @@ export function SoundLibrary({ state, sounds, editing, onEditing, onClose, send 
   const visible = sounds.filter((s) => matches(s, search));
 
   return (
-    <section className="library" aria-label="Tous les sons">
+    <section className="library" aria-label={t`Tous les sons`}>
       <div className="library-head">
         <button type="button" className="vg-button" onClick={onClose}>
-          Revenir aux effets
+          {t`Revenir aux effets`}
         </button>
         <input
           type="search"
           className="vg-input"
-          placeholder="Rechercher un son"
-          aria-label="Rechercher un son"
+          placeholder={t`Rechercher un son`}
+          aria-label={t`Rechercher un son`}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <button type="button" className="vg-link" aria-pressed={editing} onClick={() => onEditing(!editing)}>
-          {editing ? 'Terminer' : 'Modifier'}
+          {editing ? t`Terminer` : t`Modifier`}
         </button>
       </div>
-      <nav className="tabs" aria-label="Catégories">
+      <nav className="tabs" aria-label={t`Catégories`}>
         {categories.map((c) => (
           <button key={c.id} type="button" className={c.id} aria-pressed={tab === c.id} onClick={() => setTab(c.id)}>
             {c.title}

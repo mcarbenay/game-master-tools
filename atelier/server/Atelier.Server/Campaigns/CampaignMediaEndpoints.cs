@@ -9,7 +9,7 @@ public static class CampaignMediaEndpoints
 {
     public static void MapCampaignMedias(this IEndpointRouteBuilder routes)
     {
-        RouteGroupBuilder group = routes.MapCampaignGroup("medias");
+        RouteGroupBuilder group = routes.MapCampaignGroup("media");
 
         group.MapGet("/", async (string campaignId, AtelierDatabase database, MediaCatalog catalog, CancellationToken cancellation) =>
         {

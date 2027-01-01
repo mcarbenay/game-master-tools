@@ -1,3 +1,5 @@
+import { language } from './i18n';
+
 export interface Versioned {
   id: string;
   version: number;
@@ -101,7 +103,7 @@ export interface GameMap extends Versioned {
 }
 
 export interface LibraryStatus {
-  state: 'lecture' | 'a-jour' | 'introuvable' | 'erreur';
+  state: 'reading' | 'ready' | 'missing' | 'failed';
   done: number;
   total: number;
   unreadable: number;
@@ -120,7 +122,7 @@ async function send<T>(method: string, address: string, body?: object): Promise<
   const isFile = body instanceof Blob;
   const answer = await fetch(address, {
     method,
-    headers: body && !isFile ? { 'Content-Type': 'application/json' } : undefined,
+    headers: { 'Accept-Language': language, ...(body && !isFile && { 'Content-Type': 'application/json' }) },
     body: isFile ? body : body && JSON.stringify(body),
   });
   const text = await answer.text();
@@ -144,22 +146,22 @@ export const collectionAt = <T extends Versioned>(address: string): Collection<T
   create: (body) => send('POST', address, body),
   save: (document) => send('PUT', `${address}/${document.id}`, document),
   remove: (id) => send('DELETE', `${address}/${id}`),
-  restore: (id) => send('PUT', `${address}/${id}/restauration`),
+  restore: (id) => send('PUT', `${address}/${id}/restore`),
 });
 
-export const fileAddress = (id: string) => `/api/medias/${id}/fichier`;
-export const thumbnailAddress = (id: string) => `/api/medias/${id}/vignette`;
+export const fileAddress = (id: string) => `/api/media/${id}/file`;
+export const thumbnailAddress = (id: string) => `/api/media/${id}/thumbnail`;
 
 export const library = {
   search: (query: string, kind: MediaKind | null, skip: number) =>
     send<{ total: number; items: Media[] }>(
       'GET',
-      `/api/medias?${new URLSearchParams({ recherche: query, type: kind ?? '', depuis: String(skip) })}`,
+      `/api/media?${new URLSearchParams({ search: query, type: kind ?? '', skip: String(skip) })}`,
     ),
-  status: () => send<LibraryStatus>('GET', '/api/medias/etat'),
-  readFolder: () => send('PUT', '/api/medias/lecture'),
+  status: () => send<LibraryStatus>('GET', '/api/media/status'),
+  readFolder: () => send('PUT', '/api/media/scan'),
   upload: (file: File, kind: MediaKind) =>
-    send<Media>('PUT', `/api/medias/fichiers/${encodeURIComponent(file.name)}?type=${kind}`, file),
+    send<Media>('PUT', `/api/media/files/${encodeURIComponent(file.name)}?type=${kind}`, file),
 };
 
 /** A campaign file received by the server, which waits for a decision. */
@@ -175,14 +177,14 @@ export interface WaitingImport {
 }
 
 export const exchange = {
-  exportAddress: (campaignId: string) => `/api/campagnes/${campaignId}/export`,
+  exportAddress: (campaignId: string) => `/api/campaigns/${campaignId}/export`,
   receive: (file: File) => send<WaitingImport>('POST', '/api/imports', file),
   accept: (id: string, asCopy: boolean) => send<{ campaignId: string }>('PUT', `/api/imports/${id}`, { asCopy }),
   cancel: (id: string) => send('DELETE', `/api/imports/${id}`),
 };
 
 export const campaignMedias = {
-  list: (campaignId: string) => send<Media[]>('GET', `/api/campagnes/${campaignId}/medias`),
-  add: (campaignId: string, id: string) => send('PUT', `/api/campagnes/${campaignId}/medias/${id}`),
-  remove: (campaignId: string, id: string) => send('DELETE', `/api/campagnes/${campaignId}/medias/${id}`),
+  list: (campaignId: string) => send<Media[]>('GET', `/api/campaigns/${campaignId}/media`),
+  add: (campaignId: string, id: string) => send('PUT', `/api/campaigns/${campaignId}/media/${id}`),
+  remove: (campaignId: string, id: string) => send('DELETE', `/api/campaigns/${campaignId}/media/${id}`),
 };

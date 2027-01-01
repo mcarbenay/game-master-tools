@@ -23,4 +23,20 @@ public sealed record Installing(string? Name, long Received, bool Unpacking);
 /// <param name="Missing">How many images or sounds were missing or damaged.</param>
 public sealed record InstallResult(string Id, string Name, int Missing);
 
+/// <summary>The texts of the game being played, for the game master alone: never part of what every screen receives.</summary>
+/// <param name="Scenes">Those of the session, then the generic steps.</param>
+public sealed record Story(
+    CampaignContent.Session? Session, IReadOnlyList<CampaignContent.Scene> Scenes, IReadOnlyList<CampaignContent.LoreEntry> Lore)
+{
+    public static readonly Story None = new(null, [], []);
+
+    public static Story Of(CampaignContent content, string? sessionId) => new(
+        content.Sessions.FirstOrDefault(session => session.Id == sessionId),
+        [.. content.Scenes
+            .Where(scene => scene.SessionId is null || scene.SessionId == sessionId)
+            .OrderBy(scene => scene.SessionId is null)
+            .ThenBy(scene => scene.Position)],
+        content.Lore ?? []);
+}
+
 public sealed record WorkshopCampaign(string Id, string Name, string Game);

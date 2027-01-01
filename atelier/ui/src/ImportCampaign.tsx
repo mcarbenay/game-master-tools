@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { exchange, type WaitingImport } from './api';
-import { count } from './text';
 import { reasonOf } from './uploads';
+import { locale, plural, t } from './i18n';
 
-const day = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
+const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function ImportCampaign() {
   const picker = useRef<HTMLInputElement>(null);
@@ -17,7 +17,7 @@ export function ImportCampaign() {
     try {
       await action();
     } catch (error) {
-      setProblem(`Import impossible : ${reasonOf(error)}`);
+      setProblem(t`Import impossible : ${reasonOf(error)}`);
     }
     setBusy('');
   };
@@ -25,11 +25,11 @@ export function ImportCampaign() {
   const accept = async (id: string, asCopy: boolean) => {
     const { campaignId } = await exchange.accept(id, asCopy);
     // A whole new page: what this one remembers of the replaced campaign is out of date.
-    window.location.assign(`/campagnes/${campaignId}/univers`);
+    window.location.assign(`/campaigns/${campaignId}/lore`);
   };
 
   const receive = (file: File) =>
-    run('Envoi du fichier…', async () => {
+    run(t`Envoi du fichier…`, async () => {
       const received = await exchange.receive(file);
       if (received.existing) setWaiting(received);
       else await accept(received.id, false);
@@ -41,32 +41,43 @@ export function ImportCampaign() {
     setProblem('');
   };
 
+  const describe = ({ existing, exportedAt, sessions, lore, medias }: WaitingImport) => {
+    const name = existing?.name;
+    const exportedOn = day.format(new Date(exportedAt));
+    return [
+      t`« ${name} » est déjà dans cet atelier. Le fichier a été exporté le ${exportedOn} :`,
+      [
+        plural(sessions, t`${sessions} session`, t`${sessions} sessions`),
+        plural(lore, t`${lore} fiche`, t`${lore} fiches`),
+        plural(medias, t`${medias} média`, t`${medias} médias`),
+      ].join(', ') + '.',
+    ].join(' ');
+  };
+
   return (
     <section className="exchange">
-      <h2>Importer une campagne</h2>
+      <h2>{t`Importer une campagne`}</h2>
       {waiting ? (
-        <div className="notice" role="alertdialog" aria-label="Campagne déjà présente">
+        <div className="notice" role="alertdialog" aria-label={t`Campagne déjà présente`}>
           <p>
-            « {waiting.existing?.name} » est déjà dans cet atelier. Le fichier a été exporté le{' '}
-            {day.format(new Date(waiting.exportedAt))} : {count(waiting.sessions, 'session')}, {count(waiting.lore, 'fiche')},{' '}
-            {count(waiting.medias, 'média')}.
+            {describe(waiting)}
           </p>
-          <button disabled={busy !== ''} onClick={() => void run('Import…', () => accept(waiting.id, false))}>
-            Remplacer la version d’ici
+          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, false))}>
+            {t`Remplacer la version d’ici`}
           </button>
-          <button disabled={busy !== ''} onClick={() => void run('Import…', () => accept(waiting.id, true))}>
-            Garder les deux
+          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, true))}>
+            {t`Garder les deux`}
           </button>
           <button disabled={busy !== ''} onClick={cancel}>
-            Annuler
+            {t`Annuler`}
           </button>
-          <p className="quiet">Si tu remplaces, l’ancienne version reste dans la liste, avec la date de l’import dans son nom.</p>
+          <p className="quiet">{t`Si tu remplaces, l’ancienne version reste dans la liste, avec la date de l’import dans son nom.`}</p>
         </div>
       ) : (
         <>
-          <p>Choisis un fichier .campagne exporté d’un atelier.</p>
+          <p>{t`Choisis un fichier .campagne exporté d’un atelier.`}</p>
           <button disabled={busy !== ''} onClick={() => picker.current?.click()}>
-            Choisir un fichier
+            {t`Choisir un fichier`}
           </button>
         </>
       )}
@@ -75,7 +86,7 @@ export function ImportCampaign() {
         type="file"
         hidden
         accept=".campagne"
-        aria-label="Fichier de campagne"
+        aria-label={t`Fichier de campagne`}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = '';

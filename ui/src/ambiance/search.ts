@@ -1,6 +1,6 @@
 import type { Sound } from './types';
 
-const simplify = (text: string) =>
+export const simplify = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

@@ -18,6 +18,7 @@ public enum ScreenMode
 /// <param name="Present">Names of those whose screen is on.</param>
 public sealed record RoomState(
     string Version,
+    string Language,
     bool NeedsGameMaster,
     string? Playing,
     ScreenMode Screen,
@@ -36,7 +37,7 @@ public interface IRoomClient
 /// <summary>Live link of the common screen and of the players.</summary>
 public sealed class RoomHub(Room room) : Hub<IRoomClient>
 {
-    public const string Path = "/salle/direct";
+    public const string Path = "/room/live";
 
     public override async Task OnConnectedAsync()
     {

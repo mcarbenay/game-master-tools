@@ -8,6 +8,9 @@ namespace GameMaster.Server.Ambiance.Settings;
 /// <summary>Everything the application remembers, stored in <c>reglages.json</c>.</summary>
 public sealed class AppSettings
 {
+    /// <summary>Of every screen of the table: "fr" or "en".</summary>
+    public string Language { get; set; } = Texts.French;
+
     public List<SoundFolder> Folders { get; set; } = [];
 
     /// <summary>Name of the chosen output, or null to follow the system default.</summary>

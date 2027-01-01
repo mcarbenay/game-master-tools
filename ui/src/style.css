@@ -857,8 +857,12 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
   padding: 12px;
 }
 
+/* One line each: the summaries keep their size whatever happens in the game. */
 .vg-zone > span {
-  overflow-wrap: anywhere;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .zones > main {
@@ -1084,6 +1088,92 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
   flex: 1 1 200px;
 }
 
+/* Texts written in the workshop */
+
+.prose {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.storyteller :is(h4, h5),
+.prose pre {
+  margin: 0;
+}
+
+.prose :is(h4, h5) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.prose :is(ul, ol),
+.plain-list {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.prose ul,
+.plain-list {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--bronze);
+}
+
+.prose hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose pre {
+  white-space: pre-wrap;
+}
+
+.storyteller button.vg-chip {
+  min-height: 0;
+  padding: 1px 6px;
+  font: inherit;
+  text-align: left;
+}
+
+/* On their own, they are as large as anything to touch. */
+.storyteller .vg-group > button.vg-chip {
+  min-height: var(--size-touch);
+  padding: 0 12px;
+}
+
+/* Clears the bar on a phone, and the title of the zone elsewhere. */
+.entry-sheet {
+  scroll-margin-top: 130px;
+}
+
+.written {
+  font-size: 17px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
 @media (max-width: 1279px) {
   .tools {
     gap: 6px;
@@ -1153,6 +1243,11 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
 
   .zone-columns.is-wide {
     grid-template-columns: 2fr 1fr;
+  }
+
+  .entry-list {
+    max-height: calc(100dvh - 270px);
+    overflow-y: auto;
   }
 
   .library {

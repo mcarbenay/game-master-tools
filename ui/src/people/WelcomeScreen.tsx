@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { becomeGameMaster, join, listPlayers } from './api';
 import type { RoomState } from './types';
+import { t } from '../i18n';
 
 interface Props {
   room: RoomState;
@@ -27,7 +28,7 @@ export function WelcomeScreen({ room, problem, onArrived }: Props) {
       await enter();
       onArrived();
     } catch (error) {
-      setRefusal(error instanceof Error ? error.message : 'Réessaie.');
+      setRefusal(error instanceof Error ? error.message : t`Réessaie.`);
       setBusy(false);
     }
   };
@@ -36,10 +37,10 @@ export function WelcomeScreen({ room, problem, onArrived }: Props) {
 
   return (
     <main className="welcome vg">
-      <img src="/embleme.svg" alt="Viginti" />
-      <h1>{asGameMaster ? "Cette table n'a pas encore de MJ" : 'Qui es-tu ?'}</h1>
+      <img src="/emblem.svg" alt="Viginti" />
+      <h1>{asGameMaster ? t`Cette table n'a pas encore de MJ` : t`Qui es-tu ?`}</h1>
       {asGameMaster && (
-        <p className="vg-quiet">Le MJ lance les parties et pilote le son. Les joueurs arrivent ensuite.</p>
+        <p className="vg-quiet">{t`Le MJ lance les parties et pilote le son. Les joueurs arrivent ensuite.`}</p>
       )}
       {refusal && (
         <div className="vg-notice" role="alert">
@@ -68,7 +69,7 @@ export function WelcomeScreen({ room, problem, onArrived }: Props) {
         }}
       >
         <label className="vg-field">
-          {!asGameMaster && known.length > 0 ? 'Je ne suis pas dans la liste' : 'Ton nom'}
+          {!asGameMaster && known.length > 0 ? t`Je ne suis pas dans la liste` : t`Ton nom`}
           <input
             className="vg-input"
             required
@@ -79,7 +80,7 @@ export function WelcomeScreen({ room, problem, onArrived }: Props) {
           />
         </label>
         <button type="submit" className="vg-button is-primary" disabled={busy}>
-          {asGameMaster ? 'Devenir le MJ' : 'Rejoindre la table'}
+          {asGameMaster ? t`Devenir le MJ` : t`Rejoindre la table`}
         </button>
       </form>
     </main>

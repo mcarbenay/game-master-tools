@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Person } from '../people/types';
 import type { TableStatus } from '../table/types';
 import type { AppState, Scene, Sound } from './types';
+import { t } from '../i18n';
 
 const RETRY_MS = 2000;
 const ERROR_MS = 6000;
@@ -18,7 +19,7 @@ export function useRemote() {
   const [error, setError] = useState<string | null>(null);
 
   const connection = useMemo(
-    () => new HubConnectionBuilder().withUrl('/ambiance/direct').configureLogging(LogLevel.None).build(),
+    () => new HubConnectionBuilder().withUrl('/ambiance/live').configureLogging(LogLevel.None).build(),
     [],
   );
 
@@ -66,7 +67,7 @@ export function useRemote() {
       try {
         return await connection.invoke<T>(command);
       } catch {
-        setError("La commande n'a pas abouti.");
+        setError(t`La commande n'a pas abouti.`);
         return null;
       }
     },
@@ -81,7 +82,7 @@ export function useRemote() {
         return true;
       } catch (exception) {
         const text = exception instanceof Error ? exception.message : '';
-        setError(text.split('HubException: ')[1] ?? "La commande n'a pas abouti.");
+        setError(text.split('HubException: ')[1] ?? t`La commande n'a pas abouti.`);
         return false;
       }
     },

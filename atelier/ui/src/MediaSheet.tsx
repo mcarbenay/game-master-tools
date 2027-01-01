@@ -4,11 +4,12 @@ import type { Entry } from './documentStore';
 import { SaveProblem } from './feedback';
 import { MEDIA_KINDS, soundKinds } from './labels';
 import { medias } from './stores';
+import { locale, t } from './i18n';
 
 const sizeOf = (bytes: number) =>
   bytes < 1e6
-    ? `${Math.ceil(bytes / 1e3)} ko`
-    : `${(bytes / 1e6).toLocaleString('fr', { maximumFractionDigits: 1 })} Mo`;
+    ? t`${Math.ceil(bytes / 1e3)} ko`
+    : t`${(bytes / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })} Mo`;
 
 /** Give it a key made of the id and the epoch: the keywords are edited as one text. */
 export function MediaSheet({ entry, onClose, children }: { entry: Entry<Media>; onClose: () => void; children?: ReactNode }) {
@@ -17,19 +18,19 @@ export function MediaSheet({ entry, onClose, children }: { entry: Entry<Media>; 
   const edit = (changes: Partial<Media>) => medias.edit(document.id, changes);
 
   return (
-    <aside className="media-sheet" aria-label="Fichier ouvert">
+    <aside className="media-sheet" aria-label={t`Fichier ouvert`}>
       <div className="row spread">
         <h2>{MEDIA_KINDS[document.kind].one}</h2>
-        <button onClick={onClose}>Fermer</button>
+        <button onClick={onClose}>{t`Fermer`}</button>
       </div>
       <SaveProblem store={medias} entry={entry} />
       {!document.path && (
         <p className="notice">
-          Ce fichier n’est plus dans la bibliothèque. Remets-le n’importe où dans le dossier : il sera reconnu.
+          {t`Ce fichier n’est plus dans la bibliothèque. Remets-le n’importe où dans le dossier : il sera reconnu.`}
         </p>
       )}
       {document.path && document.kind === 'image' && (
-        <a href={fileAddress(document.id)} target="_blank" rel="noreferrer" title="Ouvrir en grand">
+        <a href={fileAddress(document.id)} target="_blank" rel="noreferrer" title={t`Ouvrir en grand`}>
           <img src={thumbnailAddress(document.id)} alt={document.name} />
         </a>
       )}
@@ -37,12 +38,12 @@ export function MediaSheet({ entry, onClose, children }: { entry: Entry<Media>; 
         <audio key={document.id} src={fileAddress(document.id)} controls preload="none" />
       )}
       <label>
-        Nom
+        {t`Nom`}
         <input value={document.name} maxLength={200} onChange={(event) => edit({ name: event.target.value })} />
       </label>
       {document.kind !== 'image' && (
         <label>
-          Type
+          {t`Type`}
           <select value={document.kind} onChange={(event) => edit({ kind: event.target.value as MediaKind })}>
             {soundKinds.map((kind) => (
               <option key={kind} value={kind}>
@@ -53,10 +54,10 @@ export function MediaSheet({ entry, onClose, children }: { entry: Entry<Media>; 
         </label>
       )}
       <label>
-        Mots-clés, séparés par des virgules
+        {t`Mots-clés, séparés par des virgules`}
         <input
           value={tags}
-          placeholder="forêt, nuit"
+          placeholder={t`forêt, nuit`}
           onChange={(event) => {
             setTags(event.target.value);
             edit({ tags: parseTags(event.target.value) });

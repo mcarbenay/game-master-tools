@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { HttpError, library, type Media, type MediaKind } from './api';
+import { t } from './i18n';
 
 export interface UploadProgress {
   done: number;
@@ -40,18 +41,18 @@ async function sendAll() {
     try {
       await next.onStored(await library.upload(next.file, next.kind));
     } catch (error) {
-      publish({ failures: [...progress.failures, `${next.file.name} : ${reasonOf(error)}`] });
+      publish({ failures: [...progress.failures, t`${next.file.name} : ${reasonOf(error)}`] });
     }
     publish({ done: progress.done + 1 });
   }
 }
 
 export function reasonOf(error: unknown) {
-  if (!(error instanceof HttpError)) return 'le serveur ne répond pas.';
+  if (!(error instanceof HttpError)) return t`le serveur ne répond pas.`;
   const { body } = error;
   if (typeof body === 'string' && body) return body;
   const detail = (body as { detail?: unknown } | null)?.detail;
-  return typeof detail === 'string' ? detail : 'refusé par le serveur.';
+  return typeof detail === 'string' ? detail : t`refusé par le serveur.`;
 }
 
 export const forgetFailures = () => publish({ failures: [] });

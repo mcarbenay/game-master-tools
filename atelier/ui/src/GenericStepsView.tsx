@@ -2,6 +2,7 @@ import { useSearchParams } from 'wouter';
 import { SceneList } from './SceneList';
 import { SceneSheet } from './SceneSheet';
 import type { CampaignContent } from './useCampaignContent';
+import { t } from './i18n';
 
 /** Places and moments that fit in any session. */
 export function GenericStepsView({ root, content }: { root: string; content: CampaignContent }) {
@@ -11,10 +12,10 @@ export function GenericStepsView({ root, content }: { root: string; content: Cam
   );
   return (
     <main className="columns">
-      <section className="list" aria-label="Étapes génériques">
-        <h1>Étapes génériques</h1>
+      <section className="list" aria-label={t`Étapes génériques`}>
+        <h1>{t`Étapes génériques`}</h1>
         <p className="quiet">
-          Toujours proposées au conteur, quelle que soit la session : l’auberge, le retour à la base, une route de nuit.
+          {t`Toujours proposées au conteur, quelle que soit la session : l’auberge, le retour à la base, une route de nuit.`}
         </p>
         <SceneList root={root} content={content} sessionId={null} openedId={opened?.document.id ?? null} />
       </section>

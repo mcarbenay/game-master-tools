@@ -45,6 +45,7 @@ public sealed class Room : IDisposable
             HashSet<string?> present = [.. _connections.Values];
             return new RoomState(
                 _version,
+                Texts.Language,
                 _people.NeedsGameMaster,
                 Playing(),
                 _screen,
@@ -55,7 +56,7 @@ public sealed class Room : IDisposable
     }
 
     /// <summary>Always the picture of the scene being shown: the others stay a surprise.</summary>
-    public const string ImageAddress = "/salle/illustration";
+    public const string ImageAddress = "/room/image";
 
     public string? ImagePath => _screen == ScreenMode.Black ? null : Shown()?.ImagePath;
 

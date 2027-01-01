@@ -7,6 +7,7 @@ import type { Send } from '../ambiance/useRemote';
 import { ScenarioPicker } from './ScenarioPicker';
 import { TimerDial } from './TimerDial';
 import type { Story } from './useStory';
+import { t } from '../i18n';
 
 const MAX_RESULTS = 12;
 
@@ -61,7 +62,7 @@ export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing,
             <button
               type="button"
               className="vg-button is-icon"
-              aria-label={`Modifier la scène ${scene.name}`}
+              aria-label={t`Modifier la scène ${scene.name}`}
               onClick={() => onEdit(scene)}
             >
               <Icon name="edit" />
@@ -89,35 +90,35 @@ export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing,
   );
 
   return (
-    <section className="zone-body" aria-label="Ambiance">
+    <section className="zone-body" aria-label={t`Ambiance`}>
       <div className="scene-bar">
         {story.current && (
           <div className="stack-tight">
-            <h3 className="label">Ambiance de la scène</h3>
+            <h3 className="label">{t`Ambiance de la scène`}</h3>
             {sceneList([story.current])}
           </div>
         )}
         {story.generic.length > 0 && (
           <div className="stack-tight">
-            <h3 className="label">Ambiances générales</h3>
+            <h3 className="label">{t`Ambiances générales`}</h3>
             {sceneList(story.generic)}
           </div>
         )}
         <div className="scene-links">
           {story.current && !editing && (
             <button type="button" className="vg-link" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
-              {unfolded ? 'Masquer les autres scènes' : 'Autres scènes du scénario'}
+              {unfolded ? t`Masquer les autres scènes` : t`Autres scènes du scénario`}
             </button>
           )}
           <button type="button" className="vg-link" onClick={onLibrary}>
-            Tous les sons
+            {t`Tous les sons`}
           </button>
           <button type="button" className="vg-link" aria-pressed={editing} onClick={() => onEditing(!editing)}>
-            {editing ? 'Terminer' : 'Modifier'}
+            {editing ? t`Terminer` : t`Modifier`}
           </button>
           {(editing || scenes.length === 0) && (
             <button type="button" className="vg-link" onClick={() => onEdit(null)}>
-              Nouvelle scène
+              {t`Nouvelle scène`}
             </button>
           )}
         </div>
@@ -129,58 +130,57 @@ export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing,
         )}
         {scenes.length === 0 && (
           <p className="vg-quiet">
-            Lance une musique et des sons de fond dans « Tous les sons », puis crée une scène : elle reprendra ce qui
-            joue.
+            {t`Lance une musique et des sons de fond dans « Tous les sons », puis crée une scène : elle reprendra ce qui joue.`}
           </p>
         )}
       </div>
 
       <div className="zone-columns is-wide">
         <div className="stack">
-          <h2>Effets de la scène</h2>
+          <h2>{t`Effets de la scène`}</h2>
           {sceneEffects.length > 0 ? (
             pads(sceneEffects)
           ) : (
             <p className="vg-quiet">
               {playing?.locked
-                ? "Cette scène n'a pas d'effet. Tu peux en ajouter dans l'atelier, ou chercher ci-dessous."
+                ? t`Cette scène n'a pas d'effet. Tu peux en ajouter dans l'atelier, ou chercher ci-dessous.`
                 : playing
-                  ? "Cette scène n'a pas encore d'effet. Touche « Modifier » pour en ajouter."
-                  : 'Lance une scène pour voir ses effets.'}
+                  ? t`Cette scène n'a pas encore d'effet. Touche « Modifier » pour en ajouter.`
+                  : t`Lance une scène pour voir ses effets.`}
             </p>
           )}
-          <h2>Favoris</h2>
+          <h2>{t`Favoris`}</h2>
           {favorites.length > 0 ? (
             pads(favorites)
           ) : (
             <p className="vg-quiet">
-              Touche « Modifier », puis « Tous les sons », et marque tes effets favoris : ils resteront ici.
+              {t`Touche « Modifier », puis « Tous les sons », et marque tes effets favoris : ils resteront ici.`}
             </p>
           )}
-          <h2 id="all-effects">Tous les effets</h2>
+          <h2 id="all-effects">{t`Tous les effets`}</h2>
           <input
             type="search"
             className="vg-input"
             aria-labelledby="all-effects"
-            placeholder="Chercher un effet"
+            placeholder={t`Chercher un effet`}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
           {found.length > 0 && pads(found.slice(0, MAX_RESULTS))}
-          {search.trim() !== '' && found.length === 0 && <p className="vg-quiet">Aucun effet ne porte ce nom.</p>}
+          {search.trim() !== '' && found.length === 0 && <p className="vg-quiet">{t`Aucun effet ne porte ce nom.`}</p>}
           {found.length > MAX_RESULTS && (
-            <p className="vg-quiet">Et {found.length - MAX_RESULTS} autres : précise le nom.</p>
+            <p className="vg-quiet">{t`Et ${found.length - MAX_RESULTS} autres : précise le nom.`}</p>
           )}
         </div>
 
         <div className="stack">
-          <h2>En cours</h2>
+          <h2>{t`En cours`}</h2>
           {find(state.music ? [state.music.soundId] : []).map((sound) => (
             <Level key={sound.id} sound={sound} send={send} onStop={() => void send('StopMusic')}>
               <button
                 type="button"
                 className="vg-button is-icon"
-                aria-label="Répéter la musique"
+                aria-label={t`Répéter la musique`}
                 aria-pressed={state.loopMusic}
                 onClick={() => void send('SetLoopMusic', !state.loopMusic)}
               >
@@ -191,20 +191,20 @@ export function AmbianceZone({ state, story, scenes, sounds, editing, onEditing,
           {find(state.ambiences).map((sound) => (
             <Level key={sound.id} sound={sound} send={send} onStop={() => void send('SetAmbience', sound.id, false)} />
           ))}
-          {silent && <p className="vg-quiet">Rien ne joue pour le moment.</p>}
+          {silent && <p className="vg-quiet">{t`Rien ne joue pour le moment.`}</p>}
           <label className="master">
-            Volume général
+            {t`Volume général`}
             <Slider
-              label="Volume général"
+              label={t`Volume général`}
               value={state.volumes.master}
               onChange={(value) => void send('SetVolume', 'master', value)}
             />
           </label>
           <p className="light soon">
-            <span>Lumière</span>
-            <span>À venir</span>
+            <span>{t`Lumière`}</span>
+            <span>{t`À venir`}</span>
           </p>
-          <h2>Minuteur</h2>
+          <h2>{t`Minuteur`}</h2>
           <TimerDial />
         </div>
       </div>
@@ -225,12 +225,12 @@ function Level({ sound, send, onStop, children }: LevelProps) {
       <span>{sound.name}</span>
       <div className="level-buttons">
         {children}
-        <button type="button" className="vg-button is-icon" aria-label={`Arrêter ${sound.name}`} onClick={onStop}>
+        <button type="button" className="vg-button is-icon" aria-label={t`Arrêter ${sound.name}`} onClick={onStop}>
           <Icon name="stop" />
         </button>
       </div>
       <Slider
-        label={`Volume : ${sound.name}`}
+        label={t`Volume : ${sound.name}`}
         value={sound.volume}
         onChange={(value) => void send('SetSoundVolume', sound.id, value)}
       />

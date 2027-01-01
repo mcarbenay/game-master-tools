@@ -3,6 +3,7 @@ import { Slider } from './Slider';
 import { matches } from './search';
 import type { AppState, Scene, Sound } from './types';
 import type { Send } from './useRemote';
+import { t } from '../i18n';
 
 const KEEP = 'keep';
 const SILENCE = 'silence';
@@ -70,9 +71,9 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
     <form className="editor" onSubmit={(event) => void save(event)}>
       <div className="editor-body">
         <section className="fields">
-          <h2>{initial.id ? 'Modifier la scène' : 'Nouvelle scène'}</h2>
+          <h2>{initial.id ? t`Modifier la scène` : t`Nouvelle scène`}</h2>
           <label>
-            Nom
+            {t`Nom`}
             <input
               type="text"
               required
@@ -84,12 +85,12 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
           </label>
           {scenarios && (
             <label>
-              Scénario
+              {t`Scénario`}
               <input
                 type="text"
                 maxLength={60}
                 list="scenarios"
-                placeholder="Vide : ambiance générale"
+                placeholder={t`Vide : ambiance générale`}
                 value={scene.scenario ?? ''}
                 onChange={(event) => change({ scenario: event.target.value || null })}
               />
@@ -101,15 +102,15 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
             </label>
           )}
           <label>
-            Musique
+            {t`Musique`}
             <select
               value={music.mode === 'play' ? music.soundId! : music.mode}
               onChange={(e) => pickMusic(e.target.value)}
             >
-              <option value={KEEP}>Garder celle en cours</option>
-              <option value={SILENCE}>Aucune musique</option>
+              <option value={KEEP}>{t`Garder celle en cours`}</option>
+              <option value={SILENCE}>{t`Aucune musique`}</option>
               {music.mode === 'play' && !sounds.some((s) => s.id === music.soundId && s.category === 'music') && (
-                <option value={music.soundId!}>Musique introuvable</option>
+                <option value={music.soundId!}>{t`Musique introuvable`}</option>
               )}
               {sounds
                 .filter((s) => s.category === 'music')
@@ -123,7 +124,7 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
           {music.mode === 'play' && (
             <div className="music">
               <Slider
-                label="Volume de la musique"
+                label={t`Volume de la musique`}
                 value={music.volume}
                 onChange={(volume) => change({ music: { ...music, volume } })}
               />
@@ -131,14 +132,14 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
           )}
         </section>
         <Picker
-          title="Sons de fond"
+          title={t`Sons de fond`}
           kind="ambience"
           sounds={sounds}
           selected={scene.ambiences.map((a) => a.soundId)}
           onToggle={toggleAmbience}
           extra={(sound) => (
             <Slider
-              label={`Volume : ${sound.name}`}
+              label={t`Volume : ${sound.name}`}
               value={scene.ambiences.find((a) => a.soundId === sound.id)?.volume ?? 1}
               onChange={(volume) =>
                 change({ ambiences: scene.ambiences.map((a) => (a.soundId === sound.id ? { ...a, volume } : a)) })
@@ -147,7 +148,7 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
           )}
         />
         <Picker
-          title="Effets à portée de main"
+          title={t`Effets à portée de main`}
           kind="effect"
           sounds={sounds}
           selected={scene.effects}
@@ -157,14 +158,14 @@ export function SceneEditor({ initial, scenarios, sounds, send, onClose }: Props
       <footer className="editor-actions">
         {initial.id && (
           <button type="button" className="danger" onClick={() => void remove()}>
-            {confirming ? 'Confirmer la suppression' : 'Supprimer'}
+            {confirming ? t`Confirmer la suppression` : t`Supprimer`}
           </button>
         )}
         <button type="button" onClick={onClose}>
-          Annuler
+          {t`Annuler`}
         </button>
         <button type="submit" className="primary">
-          Enregistrer la scène
+          {t`Enregistrer la scène`}
         </button>
       </footer>
     </form>
@@ -205,8 +206,8 @@ function Picker({ title, kind, sounds, selected, onToggle, extra }: PickerProps)
       </ul>
       <input
         type="search"
-        placeholder="Chercher un son à ajouter"
-        aria-label={`Chercher : ${title}`}
+        placeholder={t`Chercher un son à ajouter`}
+        aria-label={t`Chercher : ${title}`}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}

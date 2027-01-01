@@ -27,13 +27,13 @@ public sealed class SceneStore(SettingsStore settings)
     }
 
     public Scene Require(string id) =>
-        All.FirstOrDefault(s => s.Id == id) ?? throw new KeyNotFoundException("Cette scène n'existe plus.");
+        All.FirstOrDefault(s => s.Id == id) ?? throw new KeyNotFoundException(Texts.Say($"Cette scène n'existe plus."));
 
     /// <summary>Adds the scene, or replaces the one with the same id at the same place.</summary>
     public Scene Save(Scene scene)
     {
         if (scene.Locked)
-            throw new ArgumentException("Cette scène se modifie dans l'atelier.");
+            throw new ArgumentException(Texts.Say($"Cette scène se modifie dans l'atelier."));
         Scene clean = Clean(scene);
         settings.Update(s =>
         {
@@ -55,7 +55,7 @@ public sealed class SceneStore(SettingsStore settings)
 
     private static Scene Clean(Scene scene)
     {
-        string name = Shorten(scene.Name) ?? throw new ArgumentException("Donne un nom à la scène.");
+        string name = Shorten(scene.Name) ?? throw new ArgumentException(Texts.Say($"Donne un nom à la scène."));
         bool plays = scene.Music is { Mode: SceneMusicMode.Play, SoundId: not null };
         return new Scene(
             string.IsNullOrWhiteSpace(scene.Id) ? Guid.NewGuid().ToString("N") : scene.Id,

@@ -30,7 +30,7 @@ public static partial class AmbianceEndpoints
                 return Results.BadRequest(refusal);
             Ambiance ambiance = new() { CampaignId = campaignId, Name = input.Name.Trim() };
             await database.Ambiances.InsertAsync(ambiance, cancellation);
-            return Results.Created($"/api/campagnes/{campaignId}/ambiances/{ambiance.Id}", ambiance);
+            return Results.Created($"/api/campaigns/{campaignId}/ambiances/{ambiance.Id}", ambiance);
         });
 
         group.MapPut("/{id}", async (string campaignId, string id, AmbianceChanges input, AtelierDatabase database, CancellationToken cancellation) =>
@@ -53,11 +53,11 @@ public static partial class AmbianceEndpoints
     {
         IEnumerable<int> levels = [input.Music.Volume, input.Light?.Power ?? 0, .. input.Backgrounds.Select(sound => sound.Volume)];
         if (levels.Any(level => level is < 0 or > 100))
-            return "Un volume ou une puissance est hors limites.";
+            return Texts.Say($"Un volume ou une puissance est hors limites.");
         if (input.Light is { } light && !Color().IsMatch(light.Color))
-            return "La couleur n’est pas valide.";
+            return Texts.Say($"La couleur n’est pas valide.");
         if (input.Backgrounds.Count > MaxSounds || input.EffectIds.Count > MaxSounds)
-            return "Trop de sons.";
+            return Texts.Say($"Trop de sons.");
         return null;
     }
 

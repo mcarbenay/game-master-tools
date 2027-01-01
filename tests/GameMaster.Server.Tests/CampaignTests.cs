@@ -93,6 +93,22 @@ public sealed class CampaignTests : IAsyncDisposable
         Assert.Equal(["Auberge", "Bagarre"], CampaignAmbiance.ScenesOf(content, null).Select(scene => scene.Name));
     }
 
+    [Fact]
+    public async Task Tells_the_story_of_the_session_with_every_entry()
+    {
+        await _folder.LoadAllAsync();
+        string json = Json()
+            .Replace("\"lore\":[]", "\"lore\":[{\"id\":\"f1\",\"type\":\"pnj\",\"name\":\"Anselme\",\"text\":\"Il ment.\",\"knownToPlayers\":true,\"acting\":\"Voix basse\",\"rolls\":\"Ruse +5\"}]")
+            .Replace("\"name\":\"Village\",", "\"name\":\"Village\",\"truth\":\"Le curé a fait le coup.\",")
+            .Replace("\"name\":\"Route\",", "\"name\":\"Route\",\"text\":\"Il pleut.\",\"loreIds\":[\"f1\"],");
+        Story story = Story.Of((await InstallAsync(json, Sound)).Content, "s1");
+
+        Assert.Equal("Le curé a fait le coup.", story.Session!.Truth);
+        Assert.Equal(["Route", "Parvis", "Muette", "Perdue", "Auberge"], story.Scenes.Select(scene => scene.Name));
+        Assert.Equal(("Il pleut.", "f1"), (story.Scenes[0].Text, Assert.Single(story.Scenes[0].LoreIds!)));
+        Assert.Equal(("Voix basse", "Ruse +5"), (Assert.Single(story.Lore).Acting, story.Lore[0].Rolls));
+    }
+
     private async Task<(CampaignContent Content, int Missing)> InstallAsync(string json, byte[] sound)
     {
         string file = Path.Combine(_data.Path, "recu.campagne");

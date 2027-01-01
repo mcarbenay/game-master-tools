@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { gameName, type InstalledCampaign } from './types';
+import { locale, t } from '../i18n';
 
-const day = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
+const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; send: Send }) {
   const [unfolded, setUnfolded] = useState(false);
@@ -15,7 +16,7 @@ export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; 
     <article className="campaign" aria-label={name}>
       <h3>{name}</h3>
       <p className="vg-quiet">
-        {gameName(campaign.game)}, version du {day.format(new Date(campaign.exportedAt))}
+        {t`${gameName(campaign.game)}, version du ${day.format(new Date(campaign.exportedAt))}`}
       </p>
       <div className="campaign-actions">
         <button
@@ -23,10 +24,10 @@ export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; 
           className="vg-button is-primary"
           onClick={() => void send('Launch', id, next?.id ?? null)}
         >
-          {next ? `Lancer « ${next.name} »` : 'Lancer'}
+          {next ? t`Lancer « ${next.name} »` : t`Lancer`}
         </button>
         <button type="button" className="vg-link" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
-          {unfolded ? 'Masquer' : others.length > 0 ? 'Autres sessions' : 'Options'}
+          {unfolded ? t`Masquer` : others.length > 0 ? t`Autres sessions` : t`Options`}
         </button>
       </div>
       {unfolded && (
@@ -46,7 +47,7 @@ export function CampaignCard({ campaign, send }: { campaign: InstalledCampaign; 
             className="vg-button is-danger"
             onClick={() => (confirming ? void send('DeleteCampaign', id) : setConfirming(true))}
           >
-            {confirming ? `Oui, retirer « ${name} »` : 'Retirer de la table'}
+            {confirming ? t`Oui, retirer « ${name} »` : t`Retirer de la table`}
           </button>
         </div>
       )}

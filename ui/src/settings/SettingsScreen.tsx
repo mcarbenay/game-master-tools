@@ -6,13 +6,14 @@ import type { RoomState, ScreenMode } from '../people/types';
 import { UpdatePanel } from '../updates/UpdatePanel';
 import type { Updates } from '../updates/useUpdates';
 import { PlayerRow } from './PlayerRow';
+import { LANGUAGES, t } from '../i18n';
 
 const DEFAULT_OUTPUT = '';
 
 const modes: { id: ScreenMode; label: string }[] = [
-  { id: 'scene', label: 'Scène' },
-  { id: 'join', label: 'QR code' },
-  { id: 'black', label: 'Noir' },
+  { id: 'scene', label: t`Scène` },
+  { id: 'join', label: t`QR code` },
+  { id: 'black', label: t`Noir` },
 ];
 
 interface Props {
@@ -36,38 +37,38 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
   return (
     <div className="home vg">
       <header className="vg-tablebar">
-        <img className="vg-emblem" src="/embleme.svg" alt="" />
-        <h1 className="vg-name">Réglages</h1>
+        <img className="vg-emblem" src="/emblem.svg" alt="" />
+        <h1 className="vg-name">{t`Réglages`}</h1>
         <button type="button" className="vg-button is-primary" onClick={onClose}>
-          {playing ? 'Revenir au jeu' : "Revenir à l'accueil"}
+          {playing ? t`Revenir au jeu` : t`Revenir à l'accueil`}
         </button>
       </header>
       <main className="settings-page">
         {(!connected || error) && (
           <div className="vg-notice" role="alert">
-            <p>{error ?? 'Connexion perdue. Nouvelle tentative en cours…'}</p>
+            <p>{error ?? t`Connexion perdue. Nouvelle tentative en cours…`}</p>
           </div>
         )}
 
         <section aria-labelledby="players">
-          <h2 id="players">Joueurs</h2>
+          <h2 id="players">{t`Joueurs`}</h2>
           <ul className="people">
             {players.map((player) => (
               <PlayerRow key={player.id} player={player} present={room.present.includes(player.name)} send={send} />
             ))}
             {players.length === 0 && (
               <li className="vg-quiet">
-                Aucun joueur pour l'instant. Ils arrivent avec le QR code de l'écran partagé.
+                {t`Aucun joueur pour l'instant. Ils arrivent avec le QR code de l'écran partagé.`}
               </li>
             )}
           </ul>
         </section>
 
         <section aria-labelledby="screen">
-          <h2 id="screen">Écran partagé</h2>
-          <p className="vg-quiet">À ouvrir sur la télé : {room.joinAddress}ecran</p>
+          <h2 id="screen">{t`Écran partagé`}</h2>
+          <p className="vg-quiet">{t`À ouvrir sur la télé : ${`${room.joinAddress}screen`}`}</p>
           {playing && (
-            <div className="vg-segments" role="group" aria-label="Ce que montre l'écran partagé">
+            <div className="vg-segments" role="group" aria-label={t`Ce que montre l'écran partagé`}>
               {modes.map((mode) => (
                 <button
                   key={mode.id}
@@ -84,16 +85,16 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
         </section>
 
         <section aria-labelledby="sound">
-          <h2 id="sound">Son</h2>
+          <h2 id="sound">{t`Son`}</h2>
           <label className="vg-field">
-            Sortie audio
+            {t`Sortie audio`}
             <select
               className="vg-input"
               value={output.selected ?? DEFAULT_OUTPUT}
               onChange={(event) => void send('SelectOutput', event.target.value || null)}
             >
-              <option value={DEFAULT_OUTPUT}>Celle du système</option>
-              {missing && <option value={output.selected!}>{output.selected} (débranchée)</option>}
+              <option value={DEFAULT_OUTPUT}>{t`Celle du système`}</option>
+              {missing && <option value={output.selected!}>{t`${output.selected} (débranchée)`}</option>}
               {output.available.map((name) => (
                 <option key={name} value={name}>
                   {name}
@@ -103,20 +104,20 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
           </label>
           <div>
             <button type="button" className="vg-button" onClick={() => void send('Rescan')}>
-              Relire les dossiers de sons
+              {t`Relire les dossiers de sons`}
             </button>
           </div>
         </section>
 
         <section aria-labelledby="devices">
-          <h2 id="devices">Tablettes du MJ</h2>
+          <h2 id="devices">{t`Tablettes du MJ`}</h2>
           {invitation ? (
             <div className="invitation">
-              <QrCode text={invitation} label="QR code pour ajouter une tablette au MJ" />
+              <QrCode text={invitation} label={t`QR code pour ajouter une tablette au MJ`} />
               <div>
-                <p>Scanne ce code avec l'autre tablette. Il sert une seule fois, pendant 5 minutes.</p>
+                <p>{t`Scanne ce code avec l'autre tablette. Il sert une seule fois, pendant 5 minutes.`}</p>
                 <button type="button" className="vg-button" onClick={() => setInvitation(null)}>
-                  Masquer le code
+                  {t`Masquer le code`}
                 </button>
               </div>
             </div>
@@ -127,33 +128,51 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
                 className="vg-button"
                 onClick={() => void ask<string>('InviteDevice').then(setInvitation)}
               >
-                Ajouter une tablette
+                {t`Ajouter une tablette`}
               </button>
             </div>
           )}
         </section>
 
+        <section aria-labelledby="language">
+          <h2 id="language">{t`Langue`}</h2>
+          <label className="vg-field">
+            {t`Langue de tous les écrans de la table`}
+            <select
+              className="vg-input"
+              value={room.language}
+              onChange={(event) => void send('SetLanguage', event.target.value)}
+            >
+              {Object.entries(LANGUAGES).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </section>
+
         <section aria-labelledby="version">
-          <h2 id="version">Mise à jour</h2>
+          <h2 id="version">{t`Mise à jour`}</h2>
           <UpdatePanel {...updates} />
         </section>
 
         {playing && (
           <section aria-labelledby="game">
-            <h2 id="game">Partie en cours</h2>
+            <h2 id="game">{t`Partie en cours`}</h2>
             <div className="campaign-actions">
               {leaving ? (
                 <>
                   <button type="button" className="vg-button is-danger" onClick={() => void send('CloseGame')}>
-                    Couper le son et quitter
+                    {t`Couper le son et quitter`}
                   </button>
                   <button type="button" className="vg-link" onClick={() => setLeaving(false)}>
-                    Annuler
+                    {t`Annuler`}
                   </button>
                 </>
               ) : (
                 <button type="button" className="vg-button" onClick={() => setLeaving(true)}>
-                  Quitter la partie
+                  {t`Quitter la partie`}
                 </button>
               )}
             </div>

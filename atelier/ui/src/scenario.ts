@@ -1,6 +1,7 @@
 import type { Scene, Session } from './api';
 import type { DocumentStore } from './documentStore';
 import { mentionedIds } from './text';
+import { locale, t } from './i18n';
 
 interface Ordered {
   id: string;
@@ -49,16 +50,16 @@ export const loreIdsOf = (scene: Scene) => new Set([...mentionedIds(scene.text),
 /** What is still to be prepared, among what exists in the campaign. */
 export function missingIn(scene: Scene, ambianceIds: Set<string>, imageIds: Set<string>, mapIds: Set<string>) {
   return [
-    !scene.text.trim() && 'texte',
-    !(scene.ambianceId && ambianceIds.has(scene.ambianceId)) && 'ambiance',
-    !(scene.imageId && imageIds.has(scene.imageId)) && !(scene.mapId && mapIds.has(scene.mapId)) && 'illustration ou carte',
+    !scene.text.trim() && t`texte`,
+    !(scene.ambianceId && ambianceIds.has(scene.ambianceId)) && t`ambiance`,
+    !(scene.imageId && imageIds.has(scene.imageId)) && !(scene.mapId && mapIds.has(scene.mapId)) && t`illustration ou carte`,
   ].filter((part) => part !== false);
 }
 
 export const sceneAddress = (root: string, scene: Scene) =>
-  scene.sessionId ? `${root}/session?session=${scene.sessionId}&scene=${scene.id}` : `${root}/etapes?scene=${scene.id}`;
+  scene.sessionId ? `${root}/session?session=${scene.sessionId}&scene=${scene.id}` : `${root}/steps?scene=${scene.id}`;
 
-const days = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'long', year: 'numeric' });
+const days = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Read as noon, so that the time zone cannot change the day. */
 export const formatDate = (date: string) => days.format(new Date(`${date}T12:00`));

@@ -8,7 +8,7 @@ public sealed record InvitationCode(string Code);
 
 public static class PeopleEndpoints
 {
-    public const string Path = "/comptes";
+    public const string Path = "/accounts";
     private const string Cookie = "table";
 
     /// <summary>Who holds the device that sent this request, or null.</summary>
@@ -31,21 +31,21 @@ public static class PeopleEndpoints
 
         RouteGroupBuilder group = app.MapGroup(Path);
 
-        group.MapGet("/moi", (HttpContext context) => new { Person = context.Person() });
+        group.MapGet("/me", (HttpContext context) => new { Person = context.Person() });
 
         // Proposed to whoever arrives: the game master cannot be chosen there.
-        group.MapGet("/joueurs", (PeopleStore people) => people.All.Where(p => !p.GameMaster).Select(p => p.Name));
+        group.MapGet("/players", (PeopleStore people) => people.All.Where(p => !p.GameMaster).Select(p => p.Name));
 
-        group.MapPost("/joueurs", (NewName input, HttpContext context, PeopleStore people) =>
+        group.MapPost("/players", (NewName input, HttpContext context, PeopleStore people) =>
             Remember(context, () => people.Join(input.Name)));
 
-        group.MapPost("/mj", (NewName input, HttpContext context, PeopleStore people) =>
+        group.MapPost("/game-master", (NewName input, HttpContext context, PeopleStore people) =>
             Remember(context, () => people.BecomeGameMaster(input.Name)));
 
-        group.MapPost("/mj/appareils", (InvitationCode input, HttpContext context, PeopleStore people) =>
+        group.MapPost("/game-master/devices", (InvitationCode input, HttpContext context, PeopleStore people) =>
             Remember(context, () => people.AcceptInvitation(input.Code)));
 
-        group.MapDelete("/moi", (HttpContext context, PeopleStore people) =>
+        group.MapDelete("/me", (HttpContext context, PeopleStore people) =>
         {
             if (context.Request.Cookies[Cookie] is { Length: > 0 } token)
                 people.Forget(token);

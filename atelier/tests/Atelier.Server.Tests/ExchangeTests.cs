@@ -23,20 +23,20 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         Directory.CreateDirectory(atelier.LibraryRoot);
-        _id = Id(await PostAsync("/api/campagnes", new { name = _name, game = "ars-magica" }));
-        _campaign = $"/api/campagnes/{_id}";
-        _curate = Id(await PostAsync($"{_campaign}/fiches", new { type = "pnj", name = "Anselme" }));
-        JsonNode place = await PostAsync($"{_campaign}/fiches", new { type = "lieu", name = "Crypte" });
+        _id = Id(await PostAsync("/api/campaigns", new { name = _name, game = "ars-magica" }));
+        _campaign = $"/api/campaigns/{_id}";
+        _curate = Id(await PostAsync($"{_campaign}/lore", new { type = "pnj", name = "Anselme" }));
+        JsonNode place = await PostAsync($"{_campaign}/lore", new { type = "lieu", name = "Crypte" });
         place["text"] = $"[@Anselme](fiche:{_curate}) y prie.";
-        await PutAsync($"{_campaign}/fiches/{Id(place)}", place);
+        await PutAsync($"{_campaign}/lore/{Id(place)}", place);
 
-        HttpResponseMessage sent = await _client.PutAsync("/api/medias/fichiers/glas.mp3?type=musique", new ByteArrayContent(_sound), Cancellation);
+        HttpResponseMessage sent = await _client.PutAsync("/api/media/files/glas.mp3?type=musique", new ByteArrayContent(_sound), Cancellation);
         _media = Id((await sent.Content.ReadFromJsonAsync<JsonNode>(Cancellation))!);
-        await _client.PutAsync($"{_campaign}/medias/{_media}", null, Cancellation);
+        await _client.PutAsync($"{_campaign}/media/{_media}", null, Cancellation);
         JsonNode ambiance = await PostAsync($"{_campaign}/ambiances", new { name = "Glas" });
         ambiance["music"] = new JsonObject { ["mode"] = "jouer", ["mediaId"] = _media, ["volume"] = 40 };
         await PutAsync($"{_campaign}/ambiances/{Id(ambiance)}", ambiance);
-        JsonNode map = await PostAsync($"{_campaign}/cartes", new { name = "Plan" });
+        JsonNode map = await PostAsync($"{_campaign}/maps", new { name = "Plan" });
         JsonNode session = await PostAsync($"{_campaign}/sessions", new { name = "Un", position = 1 });
         JsonNode scene = await PostAsync($"{_campaign}/scenes", new { name = "Descente", sessionId = Id(session), position = 1 });
         scene["ambianceId"] = Id(ambiance);
@@ -68,23 +68,23 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     public async Task Replacing_keeps_the_former_version_as_a_backup()
     {
         byte[] file = await ExportAsync();
-        JsonNode curate = (await ListAsync(_id, "fiches")).First(entry => Id(entry!) == _curate)!;
+        JsonNode curate = (await ListAsync(_id, "lore")).First(entry => Id(entry!) == _curate)!;
         curate["text"] = "Écrit après l’export.";
-        await PutAsync($"{_campaign}/fiches/{_curate}", curate);
-        await PostAsync($"{_campaign}/fiches", new { type = "pnj", name = "Ajouté après" });
+        await PutAsync($"{_campaign}/lore/{_curate}", curate);
+        await PostAsync($"{_campaign}/lore", new { type = "pnj", name = "Ajouté après" });
 
         JsonNode waiting = await SendAsync(file);
         Assert.Equal(_id, (string?)waiting["existing"]!["id"]);
         await AcceptAsync(waiting, asCopy: false);
 
-        Assert.Equal(["Anselme", "Crypte"], await NamesAsync(_id, "fiches"));
+        Assert.Equal(["Anselme", "Crypte"], await NamesAsync(_id, "lore"));
         JsonNode backup = Assert.Single(await CampaignsAsync($"{_name} (avant l’import du "));
-        Assert.Equal(["Ajouté après", "Anselme", "Crypte"], await NamesAsync(Id(backup), "fiches"));
-        Assert.Contains(await ListAsync(Id(backup), "fiches"), entry => (string?)entry!["text"] == "Écrit après l’export.");
+        Assert.Equal(["Ajouté après", "Anselme", "Crypte"], await NamesAsync(Id(backup), "lore"));
+        Assert.Contains(await ListAsync(Id(backup), "lore"), entry => (string?)entry!["text"] == "Écrit après l’export.");
 
         // A page still open on the former content must not win.
         curate["version"] = (int)curate["version"]! + 1;
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"{_campaign}/fiches/{_curate}", curate, Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"{_campaign}/lore/{_curate}", curate, Cancellation)).StatusCode);
     }
 
     [Fact]
@@ -95,16 +95,16 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         Assert.NotEqual(_id, copy);
         Assert.Equal(before, await ContentAsync(_id));
 
-        JsonArray lore = await ListAsync(copy, "fiches");
+        JsonArray lore = await ListAsync(copy, "lore");
         string curate = Id(lore.First(entry => (string?)entry!["name"] == "Anselme")!);
         Assert.NotEqual(_curate, curate);
         Assert.Contains(lore, entry => (string?)entry!["text"] == $"[@Anselme](fiche:{curate}) y prie.");
         JsonNode scene = (await ListAsync(copy, "scenes"))[0]!;
         Assert.Equal(curate, (string?)scene["loreIds"]![0]);
         Assert.Equal(Id(scene), (string?)scene["nextIds"]![0]);
-        Assert.Equal(Id((await ListAsync(copy, "cartes"))[0]!), (string?)scene["mapId"]);
+        Assert.Equal(Id((await ListAsync(copy, "maps"))[0]!), (string?)scene["mapId"]);
         Assert.Equal(Id((await ListAsync(copy, "sessions"))[0]!), (string?)scene["sessionId"]);
-        Assert.Equal(_media, Id((await ListAsync(copy, "medias"))[0]!));
+        Assert.Equal(_media, Id((await ListAsync(copy, "media"))[0]!));
         Assert.Single(await CampaignsAsync($"{_name} (copie)"), campaign => Id(campaign) == copy);
     }
 
@@ -112,14 +112,14 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     public async Task A_missing_sound_comes_back_and_a_damaged_one_does_not()
     {
         byte[] file = await ExportAsync();
-        string path = Path.Combine(atelier.LibraryRoot, (string)(await ListAsync(_id, "medias"))[0]!["path"]!);
+        string path = Path.Combine(atelier.LibraryRoot, (string)(await ListAsync(_id, "media"))[0]!["path"]!);
         File.Delete(path);
         await AcceptAsync(await SendAsync(Rewrite(file, $"medias/{_media}.mp3", _ => "abîmé"u8.ToArray())), asCopy: false);
         Assert.False(File.Exists(path));
         Assert.DoesNotContain(Directory.EnumerateFiles(Path.GetDirectoryName(path)!), name => name.Contains(".envoi-"));
 
         await AcceptAsync(await SendAsync(file), asCopy: false);
-        Assert.Equal(_sound, await _client.GetByteArrayAsync($"/api/medias/{_media}/fichier", Cancellation));
+        Assert.Equal(_sound, await _client.GetByteArrayAsync($"/api/media/{_media}/file", Cancellation));
     }
 
     [Theory]
@@ -178,7 +178,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     private async Task<string> ContentAsync(string id)
     {
         StringBuilder content = new();
-        foreach (string list in (string[])["fiches", "ambiances", "cartes", "sessions", "scenes", "medias"])
+        foreach (string list in (string[])["lore", "ambiances", "maps", "sessions", "scenes", "media"])
         {
             foreach (JsonNode? document in (await ListAsync(id, list)).OrderBy(document => Id(document!)))
             {
@@ -190,7 +190,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     }
 
     private async Task<List<JsonNode>> CampaignsAsync(string prefix) =>
-        [.. (await _client.GetFromJsonAsync<JsonArray>("/api/campagnes", Cancellation))!
+        [.. (await _client.GetFromJsonAsync<JsonArray>("/api/campaigns", Cancellation))!
             .Where(campaign => ((string)campaign!["name"]!).StartsWith(prefix, StringComparison.Ordinal))
             .Select(campaign => campaign!)];
 
@@ -198,7 +198,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         [.. (await ListAsync(id, list)).Select(document => (string)document!["name"]!).Order()];
 
     private async Task<JsonArray> ListAsync(string id, string list) =>
-        (await _client.GetFromJsonAsync<JsonArray>($"/api/campagnes/{id}/{list}", Cancellation))!;
+        (await _client.GetFromJsonAsync<JsonArray>($"/api/campaigns/{id}/{list}", Cancellation))!;
 
     private async Task<JsonNode> PostAsync(string address, object body) => await ReadAsync(await _client.PostAsJsonAsync(address, body, Cancellation));
 

@@ -1,32 +1,44 @@
 import { useState } from 'react';
 import type { Scene } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import { EntryChips } from './EntryChips';
+import { Markdown } from './Markdown';
 import { ScenarioPicker } from './ScenarioPicker';
+import { linesOf, type CampaignTextsView } from './useCampaignTexts';
 import type { Story } from './useStory';
+import { t } from '../i18n';
 
-export function StoryZone({ story, send }: { story: Story; send: Send }) {
+interface Props {
+  story: Story;
+  texts: CampaignTextsView;
+  onEntry: (id: string) => void;
+  send: Send;
+}
+
+export function StoryZone({ story, texts, onEntry, send }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { current, scenes, generic, scenario } = story;
   const selected = scenes.find((s) => s.id === selectedId) ?? scenes.find((s) => s === current) ?? scenes[0];
-  const stateOf = (scene: Scene) => (scene === current ? 'En cours' : `Scène ${scenes.indexOf(scene) + 1}`);
+  const written = texts.content?.scenes.find((s) => s.id === selected?.id);
+  const stateOf = (scene: Scene) => (scene === current ? t`En cours` : t`Scène ${scenes.indexOf(scene) + 1}`);
 
   return (
     <section className="zone-body" aria-labelledby="zone-title">
       <div className="zone-head">
-        <h2 id="zone-title">{scenario ?? 'Scénario'}</h2>
+        <h2 id="zone-title">{scenario ?? t`Scénario`}</h2>
         <ScenarioPicker story={story} />
-        <div className="vg-segments" role="group" aria-label="Forme du scénario">
+        <div className="vg-segments" role="group" aria-label={t`Forme du scénario`}>
           <button type="button" className="vg-button" aria-pressed="true">
-            Fil
+            {t`Fil`}
           </button>
           <button type="button" className="vg-button" disabled>
-            Plan
+            {t`Plan`}
           </button>
         </div>
       </div>
       <div className="zone-columns">
         <div className="stack">
-          {scenes.length === 0 && <p className="vg-quiet">Aucune scène dans ce scénario.</p>}
+          {scenes.length === 0 && <p className="vg-quiet">{t`Aucune scène dans ce scénario.`}</p>}
           <ol className="thread">
             {scenes.map((scene) => (
               <li key={scene.id} data-current={scene === current}>
@@ -44,7 +56,7 @@ export function StoryZone({ story, send }: { story: Story; send: Send }) {
           </ol>
           {generic.length > 0 && (
             <div className="stack-tight">
-              <h3 className="label">Étapes génériques, à lancer à tout moment</h3>
+              <h3 className="label">{t`Étapes génériques, à lancer à tout moment`}</h3>
               <div className="vg-group">
                 {generic.map((scene) => (
                   <button
@@ -61,12 +73,12 @@ export function StoryZone({ story, send }: { story: Story; send: Send }) {
           )}
           <fieldset className="card" disabled>
             <label className="vg-warn" htmlFor="derail">
-              Ça part en vrille ?
+              {t`Ça part en vrille ?`}
             </label>
             <div className="input-row">
-              <input id="derail" className="vg-input" placeholder="Que font-ils à la place ?" />
+              <input id="derail" className="vg-input" placeholder={t`Que font-ils à la place ?`} />
               <button type="button" className="vg-button">
-                Improviser
+                {t`Improviser`}
               </button>
             </div>
           </fieldset>
@@ -77,23 +89,43 @@ export function StoryZone({ story, send }: { story: Story; send: Send }) {
               <h3>{selected.name}</h3>
               <p className={selected === current ? 'vg-ready' : 'vg-quiet'}>{stateOf(selected)}</p>
             </div>
+            {texts.problem && <p className="notice">{texts.problem}</p>}
+            {written && (
+              <>
+                {written.text.trim() ? (
+                  <Markdown text={written.text} lore={texts.lore} onEntry={onEntry} />
+                ) : (
+                  <p className="vg-quiet">{t`Rien d’écrit pour cette scène.`}</p>
+                )}
+                {written.reminders.trim() && (
+                  <div className="stack-tight">
+                    <h4 className="label">{t`À ne pas oublier`}</h4>
+                    <ul className="plain-list">
+                      {linesOf(written.reminders).map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <EntryChips entries={texts.entriesOf(written)} onEntry={onEntry} />
+              </>
+            )}
             <fieldset disabled>
-              <p>Le texte de la scène, ses PNJ et les éléments à placer.</p>
               <label className="vg-field">
-                Ce qui a changé
-                <textarea className="vg-input" rows={3} placeholder="Morts, promesses, dégâts, fausses pistes" />
+                {t`Ce qui a changé`}
+                <textarea className="vg-input" rows={3} placeholder={t`Morts, promesses, dégâts, fausses pistes`} />
               </label>
               <div className="half">
                 <label className="vg-field">
-                  Ambiance
+                  {t`Ambiance`}
                   <select className="vg-input">
-                    <option>Celle de la scène</option>
+                    <option>{t`Celle de la scène`}</option>
                   </select>
                 </label>
                 <label className="vg-field">
-                  Carte
+                  {t`Carte`}
                   <select className="vg-input">
-                    <option>Aucune</option>
+                    <option>{t`Aucune`}</option>
                   </select>
                 </label>
               </div>
@@ -103,7 +135,7 @@ export function StoryZone({ story, send }: { story: Story; send: Send }) {
               className="vg-button is-primary main-action"
               onClick={() => void send('ActivateScene', selected.id)}
             >
-              {selected === current ? 'Relancer cette scène' : 'Jouer cette scène'}
+              {selected === current ? t`Relancer cette scène` : t`Jouer cette scène`}
             </button>
           </div>
         )}

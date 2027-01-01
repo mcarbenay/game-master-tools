@@ -4,6 +4,7 @@ using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
+using Atelier.Server.Systems;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
@@ -29,6 +30,7 @@ public sealed class AtelierDatabase
         Sessions = new(_database.GetCollection<Session>("sessions"));
         Scenes = new(_database.GetCollection<Scene>("scenes"));
         Maps = new(_database.GetCollection<GameMap>("maps"));
+        Systems = _database.GetCollection<StoredPack>("systems");
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
@@ -46,6 +48,9 @@ public sealed class AtelierDatabase
 
     public VersionedCollection<GameMap> Maps { get; }
 
+    /// <summary>The packs imported by people.</summary>
+    public IMongoCollection<StoredPack> Systems { get; }
+
     public VersionedCollection<Media> Medias { get; }
 
     /// <summary>The same documents as <see cref="Medias"/>, for the searches and the reading of the folder.</summary>
@@ -60,6 +65,15 @@ public sealed class AtelierDatabase
         await IndexByCampaignAsync<Session>("sessions");
         await IndexByCampaignAsync<Scene>("scenes");
         await IndexByCampaignAsync<GameMap>("maps");
+    }
+
+    /// <summary>The games used to be a closed list, stored under the names of the code.</summary>
+    public async Task RenameGamesAsync()
+    {
+        IMongoCollection<BsonDocument> campaigns = _database.GetCollection<BsonDocument>("campaigns");
+        foreach ((string former, string id) in new[] { ("ArsMagica", "ars-magica"), ("Cthulhu", "cthulhu"), ("Shadowrun", "shadowrun"), ("Other", Campaign.OtherGame) })
+            await campaigns.UpdateManyAsync(
+                Builders<BsonDocument>.Filter.Eq("game", former), Builders<BsonDocument>.Update.Set("game", id));
     }
 
     public Task PingAsync(CancellationToken cancellation) =>

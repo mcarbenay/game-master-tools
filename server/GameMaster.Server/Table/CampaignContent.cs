@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 
 namespace GameMaster.Server.Table;
@@ -12,6 +13,7 @@ public sealed class CampaignException(string reason) : Exception(reason);
 /// What the table reads in the campagne.json of a .campagne file, written by the workshop.
 /// The rest of the file is kept on disk, for the screens to come.
 /// </summary>
+/// <param name="System">The rules of its game, or null when it was prepared without.</param>
 public sealed partial record CampaignContent(
     int Format,
     DateTimeOffset ExportedAt,
@@ -21,7 +23,8 @@ public sealed partial record CampaignContent(
     IReadOnlyList<CampaignContent.Ambiance> Ambiances,
     IReadOnlyList<CampaignContent.Media> Medias,
     IReadOnlyList<CampaignContent.LoreEntry>? Lore = null,
-    IReadOnlyList<CampaignContent.Map>? Maps = null)
+    IReadOnlyList<CampaignContent.Map>? Maps = null,
+    SystemPack? System = null)
 {
     public const string FileName = "campagne.json";
     private const int KnownFormat = 1;
@@ -84,7 +87,7 @@ public sealed partial record CampaignContent(
     /// <param name="Path">Null when the workshop had lost the file.</param>
     public sealed record Media(string Id, string Name, string Kind, string? Path, long Size)
     {
-        public string FileName => Id + System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
+        public string FileName => Id + global::System.IO.Path.GetExtension(Path)?.ToLowerInvariant();
         public string EntryName => $"medias/{FileName}";
     }
 

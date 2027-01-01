@@ -1,3 +1,4 @@
+import type { LocalText } from '../characters/types';
 import type { ShownMap, ShownRoom, ShownToken } from '../people/types';
 import { t } from '../i18n';
 
@@ -16,6 +17,8 @@ export interface InstalledCampaign {
   exportedAt: string;
   sessions: { id: string; name: string }[];
   lastSessionId: string | null;
+  /** Name of its game system. */
+  system: LocalText | null;
 }
 
 /** The maps of the campaign being played, with everything the players must not know. */

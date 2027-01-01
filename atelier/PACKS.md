@@ -1,0 +1,57 @@
+# Écrire un système de jeu
+
+Un système de jeu est un **pack** : un fichier JSON qui dit de quoi une fiche est faite et
+comment se lisent les dés. Il s'importe sur l'accueil de l'atelier, part avec la campagne et
+ne contient que des réglages, jamais de code. Le plus simple est de télécharger un pack de
+Viginti (Ars Magica, L'Appel de Cthulhu, Shadowrun) et de le modifier.
+
+Pas de texte de règles : le pack ne contient que des noms et des nombres.
+
+```jsonc
+{
+  "format": 1,
+  "id": "mon-jeu",        // réimporter le même identifiant remplace le pack
+  "version": 1,           // à augmenter à chaque changement
+  "name": "Mon jeu",
+  "traits": [
+    { "id": "attributes", "name": { "fr": "Attributs", "en": "Attributes" }, "min": 0, "max": 20, "start": 10,
+      "traits": [{ "id": "str", "name": { "fr": "Force", "en": "Strength" } }] }
+  ],
+  "gauges": [{ "id": "hp", "name": "Points de vie", "type": "points", "start": 8, "max": 8 }],
+  "dice": { "d20": { "name": "D20", "method": "sum", "die": 20 } },
+  "rolls": [{ "id": "check", "name": "Test", "dice": "d20", "add": ["attributes"] }]
+}
+```
+
+Un nom est un texte, ou un texte par langue : `{ "fr": "…", "en": "…" }`. Un identifiant
+s'écrit en minuscules sans accent, avec des chiffres et des tirets.
+
+## Jauges (`gauges`)
+
+| `type` | Ce que c'est | Réglages |
+|---|---|---|
+| `points` | un nombre qui monte et descend | `start`, `max` |
+| `boxes` | des cases à cocher | `max`, `penaltyEvery` : un malus de −1 toutes les N cases |
+| `levels` | un seul état à la fois | `levels` : `name` et `penalty` de chaque état |
+| `wounds` | des blessures qui s'ajoutent | `levels` : `name` et `penalty` de chaque gravité |
+
+Le maximum des points et des cases se change sur chaque fiche. Les malus s'appliquent aux
+méthodes `sum` et `pool`, pas à `under`.
+
+## Dés (`dice`)
+
+| `method` | Lecture | Réglages |
+|---|---|---|
+| `sum` | dés + score, contre une difficulté | `die`, `count`, `doubleOn` (cette face relance et double), `botchOn` (cette face compte zéro et risque le désastre) |
+| `under` | faire au plus son score | `die`, `levels` (degrés de réussite, `divide` : score divisé par), `critical`, `fumble` (`from`, et `below` si le score est trop bas), `bonusDice` |
+| `pool` | autant de dés que le score, on compte les succès | `die`, `hitOn`, `glitchOn`, `explodeOn` |
+
+Sur un dé à dix faces, le zéro s'écrit `10`.
+
+## Jets (`rolls`)
+
+- `dice` : un des identifiants de `dice`.
+- `add` : ce qui fait le score. Une caractéristique ou une jauge, ou un groupe dans lequel le
+  joueur choisit, ou plusieurs groupes : `["attributes", ["skills", "knowledge"]]`.
+- `limit` : le nombre de succès à ne pas dépasser, une caractéristique ou un groupe.
+- `divide` : ce par quoi le total est divisé.

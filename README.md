@@ -33,6 +33,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Favoris** : les effets toujours à portée, quelle que soit la scène.
 - **Variantes** : `tonnerre 1.wav`, `tonnerre 2.wav`… donnent un seul bouton, qui
   en joue une au hasard.
+- **Fiches et jets** : chaque joueur remplit sa fiche sur son téléphone et lance les dés de
+  l'application, ou saisit ceux qu'il a lancés sur la table. Le MJ suit les jauges, demande
+  un jet avec une difficulté cachée et fait ses jets secrets. Les règles viennent du
+  [système de jeu](atelier/PACKS.md) choisi dans l'atelier.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
@@ -141,6 +145,7 @@ Les Pi déjà installés la proposent alors.
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
+- `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
 - `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur

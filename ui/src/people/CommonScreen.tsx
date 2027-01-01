@@ -1,3 +1,4 @@
+import { RollResult } from '../characters/RollResult';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState } from './types';
@@ -5,7 +6,7 @@ import { t } from '../i18n';
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
-  const { playing, screen, scene, map, joinAddress, present, needsGameMaster } = room;
+  const { playing, screen, scene, map, joinAddress, present, rolls, needsGameMaster } = room;
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
@@ -37,21 +38,18 @@ export function CommonScreen({ room }: { room: RoomState }) {
           {scene?.image ? <img key={scene.image} src={scene.image} alt="" /> : <div className="vg-grid" />}
         </div>
       )}
-      {/* Timer, counters and rolls: their places, until they exist. */}
-      <aside aria-hidden="true">
-        <div className="vg-dial soon">
+      {/* Timer and counters: their places, until they exist. */}
+      <aside>
+        <div className="vg-dial soon" aria-hidden="true">
           <strong>0:00</strong>
         </div>
-        <div className="vg-counter soon">
+        <div className="vg-counter soon" aria-hidden="true">
           <span>{t`Compteurs`}</span>
           <strong>0</strong>
         </div>
-        <div className="vg-result soon">
-          <div className="vg-dial">
-            <strong>0</strong>
-          </div>
-          <span>{t`Derniers jets`}</span>
-        </div>
+        {rolls.slice(0, 2).map((roll) => (
+          <RollResult key={roll.id} {...roll} />
+        ))}
         <img src="/viginti.svg" alt="" />
       </aside>
     </main>

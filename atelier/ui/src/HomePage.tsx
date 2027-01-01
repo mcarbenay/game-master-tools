@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
-import type { Campaign, GameSystem } from './api';
+import type { Campaign } from './api';
 import { Brand } from './Brand';
 import { useStore, type DocumentStore } from './documentStore';
 import { SaveStatusLine, UndoRemoval, useAttempt } from './feedback';
+import { GamePicker } from './GamePicker';
+import { GameSystems } from './GameSystems';
+import { useSystems } from './useSystems';
 import { ImportCampaign } from './ImportCampaign';
-import { GAMES } from './labels';
 import { LanguageChoice } from './LanguageChoice';
 import { locale, t } from './i18n';
 
@@ -15,7 +17,8 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
   const { loading, entries } = useStore(campaigns);
   const [, navigate] = useLocation();
   const [name, setName] = useState('');
-  const [game, setGame] = useState<GameSystem>('ars-magica');
+  const [game, setGame] = useState('ars-magica');
+  const { nameOf } = useSystems();
   const [failed, attempt] = useAttempt();
 
   const create = (event: FormEvent) => {
@@ -53,7 +56,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
               <Link href={`/campaigns/${campaign.id}/lore`} className="card">
                 <strong>{campaign.name}</strong>
                 <span className="quiet">
-                  {t`${GAMES[campaign.game]}, créée ou modifiée le ${lastChange.format(new Date(campaign.updatedAt))}`}
+                  {t`${nameOf(campaign.game)}, créée ou modifiée le ${lastChange.format(new Date(campaign.updatedAt))}`}
                 </span>
               </Link>
             </li>
@@ -65,22 +68,14 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
             {t`Nom`}
             <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
           </label>
-          <label>
-            {t`Jeu`}
-            <select value={game} onChange={(event) => setGame(event.target.value as GameSystem)}>
-              {Object.entries(GAMES).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <GamePicker value={game} onChange={setGame} />
           <button type="submit" className="primary">
             {t`Créer`}
           </button>
           {failed && <p role="alert">{t`Le serveur ne répond pas. Rien n’a été créé.`}</p>}
         </form>
         <ImportCampaign />
+        <GameSystems />
         <div className="toasts">
           <UndoRemoval store={campaigns} />
         </div>

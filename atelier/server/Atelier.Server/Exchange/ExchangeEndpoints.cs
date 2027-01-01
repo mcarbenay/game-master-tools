@@ -1,6 +1,7 @@
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
 using Atelier.Server.Library;
+using Atelier.Server.Systems;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,9 +18,9 @@ public static class ExchangeEndpoints
     public static void MapExchange(this IEndpointRouteBuilder routes)
     {
         routes.MapGet("/api/campaigns/{id}/export", async (
-            string id, HttpContext http, AtelierDatabase database, MediaCatalog catalog, CampaignExporter exporter, CancellationToken cancellation) =>
+            string id, HttpContext http, AtelierDatabase database, MediaCatalog catalog, SystemCatalog systems, CampaignExporter exporter, CancellationToken cancellation) =>
         {
-            if (await CampaignContent.ReadAsync(database, catalog, id, cancellation) is not { } content)
+            if (await CampaignContent.ReadAsync(database, catalog, systems, id, cancellation) is not { } content)
                 return Results.NotFound();
             // The zip library still ends each entry with a small synchronous write.
             http.Features.Get<IHttpBodyControlFeature>()?.AllowSynchronousIO = true;

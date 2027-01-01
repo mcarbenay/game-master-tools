@@ -6,7 +6,7 @@ namespace GameMaster.Server;
 public static class Texts
 {
     public const string French = "fr";
-    private const string English = "en";
+    public const string English = "en";
 
     private static volatile string _language = French;
 
@@ -49,6 +49,36 @@ public static class Texts
         ["Ce fichier de campagne est abîmé ou incomplet."] = "This campaign file is damaged or incomplete.",
         ["Ce fichier n'est pas une campagne, ou il est incomplet."] = "This file is not a campaign, or it is incomplete.",
         ["Cette session n'existe plus."] = "This session no longer exists.",
+        ["Lance le dé."] = "Throw the die.",
+        ["Désastre ? Lance le dé {0} sur {1}."] = "Botch? Throw die {0} of {1}.",
+        ["Désastre"] = "Botch",
+        ["Désastre, {0} fois"] = "Botch, {0} times",
+        ["Échec catastrophique"] = "Catastrophic failure",
+        ["Le dé compte pour zéro. Pas de désastre."] = "The die counts as zero. No botch.",
+        ["Relance : le résultat comptera {0} fois."] = "Throw again: the result will count {0} times.",
+        ["{0} compte {1} fois."] = "{0} counts {1} times.",
+        ["Réussi"] = "Success",
+        ["Raté"] = "Failure",
+        ["Quel est le résultat des dés ?"] = "What do the dice show?",
+        ["Il fallait {0} ou moins."] = "{0} or less was needed.",
+        ["Réussite critique"] = "Critical success",
+        ["Maladresse"] = "Fumble",
+        ["Lance {0} dés. Combien de succès, à partir de {1} ?"] = "Throw {0} dice. How many hits, from {1} up?",
+        ["Combien de {0} ?"] = "How many {0}s?",
+        ["{0} dés. {1} succès, ramenés à la limite de {2}."] = "{0} dice. {1} hits, brought down to the limit of {2}.",
+        ["Un dé."] = "One die.",
+        ["{0} dés."] = "{0} dice.",
+        ["Complication critique"] = "Critical glitch",
+        ["Aucun succès"] = "No hits",
+        ["Un succès"] = "One hit",
+        ["{0} succès"] = "{0} hits",
+        ["{0}, avec une complication"] = "{0}, with a glitch",
+        ["Ce dé ne peut pas faire {0}."] = "This die cannot show {0}.",
+        ["MJ"] = "GM",
+        ["Jet secret"] = "Secret roll",
+        ["La fiche a changé. Réessaie."] = "The sheet has changed. Try again.",
+        ["Cette campagne n'a pas de système de jeu. Choisis-en un dans l'atelier, puis installe-la de nouveau."] = "This campaign has no game system. Choose one in the workshop, then install it again.",
+        ["Cet appareil n'a pas de fiche."] = "This device has no sheet.",
         ["Cette carte n'existe plus."] = "This map no longer exists.",
         ["Cette pièce n'existe plus."] = "This room no longer exists.",
         ["Ce pion n'existe plus."] = "This token no longer exists.",

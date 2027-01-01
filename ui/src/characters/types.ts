@@ -1,0 +1,109 @@
+/** Same in every language, or one text for each. */
+export type LocalText = string | { fr: string; en: string };
+
+/** The rules of the game being played. See SystemPack.cs in the workshop for what each part means. */
+export interface SystemPack {
+  name: LocalText;
+  traits: TraitGroup[];
+  gauges: Gauge[];
+  dice: Record<string, DiceMethod>;
+  rolls: Roll[];
+}
+
+export interface TraitGroup {
+  id: string;
+  name: LocalText;
+  min: number;
+  max: number;
+  traits: { id: string; name: LocalText }[];
+}
+
+export interface Gauge {
+  id: string;
+  name: LocalText;
+  type: 'points' | 'levels' | 'wounds' | 'boxes';
+  levels: { name: LocalText; penalty: number }[] | null;
+}
+
+export interface DiceMethod {
+  name: LocalText;
+  method: 'sum' | 'under' | 'pool';
+  botchOn: number | null;
+  levels: { name: LocalText }[] | null;
+  bonusDice: number;
+  explodeOn: number | null;
+}
+
+export interface Roll {
+  id: string;
+  name: LocalText;
+  dice: string;
+  /** Each part: an id, or groups where the player picks. */
+  add: (string | string[])[];
+  limit: string | null;
+}
+
+export interface GaugeState {
+  /** The points, the rank of the level, or the boxes ticked. */
+  value: number;
+  max: number | null;
+  /** How many wounds of each level. */
+  counts: number[] | null;
+}
+
+export interface CharacterSheet {
+  personId: string;
+  player: string;
+  name: string;
+  traits: Record<string, number>;
+  gauges: Record<string, GaugeState>;
+  penalty: number;
+  ask: { rollId: string; name: string } | null;
+}
+
+export interface SheetState {
+  /** Address of the pack, or null when the campaign has none. */
+  system: string | null;
+  sheet: CharacterSheet | null;
+}
+
+export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';
+
+export interface JournalEntry {
+  id: string;
+  who: string;
+  roll: string;
+  reading: { total: string; verdict: string; tone: RollTone; note: string; faces: number[] };
+  secret: boolean;
+}
+
+/** For the game master alone. */
+export interface CharactersState {
+  system: string | null;
+  sheets: CharacterSheet[];
+  journal: JournalEntry[];
+}
+
+/** What everyone may see of a roll. */
+export interface PublicRoll {
+  id: string;
+  who: string;
+  roll: string;
+  total: string;
+  verdict: string;
+  tone: RollTone;
+}
+
+export interface RollRequest {
+  rollId: string;
+  picks: string[];
+  limit: string | null;
+  options: { bonus: number; botchDice: number; bonusDice: number; allOut: boolean };
+  /** Read on real dice so far, or null for the dice of the application. */
+  typed: number[] | null;
+}
+
+export interface RollAnswer {
+  entry: JournalEntry | null;
+  next: { text: string; min: number; max: number; die: number | null } | null;
+}

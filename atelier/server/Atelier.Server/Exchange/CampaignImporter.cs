@@ -8,6 +8,7 @@ using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
+using Atelier.Server.Systems;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -15,7 +16,7 @@ using MongoDB.Driver;
 namespace Atelier.Server.Exchange;
 
 public sealed class CampaignImporter(
-    AtelierDatabase database, MediaCatalog catalog, LibraryFolder folder, IOptions<JsonOptions> json, ILogger<CampaignImporter> logger)
+    AtelierDatabase database, MediaCatalog catalog, SystemCatalog systems, LibraryFolder folder, IOptions<JsonOptions> json, ILogger<CampaignImporter> logger)
 {
     private static readonly TimeSpan WaitingTime = TimeSpan.FromHours(12);
 
@@ -67,7 +68,7 @@ public sealed class CampaignImporter(
             // The files first: if the NAS is off, no campaign has changed yet.
             await ImportMediasAsync(archive, content.Medias, cancellation);
 
-            CampaignContent? current = await CampaignContent.ReadAsync(database, catalog, content.Campaign.Id, cancellation);
+            CampaignContent? current = await CampaignContent.ReadAsync(database, catalog, systems, content.Campaign.Id, cancellation);
             if (current is not null && asCopy)
                 content = content.Copy(Texts.Say($"{content.Campaign.Name} (copie)"), _options);
             else if (current is not null)
@@ -75,6 +76,8 @@ public sealed class CampaignImporter(
                 string today = DateTime.Now.ToString("d MMMM yyyy", CultureInfo.CurrentUICulture);
                 await WriteAsync(current.Copy(Texts.Say($"{current.Campaign.Name} (avant l’import du {today})"), _options), cancellation);
             }
+            if (content.System is { } system)
+                await systems.KeepAsync(system, cancellation);
             await WriteAsync(content, cancellation);
             Forget(id);
             return content.Campaign.Id;

@@ -1,17 +1,21 @@
 using System.Globalization;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 
 namespace GameMaster.Server.Maps;
 
-/// <summary>What was done to the maps of a campaign during the game. Installing the campaign again leaves it untouched.</summary>
+/// <summary>What happened in a campaign during the game. Installing the campaign again leaves it untouched.</summary>
 public sealed class CampaignProgress
 {
     /// <summary>The map on the table, or null.</summary>
     public string? MapId { get; set; }
 
     public Dictionary<string, MapProgress> Maps { get; set; } = [];
+
+    /// <summary>By person id.</summary>
+    public Dictionary<string, Character> Characters { get; set; } = [];
 }
 
 /// <summary>Only what differs from the preparation.</summary>

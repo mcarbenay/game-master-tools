@@ -276,6 +276,23 @@ label > * {
   gap: 10px;
 }
 
+.systems {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.systems li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.systems li > :first-child {
+  flex: 1;
+}
+
 .workshop {
   flex: 1;
   min-height: 0;

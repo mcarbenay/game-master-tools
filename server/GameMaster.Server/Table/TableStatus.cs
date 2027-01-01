@@ -1,3 +1,5 @@
+using GameMaster.Server.Characters;
+
 namespace GameMaster.Server.Table;
 
 /// <summary>What the table is doing. The settings hold null when nothing is running.</summary>
@@ -9,9 +11,11 @@ public sealed record ActiveGame(string? CampaignId, string? SessionId);
 public sealed record TableStatus(
     ActiveGame? Active, IReadOnlyList<InstalledCampaign> Campaigns, Installing? Installing, string? Workshop);
 
+/// <param name="System">Name of its game system, or null without one.</param>
 /// <param name="LastSessionId">The session launched last, to propose first.</param>
 public sealed record InstalledCampaign(
-    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, string? LastSessionId);
+    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, string? LastSessionId,
+    LocalText? System);
 
 public sealed record InstalledSession(string Id, string Name);
 

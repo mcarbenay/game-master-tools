@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using Atelier.Server.Library;
+using Atelier.Server.Systems;
 
 namespace Atelier.Server.Exchange;
 
@@ -44,6 +45,15 @@ public static class CampaignFile
         if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > CampaignContent.CurrentFormat)
             throw new CampaignFileException(Texts.Say($"Ce fichier vient d’une version plus récente de Viginti. Mets cet atelier à jour, puis réessaie."));
         CampaignContent? content = json.Deserialize<CampaignContent>(options);
+        try
+        {
+            if (content?.System is { } system)
+                PackFile.Check(system);
+        }
+        catch (PackException problem)
+        {
+            throw new CampaignFileException(Texts.Say($"Le système de jeu de cette campagne est abîmé. {problem.Message}"));
+        }
         return content?.IsConsistent() == true ? content : throw new CampaignFileException(Texts.Say($"Ce fichier de campagne est abîmé."));
     }
 }

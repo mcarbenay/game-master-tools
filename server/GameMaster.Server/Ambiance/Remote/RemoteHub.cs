@@ -2,6 +2,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
@@ -17,6 +18,7 @@ public interface IRemoteClient
     Task Scenes(IReadOnlyList<Scene> scenes);
     Task Table(TableStatus table);
     Task Maps(MapsState maps);
+    Task Characters(CharactersState characters);
     Task People(IReadOnlyList<Person> people);
 }
 
@@ -37,6 +39,7 @@ public sealed class RemoteHub(
     SettingsStore settings,
     TableService table,
     MapTable maps,
+    CharacterTable characters,
     PeopleStore people,
     Room room,
     GameMasterConnections connections,
@@ -53,6 +56,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Scenes(scenes.All);
         await Clients.Caller.Table(table.Status);
         await Clients.Caller.Maps(maps.State);
+        await Clients.Caller.Characters(characters.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -107,6 +111,12 @@ public sealed class RemoteHub(
     public Task OpenMap(string mapId) => TellErrors(() => Do(() => maps.Open(mapId)));
     public Task ShowRoom(string mapId, string roomId, bool visible) => TellErrors(() => Do(() => maps.ShowRoom(mapId, roomId, visible)));
     public Task MoveToken(string mapId, string tokenId, double x, double y) => TellErrors(() => Do(() => maps.MoveToken(mapId, tokenId, x, y)));
+    public Task RenameCharacter(string personId, string name) => TellErrors(() => Do(() => characters.Rename(personId, name)));
+    public Task SetTrait(string personId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(personId, traitId, value)));
+    public Task SetGauge(string personId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(personId, gaugeId, state)));
+    public Task AskRoll(string[] personIds, string rollId, int difficulty) => TellErrors(() => Do(() => characters.Ask(personIds, rollId, difficulty)));
+    public void CancelAsk(string personId) => characters.CancelAsk(personId);
+    public Task RollInSecret(string diceId, int score) => TellErrors(() => Do(() => characters.RollInSecret(diceId, score)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 

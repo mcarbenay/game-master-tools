@@ -1,12 +1,5 @@
-import type { GameSystem, LoreType, MediaKind } from './api';
+import type { LoreType, MediaKind } from './api';
 import { t } from './i18n';
-
-export const GAMES: Record<GameSystem, string> = {
-  'ars-magica': 'Ars Magica',
-  cthulhu: t`L’Appel de Cthulhu`,
-  shadowrun: 'Shadowrun',
-  autre: t`Autre jeu`,
-};
 
 export const LORE_TYPES: Record<LoreType, { one: string; many: string }> = {
   lieu: { one: t`Lieu`, many: t`Lieux` },

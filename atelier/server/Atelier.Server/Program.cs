@@ -7,6 +7,7 @@ using Atelier.Server.Library;
 using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
+using Atelier.Server.Systems;
 using Microsoft.AspNetCore.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -15,6 +16,7 @@ builder.Services.AddSingleton<MediaCatalog>();
 builder.Services.AddSingleton<LibraryFolder>();
 builder.Services.AddSingleton<Thumbnails>();
 builder.Services.AddSingleton<LibraryReader>();
+builder.Services.AddSingleton<SystemCatalog>();
 builder.Services.AddSingleton<CampaignExporter>();
 builder.Services.AddSingleton<CampaignImporter>();
 builder.Services.AddHostedService(services => services.GetRequiredService<LibraryReader>());
@@ -26,6 +28,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 WebApplication app = builder.Build();
 await app.Services.GetRequiredService<AtelierDatabase>().CreateIndexesAsync();
+await app.Services.GetRequiredService<AtelierDatabase>().RenameGamesAsync();
 
 // The page asks for the language chosen by the person.
 app.UseRequestLocalization(new RequestLocalizationOptions
@@ -43,6 +46,7 @@ app.MapCampaignMedias();
 app.MapAmbiances();
 app.MapSessions();
 app.MapMaps();
+app.MapSystems();
 app.MapExchange();
 app.MapGet("/health", async (AtelierDatabase database, CancellationToken cancellation) =>
 {

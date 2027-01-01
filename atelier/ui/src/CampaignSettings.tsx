@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
-import type { Campaign, GameSystem, LoreEntry } from './api';
+import type { Campaign, LoreEntry } from './api';
 import type { Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
-import { GAMES } from './labels';
+import { GamePicker } from './GamePicker';
 import { campaigns } from './stores';
 import { ExportCampaign } from './ExportCampaign';
 import { TextEditor } from './TextEditor';
@@ -39,16 +39,7 @@ export function CampaignSettings({ campaign, lore, medias, root }: Props) {
           {t`Nom de la campagne`}
           <input value={document.name} maxLength={200} onChange={(event) => edit({ name: event.target.value })} />
         </label>
-        <label>
-          {t`Jeu`}
-          <select value={document.game} onChange={(event) => edit({ game: event.target.value as GameSystem })}>
-            {Object.entries(GAMES).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GamePicker value={document.game} onChange={(game) => edit({ game })} />
       </div>
       <TextEditor
         label={t`De quoi parle la campagne`}

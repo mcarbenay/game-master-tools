@@ -25,6 +25,9 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   une à une, avec le départ des joueurs et les pions à placer.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
+- **Systèmes de jeu** : des packs à importer, qui disent de quoi une fiche est faite et comment
+  se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e et Shadowrun 5e sont fournis ;
+  [PACKS.md](PACKS.md) explique comment en écrire un. Le pack part avec la campagne.
 - **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,
   pour la sauvegarder ou la passer à un autre atelier.
 

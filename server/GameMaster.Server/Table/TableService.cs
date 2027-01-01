@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Teams;
@@ -15,6 +16,7 @@ public sealed class TableService(
     SoundLibrary library,
     SceneStore scenes,
     AudioService audio,
+    LightService lights,
     TeamStore teams,
     Journal journal,
     IHostApplicationLifetime lifetime,
@@ -103,6 +105,7 @@ public sealed class TableService(
             teamId ??= TeamFor(content) ?? teams.Create("", GameOf(content));
         }
         audio.LeaveScenes();
+        lights.LeaveScenes(playing: true);
         settings.Update(s => s.Active = new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId));
         if (campaignId is not null)
         {
@@ -123,6 +126,7 @@ public sealed class TableService(
     public void Close()
     {
         audio.LeaveScenes();
+        lights.LeaveScenes(playing: false);
         settings.Update(s => s.Active = null);
         ShowActive();
     }

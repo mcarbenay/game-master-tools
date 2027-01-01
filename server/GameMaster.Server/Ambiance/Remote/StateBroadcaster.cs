@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
@@ -14,6 +15,7 @@ namespace GameMaster.Server.Ambiance.Remote;
 /// <summary>Keeps every remote control up to date, grouping bursts of changes together.</summary>
 public sealed class StateBroadcaster(
     AudioService audio,
+    LightService lights,
     SoundLibrary library,
     SceneStore scenes,
     SettingsStore settings,
@@ -36,6 +38,7 @@ public sealed class StateBroadcaster(
     private int _charactersChanged;
     private int _peopleChanged;
     private int _toolsChanged;
+    private int _lightsChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
         [.. library.All.Select(s =>
@@ -55,6 +58,7 @@ public sealed class StateBroadcaster(
         characters.Changed += SendCharacters;
         people.Changed += OnPeopleChanged;
         tools.Changed += SendTools;
+        lights.Changed += SendLights;
         try
         {
             await foreach (bool _ in _wake.Reader.ReadAllAsync(stoppingToken))
@@ -73,6 +77,8 @@ public sealed class StateBroadcaster(
                     await hub.Clients.All.People(people.All);
                 if (Interlocked.Exchange(ref _toolsChanged, 0) != 0)
                     await hub.Clients.All.Tools(tools.State);
+                if (Interlocked.Exchange(ref _lightsChanged, 0) != 0)
+                    await hub.Clients.All.Lights(lights.State);
                 await hub.Clients.All.State(audio.State);
                 await Task.Delay(MinimumInterval, stoppingToken);
             }
@@ -91,6 +97,7 @@ public sealed class StateBroadcaster(
             characters.Changed -= SendCharacters;
             people.Changed -= OnPeopleChanged;
             tools.Changed -= SendTools;
+            lights.Changed -= SendLights;
         }
     }
 
@@ -125,6 +132,12 @@ public sealed class StateBroadcaster(
     private void SendTools()
     {
         Interlocked.Exchange(ref _toolsChanged, 1);
+        _wake.Writer.TryWrite(true);
+    }
+
+    private void SendLights()
+    {
+        Interlocked.Exchange(ref _lightsChanged, 1);
         _wake.Writer.TryWrite(true);
     }
 

@@ -40,7 +40,7 @@ interface Props {
 
 /** The screen of the game master: immediate tools above, one open zone, the others summed up beside it. */
 export function StorytellerScreen({ remote, state, campaign, updateReady, onSettings, room }: Props) {
-  const { sounds, scenes, maps, characters, people, tools, connected, error, send } = remote;
+  const { sounds, scenes, maps, characters, people, tools, lights, connected, error, send } = remote;
   const [zone, setZone] = useState<Zone>('ambiance');
   const [noting, setNoting] = useState(false);
   const [timing, setTiming] = useState(false);
@@ -263,6 +263,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
             ) : (
               <AmbianceZone
                 timer={tools.timer}
+                lights={lights}
                 state={state}
                 story={story}
                 scenes={scenes}

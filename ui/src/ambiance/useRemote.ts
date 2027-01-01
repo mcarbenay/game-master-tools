@@ -4,7 +4,7 @@ import type { CharactersState } from '../characters/types';
 import type { Person } from '../people/types';
 import type { MapsState, TableStatus, ToolsState } from '../table/types';
 import { received } from '../table/useTimeLeft';
-import type { AppState, Scene, Sound } from './types';
+import type { AppState, LightsState, Scene, Sound } from './types';
 import { t } from '../i18n';
 
 const RETRY_MS = 2000;
@@ -31,6 +31,7 @@ export function useRemote() {
     voices: { cooldown: 0, muted: false, mutedPlayers: [] },
   });
   const [tools, setTools] = useState<ToolsState>({ timer: null, counters: null });
+  const [lights, setLights] = useState<LightsState>({ lamps: [], light: null, on: true, brightness: 1 });
   const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,7 @@ export function useRemote() {
     connection.on('Maps', setMaps);
     connection.on('Characters', setCharacters);
     connection.on('People', setPeople);
+    connection.on('Lights', setLights);
     connection.on('Tools', (next: ToolsState) => setTools({ ...next, timer: received(next.timer) }));
 
     // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
@@ -108,7 +110,7 @@ export function useRemote() {
     [connection],
   );
 
-  return { state, sounds, scenes, table, maps, characters, people, tools, connected, error, send, ask };
+  return { state, sounds, scenes, table, maps, characters, people, tools, lights, connected, error, send, ask };
 }
 
 export type Remote = ReturnType<typeof useRemote>;

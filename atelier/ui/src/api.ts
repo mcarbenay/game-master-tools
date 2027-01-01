@@ -56,12 +56,14 @@ export interface Media extends Versioned {
   size: number;
 }
 
+export type LightMovement = 'fixe' | 'bougie' | 'flammes' | 'orage' | 'respiration' | 'eau';
+
 export interface Ambiance extends Versioned {
   campaignId: string;
   music: { mode: 'garder' | 'silence' | 'jouer'; mediaId: string | null; volume: number };
   backgrounds: { mediaId: string; volume: number }[];
   effectIds: string[];
-  light: { color: string; power: number } | null;
+  light: { color: string; power: number; movement: LightMovement } | null;
   general: boolean;
 }
 

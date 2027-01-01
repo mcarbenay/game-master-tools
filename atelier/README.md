@@ -20,7 +20,7 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Bibliothèque commune** : les images et les sons d'un dossier, avec mots-clés et
   recherche, partagés par toutes les campagnes.
 - **Images et sons** d'une campagne : choisis dans la bibliothèque ou déposés sur la page.
-- **Ambiances** : une musique, des fonds sonores, des effets et une couleur de lumière.
+- **Ambiances** : une musique, des fonds sonores, des effets, une couleur et un mouvement de lumière.
 - **Sessions** : le scénario expliqué au conteur, puis les scènes, en fil ou en plan
   de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
   illustration ou carte, et signale ce qui lui manque.
@@ -90,7 +90,7 @@ par Internet, en HTTPS.
    Pour n'accepter que Claude, autoriser seulement `160.79.104.0/21`, sauf pour `/authorize`, que ton navigateur
    ouvre lui-même.
 3. Dans l'atelier, « Configuration », « Aide d'une IA » : enregistrer `https://mcp.exemple.fr`.
-4. Dans Claude, « Paramètres », « Connecteurs », ajouter un connecteur personnalisé avec l'adresse
+4. Dans Claude, [Connecteurs](https://claude.ai/customize/connectors), ajouter un connecteur personnalisé avec l'adresse
    affichée, puis « Connecter ».
 5. Une page demande un code : il vient du bouton « Donner un code d'accès » de l'atelier. Il sert une
    seule fois, pendant dix minutes.

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using GameMaster.Server.Ambiance.Library;
+using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Table;
@@ -90,6 +91,8 @@ public sealed class CampaignTests : IAsyncDisposable
         Assert.All(scenes, scene => Assert.True(scene.Locked));
         Assert.Equal([false, false, true, true, false, false], scenes.Select(scene => scene.KeepSound));
         Assert.Equal(0.4f, scenes[0].Ambiences[0].Volume);
+        Assert.Equal(new SceneLight("#3355ff", 0.4f, LightMovement.Storm), scenes[0].Light);
+        Assert.Null(scenes[^1].Light);
         Assert.Equal(["Auberge", "Bagarre"], CampaignAmbiance.ScenesOf(content, null).Select(scene => scene.Name));
     }
 
@@ -135,7 +138,7 @@ public sealed class CampaignTests : IAsyncDisposable
           {"id":"c6","name":"Auberge","sessionId":null,"ambianceId":"a1","imageId":null,"position":1}],
          "ambiances":[
           {"id":"a1","name":"Pluie","music":{"mode":"garder","mediaId":null,"volume":70},
-           "backgrounds":[{"mediaId":"{{SoundId}}","volume":40}],"effectIds":[],"light":null,"general":false},
+           "backgrounds":[{"mediaId":"{{SoundId}}","volume":40}],"effectIds":[],"light":{"color":"#3355ff","power":40,"movement":"orage"},"general":false},
           {"id":"a2","name":"Bagarre","music":{"mode":"silence","mediaId":null,"volume":70},
            "backgrounds":[],"effectIds":[],"light":null,"general":true}],
          "medias":[{"id":"{{SoundId}}","name":"Pluie","kind":"fond","path":"fonds/pluie.ogg","size":3}]}

@@ -55,6 +55,12 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
   à l'autre, même si la campagne est réinstallée ; la retirer de la table l'efface.
+- **Lumière** : lancer une scène donne sa couleur et son mouvement (bougie, flammes, orage,
+  respiration, eau) aux lampes [WLED](https://kno.wled.ge) de la table. Elles se cherchent et
+  s'ajoutent dans les réglages. Le rôle « Éclairage d'ambiance » se donne à un WLED entier ou à
+  certains de ses segments ; la table ne touche pas aux autres. Le MJ règle la luminosité ou
+  éteint, et tout revient comme avant à la fin de la partie. Une lampe débranchée ne bloque
+  rien : elle prend la lumière du moment à son retour.
 - **Scénario, univers et PNJ** : l'écran du MJ montre le texte et les rappels de la
   scène, le scénario de la session, les PNJ de la scène avec « Comment le jouer » et
   leurs jets utiles, et une recherche dans tout l'univers. Le Pi ne donne ces textes
@@ -161,6 +167,7 @@ augmente à chaque fusion (`tools/version.sh`).
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
+- `server/GameMaster.Server/Ambiance/Lights` : les lampes WLED, par leur API JSON sur le réseau local.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
 - `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.

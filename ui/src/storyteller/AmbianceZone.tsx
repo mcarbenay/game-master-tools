@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Icon } from '../ambiance/Icon';
 import { matches } from '../ambiance/search';
 import { Slider } from '../ambiance/Slider';
-import type { AppState, Scene, Sound } from '../ambiance/types';
+import type { AppState, LightsState, Scene, Sound } from '../ambiance/types';
 import type { Send } from '../ambiance/useRemote';
+import { LightPanel } from './LightPanel';
 import { ScenarioPicker } from './ScenarioPicker';
 import type { TimerState } from '../table/types';
 import { TimerPanel } from './TimerPanel';
@@ -15,6 +16,7 @@ const MAX_RESULTS = 12;
 interface Props {
   state: AppState;
   timer: TimerState | null;
+  lights: LightsState;
   story: Story;
   scenes: Scene[];
   sounds: Sound[];
@@ -26,7 +28,7 @@ interface Props {
 }
 
 /** Only the sound that the current scene needs, with large effects. */
-export function AmbianceZone({ state, timer, story, scenes, sounds, editing, onEditing, onLibrary, onEdit, send }: Props) {
+export function AmbianceZone({ state, timer, lights, story, scenes, sounds, editing, onEditing, onLibrary, onEdit, send }: Props) {
   const [unfolded, setUnfolded] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -202,10 +204,7 @@ export function AmbianceZone({ state, timer, story, scenes, sounds, editing, onE
               onChange={(value) => void send('SetVolume', 'master', value)}
             />
           </label>
-          <p className="light soon">
-            <span>{t`Lumière`}</span>
-            <span>{t`À venir`}</span>
-          </p>
+          {lights.lamps.some((lamp) => lamp.uses.length > 0) && <LightPanel lights={lights} send={send} />}
           <h2>{t`Minuteur`}</h2>
           <TimerPanel timer={timer} send={send} />
         </div>

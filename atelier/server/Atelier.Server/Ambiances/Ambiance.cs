@@ -23,10 +23,32 @@ public sealed record AmbianceMusic(MusicMode Mode, string? MediaId, int Volume);
 /// <param name="Volume">From 0 to 100.</param>
 public sealed record AmbianceBackground(string MediaId, int Volume);
 
-/// <summary>A colour, not lamps: each table sends it to its own lamps.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<LightMovement>))]
+public enum LightMovement
+{
+    [JsonStringEnumMemberName("fixe")]
+    Fixed,
+
+    [JsonStringEnumMemberName("bougie")]
+    Candle,
+
+    [JsonStringEnumMemberName("flammes")]
+    Flames,
+
+    [JsonStringEnumMemberName("orage")]
+    Storm,
+
+    [JsonStringEnumMemberName("respiration")]
+    Breathing,
+
+    [JsonStringEnumMemberName("eau")]
+    Water,
+}
+
+/// <summary>A colour and a movement, not lamps: each table sends them to its own.</summary>
 /// <param name="Color">As #rrggbb.</param>
 /// <param name="Power">From 0 to 100.</param>
-public sealed record AmbianceLight(string Color, int Power);
+public sealed record AmbianceLight(string Color, int Power, LightMovement Movement = LightMovement.Fixed);
 
 /// <summary>What starts together at the table, and the effects to keep at hand.</summary>
 public sealed class Ambiance : CampaignDocument

@@ -3,6 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
+using Atelier.Server.Ambiances;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using SkiaSharp;
 
 namespace Atelier.Server.Tests;
@@ -186,7 +189,7 @@ public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
         ambiance["music"] = JsonNode.Parse("""{"mode":"jouer","mediaId":"m1","volume":60}""");
         ambiance["backgrounds"] = JsonNode.Parse("""[{"mediaId":"f1","volume":40},{"mediaId":"f2","volume":0}]""");
         ambiance["effectIds"] = new JsonArray("e1");
-        ambiance["light"] = JsonNode.Parse("""{"color":"#ffb347","power":80}""");
+        ambiance["light"] = JsonNode.Parse("""{"color":"#ffb347","power":80,"movement":"bougie"}""");
         ambiance["general"] = true;
         Assert.Equal(HttpStatusCode.OK, (await _client.PutAsJsonAsync($"{ambiances}/{ambiance["id"]}", ambiance, Cancellation)).StatusCode);
 
@@ -196,6 +199,13 @@ public sealed class LibraryTests(AtelierFixture atelier) : IAsyncLifetime
 
         read["light"] = JsonNode.Parse("""{"color":"red","power":80}""");
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync($"{ambiances}/{read["id"]}", read, Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public void A_light_saved_before_the_movements_stays_still()
+    {
+        BsonDocument saved = BsonDocument.Parse("""{"_id":"a1","campaignId":"c1","name":"Auberge","light":{"color":"#ffb347","power":80}}""");
+        Assert.Equal(new AmbianceLight("#ffb347", 80, LightMovement.Fixed), BsonSerializer.Deserialize<Ambiance>(saved).Light);
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions Relaxed =

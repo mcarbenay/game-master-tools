@@ -39,7 +39,7 @@ export function GameSystems() {
     });
 
   return (
-    <section className="exchange">
+    <section className="panel">
       <h2>{t`Systèmes de jeu`}</h2>
       <p>{t`Un pack décrit les caractéristiques, les jauges et les dés d’un jeu. Il part avec la campagne vers la table.`}</p>
       <ul className="systems">
@@ -51,7 +51,7 @@ export function GameSystems() {
                 {system.builtIn ? t`version ${system.version}, fourni avec Viginti` : t`version ${system.version}, importé`}
               </span>
             </span>
-            <a href={server.fileAddress(system.id)} download aria-label={t`Télécharger le pack ${system.name[language]}`}>
+            <a href={server.fileAddress(system.id)} download className="button" aria-label={t`Télécharger le pack ${system.name[language]}`}>
               {t`Télécharger`}
             </a>
             {!system.builtIn && (system.replaces || system.campaigns === 0) && (

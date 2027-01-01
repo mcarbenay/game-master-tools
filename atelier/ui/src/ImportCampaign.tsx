@@ -5,6 +5,7 @@ import { locale, plural, t } from './i18n';
 
 const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** A button, and what it has to say below the title it stands beside. */
 export function ImportCampaign() {
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState('');
@@ -55,32 +56,10 @@ export function ImportCampaign() {
   };
 
   return (
-    <section className="exchange">
-      <h2>{t`Importer une campagne`}</h2>
-      {waiting ? (
-        <div className="notice" role="alertdialog" aria-label={t`Campagne déjà présente`}>
-          <p>
-            {describe(waiting)}
-          </p>
-          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, false))}>
-            {t`Remplacer la version d’ici`}
-          </button>
-          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, true))}>
-            {t`Garder les deux`}
-          </button>
-          <button disabled={busy !== ''} onClick={cancel}>
-            {t`Annuler`}
-          </button>
-          <p className="quiet">{t`Si tu remplaces, l’ancienne version reste dans la liste, avec la date de l’import dans son nom.`}</p>
-        </div>
-      ) : (
-        <>
-          <p>{t`Choisis un fichier .campagne exporté d’un atelier.`}</p>
-          <button disabled={busy !== ''} onClick={() => picker.current?.click()}>
-            {t`Choisir un fichier`}
-          </button>
-        </>
-      )}
+    <>
+      <button disabled={busy !== '' || waiting !== null} title={t`Choisis un fichier .campagne exporté d’un atelier.`} onClick={() => picker.current?.click()}>
+        {t`Importer une campagne`}
+      </button>
       <input
         ref={picker}
         type="file"
@@ -93,8 +72,23 @@ export function ImportCampaign() {
           if (file) void receive(file);
         }}
       />
-      {busy && <p role="status">{busy}</p>}
-      {problem && <p role="alert">{problem}</p>}
-    </section>
+      {waiting && (
+        <div className="notice below" role="alertdialog" aria-label={t`Campagne déjà présente`}>
+          <p>{describe(waiting)}</p>
+          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, false))}>
+            {t`Remplacer la version d’ici`}
+          </button>
+          <button disabled={busy !== ''} onClick={() => void run(t`Import…`, () => accept(waiting.id, true))}>
+            {t`Garder les deux`}
+          </button>
+          <button disabled={busy !== ''} onClick={cancel}>
+            {t`Annuler`}
+          </button>
+          <p className="quiet">{t`Si tu remplaces, l’ancienne version reste dans la liste, avec la date de l’import dans son nom.`}</p>
+        </div>
+      )}
+      {busy && <p role="status" className="below">{busy}</p>}
+      {problem && <p role="alert" className="below">{problem}</p>}
+    </>
   );
 }

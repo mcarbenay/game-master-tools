@@ -70,7 +70,7 @@ supprime jamais un fichier existant.
 ## Passer une campagne à un autre atelier
 
 « Exporter la campagne », dans la page Présentation, télécharge un fichier `.campagne`.
-« Importer une campagne », sur la page d'accueil, le relit. Si la campagne est déjà là :
+« Importer une campagne », sur la page des campagnes, le relit. Si la campagne est déjà là :
 
 - **Remplacer** garde l'ancienne version sous le nom « … (avant l'import du …) ».
 - **Garder les deux** ajoute une copie indépendante.

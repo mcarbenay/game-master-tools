@@ -59,7 +59,7 @@ export interface JournalLine {
   session?: string | null;
   present?: string[] | null;
   sceneId?: string | null;
-  reading?: { total: string; verdict: string; note: string } | null;
+  reading?: { total: string; verdict: string; note: string; dice?: { face: number }[] | null; expected?: string | null } | null;
   before?: string | null;
   after?: string | null;
 }

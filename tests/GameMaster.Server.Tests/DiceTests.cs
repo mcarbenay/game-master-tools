@@ -43,6 +43,26 @@ public sealed class DiceTests
     }
 
     [Fact]
+    public void Every_die_can_be_shown()
+    {
+        Reading pool = Dice.Throw(Hits, 12, 1, null, 2, new RollOptions(), null).Result!;
+        Assert.Equal(pool.Faces, pool.Dice!.Select(die => die.Face));
+        Assert.Equal(pool.Total, $"{pool.Dice!.Count(die => die.Tone == RollTone.Good)}");
+        Assert.EndsWith("Jet demandé par le MJ.", pool.Note);
+        // With real dice, only the number of hits is known.
+        Assert.Null(Dice.Throw(Hits, 12, 1, null, null, new RollOptions(), [3, 1]).Result!.Dice);
+
+        Reading stress = Dice.Throw(Stress, 5, 1, null, null, new RollOptions(), [1, 4]).Result!;
+        Assert.Equal([new Die(1, RollTone.Good), new Die(4)], stress.Dice!);
+        Assert.StartsWith("Dés : 8, score : 5.", stress.Note);
+        Assert.Equal(0, Dice.Throw(Stress, 5, 1, null, null, new RollOptions(), [10, 5]).Result!.Dice![0].Face);
+
+        Assert.Null(Dice.Throw(Percentile, 50, 1, null, null, new RollOptions(), null).Result!.Dice);
+        Reading bonus = Dice.Throw(Percentile, 50, 1, null, null, new RollOptions(BonusDice: 1), null).Result!;
+        Assert.Equal(bonus.Total, $"{bonus.Dice!.Min(die => die.Face)}");
+    }
+
+    [Fact]
     public void Divides_the_total_and_rounds_down() =>
         Assert.Equal("7", Dice.Throw(Simple, 12, 2, null, null, new RollOptions(), [3]).Result!.Total);
 
@@ -62,7 +82,7 @@ public sealed class DiceTests
     [Theory]
     [InlineData(10, null, null, "4 2", "4", "4 succès", RollTone.Good)]
     [InlineData(10, 3, null, "4 2", "3", "3 succès", RollTone.Good)]
-    [InlineData(10, null, 5, "4 2", "4", "Raté", RollTone.Bad)]
+    [InlineData(10, null, 5, "4 2", "4", "Raté (4 succès)", RollTone.Bad)]
     [InlineData(6, null, null, "1 3", "1", "Un succès", RollTone.Good)] // half is not more than half
     [InlineData(6, null, null, "1 4", "1", "Un succès, avec une complication", RollTone.Good)]
     [InlineData(6, null, null, "0 4", "0", "Complication critique", RollTone.Disaster)]

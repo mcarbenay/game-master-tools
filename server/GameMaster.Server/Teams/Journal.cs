@@ -114,12 +114,13 @@ public sealed class Journal(SettingsStore settings, TeamStore teams, TimeProvide
         count = Math.Clamp(count, 1, 1_000_000);
         List<JournalLine> lines = (all.GetValueOrDefault(teamId) ?? throw TeamStore.Gone()).Journal;
         JournalLine[] found = [.. lines.Where(line => withSecrets || !line.Secret).Reverse().Take(count + 1)];
-        return new JournalPage([.. found.Take(count)], found.Length > count);
+        return new JournalPage([.. found.Take(count).Select(line => withSecrets ? line : line with { Reading = line.Reading?.ForPlayers() })], found.Length > count);
     });
 
     private static JournalLine New(DateTimeOffset now, LineKind kind, string text) => new(Guid.NewGuid().ToString("N"), now, kind, text);
 
-    private static JournalEntry EntryOf(JournalLine line) => new(line.Id, line.Who ?? "", line.Text, line.Reading!, line.Secret);
+    private JournalEntry EntryOf(JournalLine line) => new(
+        line.Id, line.Who ?? "", line.Text, line.Reading!, line.Secret, Math.Max(0, (clock.GetUtcNow() - line.At).TotalSeconds));
 
     private static IEnumerable<JournalLine> ThisGame(Team team) =>
         team.Journal.Skip(team.Journal.FindLastIndex(line => line.Kind == LineKind.Game) + 1);

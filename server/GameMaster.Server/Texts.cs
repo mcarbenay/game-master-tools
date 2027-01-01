@@ -119,5 +119,12 @@ public static class Texts
         ["Encore {0} s avant le prochain son."] = "{0} s to go before the next sound.",
         ["Un autre son est en cours. Attends qu'il finisse."] = "Another sound is playing. Wait until it ends.",
         ["L'atelier n'a pas pu garder une image ou un son de l'équipe."] = "The workshop could not keep a picture or a sound of the team.",
+        ["Dés : {0}, score : {1}."] = "Dice: {0}, score: {1}.",
+        ["Dés : {0}, score : {1}, le tout divisé par {2}."] = "Dice: {0}, score: {1}, all divided by {2}.",
+        ["Jet demandé par le MJ."] = "Roll asked for by the GM.",
+        ["Raté ({0} succès)"] = "Failure (hits: {0})",
+        ["Réussi ({0} succès)"] = "Success (hits: {0})",
+        ["Il fallait atteindre {0}."] = "{0} was needed.",
+        ["Il fallait {0} succès."] = "Hits needed: {0}.",
     };
 }

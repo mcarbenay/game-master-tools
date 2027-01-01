@@ -38,8 +38,14 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedCultures = [CultureInfo.InvariantCulture],
     SupportedUICultures = [new CultureInfo("fr"), new CultureInfo("en")],
 });
+// A page names its own scripts: kept by the browser, it would bring back the look of an older version.
+StaticFileOptions pages = new()
+{
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
+        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+};
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(pages);
 app.MapCampaigns();
 app.MapLore();
 app.MapMedias();
@@ -56,7 +62,7 @@ app.MapGet("/health", async (AtelierDatabase database, CancellationToken cancell
     return Results.Text("ok");
 });
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", pages);
 app.Run();
 
 public partial class Program;

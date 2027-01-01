@@ -12,7 +12,19 @@ public enum RollTone
 /// <param name="Total">What to show in large.</param>
 /// <param name="Verdict">In a few words.</param>
 /// <param name="Note">How the dice led there.</param>
-public sealed record Reading(string Total, string Verdict, RollTone Tone, string Note, IReadOnlyList<int> Faces);
+/// <param name="Faces">Everything that was thrown or typed, in order.</param>
+/// <param name="Dice">What to draw, or null when the total says it all, or when nobody typed each die.</param>
+/// <param name="Expected">What was needed, in words, or null when nothing was.</param>
+/// <param name="ExpectedHidden">Whether only the game master may read what was needed.</param>
+public sealed record Reading(
+    string Total, string Verdict, RollTone Tone, string Note, IReadOnlyList<int> Faces, IReadOnlyList<Die>? Dice = null,
+    string? Expected = null, bool ExpectedHidden = false)
+{
+    public Reading ForPlayers() => ExpectedHidden ? this with { Expected = null } : this;
+}
+
+/// <param name="Tone">Good when it helps: a hit, a double. Bad when it may hurt.</param>
+public sealed record Die(int Face, RollTone Tone = RollTone.Neutral);
 
 /// <summary>A real die to throw and type, before the result can be read.</summary>
 /// <param name="Die">Its faces, or null for a count.</param>
@@ -40,12 +52,13 @@ public static class Dice
         Source source = new(typed);
         try
         {
-            return (dice.Method switch
+            Reading reading = dice.Method switch
             {
                 ReadingMethod.Under => Under(dice, score + options.Bonus, required, options, source),
                 ReadingMethod.Pool => Pool(dice, score + options.Bonus, options.AllOut ? null : limit, required, options, source),
                 _ => Sum(dice, score + options.Bonus, divide, required, options, source),
-            }, null);
+            };
+            return (required is null ? reading : reading with { Note = $"{reading.Note} {Texts.Say($"Jet demandé par le MJ.")}".Trim() }, null);
         }
         catch (MissingDie missing)
         {
@@ -55,6 +68,7 @@ public static class Dice
 
     private static Reading Sum(DiceMethod dice, int score, int divide, int? required, RollOptions options, Source source)
     {
+        string? expected = required is null ? null : Texts.Say($"Il fallait atteindre {required}.");
         int thrown = 0;
         int factor = 1;
         string note = "";
@@ -73,7 +87,7 @@ public static class Dice
                 if (botches > 0)
                     return new Reading(
                         Texts.Say($"Désastre"), botches > 1 ? Texts.Say($"Désastre, {botches} fois") : Texts.Say($"Échec catastrophique"),
-                        RollTone.Disaster, "", source.Faces);
+                        RollTone.Disaster, "", source.Faces, DrawSum(dice, source), expected);
                 note = Texts.Say($"Le dé compte pour zéro. Pas de désastre.");
                 face = 0;
             }
@@ -87,48 +101,59 @@ public static class Dice
             thrown += face * factor;
         }
 
+        string sum = divide == 1
+            ? Texts.Say($"Dés : {thrown}, score : {score}.")
+            : Texts.Say($"Dés : {thrown}, score : {score}, le tout divisé par {divide}.");
+        note = $"{sum} {note}".Trim();
+        IReadOnlyList<Die> drawn = DrawSum(dice, source);
         int total = (int)Math.Floor((double)(score + thrown) / divide);
         if (required is not { } difficulty)
-            return new Reading($"{total}", "", RollTone.Neutral, note, source.Faces);
+            return new Reading($"{total}", "", RollTone.Neutral, note, source.Faces, drawn);
         return total >= difficulty
-            ? new Reading($"{total}", Texts.Say($"Réussi"), RollTone.Good, note, source.Faces)
-            : new Reading($"{total}", Texts.Say($"Raté"), RollTone.Bad, note, source.Faces);
+            ? new Reading($"{total}", Texts.Say($"Réussi"), RollTone.Good, note, source.Faces, drawn, expected)
+            : new Reading($"{total}", Texts.Say($"Raté"), RollTone.Bad, note, source.Faces, drawn, expected);
     }
+
+    private static IReadOnlyList<Die> DrawSum(DiceMethod dice, Source source) => [.. source.Faces.Select(face =>
+        face == dice.BotchOn ? new Die(dice.Die == 10 && face == 10 ? 0 : face, RollTone.Bad) // ten-sided dice have a zero
+            : new Die(face, face == dice.DoubleOn ? RollTone.Good : RollTone.Neutral))];
 
     private static Reading Under(DiceMethod dice, int score, int? required, RollOptions options, Source source)
     {
-        int value = source.Typed || options.BonusDice == 0
-            ? source.Next(Texts.Say($"Quel est le résultat des dés ?"), 1, dice.Die)
-            : WithBonusDice(Math.Clamp(options.BonusDice, -dice.BonusDice, dice.BonusDice), source);
+        int bonusDice = source.Typed ? 0 : Math.Clamp(options.BonusDice, -dice.BonusDice, dice.BonusDice);
+        // Each result that was possible. Alone, it is already the total.
+        int[] values = bonusDice == 0 ? [source.Next(Texts.Say($"Quel est le résultat des dés ?"), 1, dice.Die)] : WithBonusDice(bonusDice, source);
+        int value = bonusDice > 0 ? values.Min() : values.Max();
+        Die[]? drawn = values.Length > 1 ? [.. values.Select(one => new Die(one))] : null;
         IReadOnlyList<SuccessLevel> levels = dice.Levels!;
         int asked = Math.Clamp(required ?? 0, 0, levels.Count - 1);
         int target = score / levels[asked].Divide;
-        string note = Texts.Say($"Il fallait {target} ou moins.");
+        string expected = Texts.Say($"Il fallait {target} ou moins.");
 
         if (value <= dice.Critical)
-            return new Reading($"{value}", Texts.Say($"Réussite critique"), RollTone.Good, note, source.Faces);
+            return new Reading($"{value}", Texts.Say($"Réussite critique"), RollTone.Good, "", source.Faces, drawn, expected);
         if (dice.Fumble?.Any(fumble => value >= fumble.From && (fumble.Below is null || target < fumble.Below)) == true)
-            return new Reading($"{value}", Texts.Say($"Maladresse"), RollTone.Disaster, note, source.Faces);
+            return new Reading($"{value}", Texts.Say($"Maladresse"), RollTone.Disaster, "", source.Faces, drawn, expected);
         SuccessLevel? reached = levels.Where(level => value <= score / level.Divide).MaxBy(level => level.Divide);
         return value <= target
-            ? new Reading($"{value}", $"{reached!.Name}", RollTone.Good, note, source.Faces)
-            : new Reading($"{value}", Texts.Say($"Raté"), RollTone.Bad, note, source.Faces);
+            ? new Reading($"{value}", $"{reached!.Name}", RollTone.Good, "", source.Faces, drawn, expected)
+            : new Reading($"{value}", Texts.Say($"Raté"), RollTone.Bad, "", source.Faces, drawn, expected);
     }
 
     /// <summary>One more tens die for each: the best counts, or the worst.</summary>
-    private static int WithBonusDice(int bonusDice, Source source)
+    private static int[] WithBonusDice(int bonusDice, Source source)
     {
         int units = source.Next("", 1, 10) % 10;
-        int[] values = [.. Enumerable.Range(0, 1 + Math.Abs(bonusDice)).Select(_ =>
+        return [.. Enumerable.Range(0, 1 + Math.Abs(bonusDice)).Select(_ =>
         {
             int value = source.Next("", 1, 10) % 10 * 10 + units;
             return value == 0 ? 100 : value;
         })];
-        return bonusDice > 0 ? values.Min() : values.Max();
     }
 
     private static Reading Pool(DiceMethod dice, int score, int? limit, int? required, RollOptions options, Source source)
     {
+        string? expected = required is null ? null : Texts.Say($"Il fallait {required} succès.");
         int count = Math.Clamp(score, 0, MaxDice);
         int hits = 0;
         int ones = 0;
@@ -156,20 +181,22 @@ public static class Dice
             }
         }
 
+        Die[]? drawn = source.Typed ? null : [.. source.Faces.Select(face => new Die(
+            face, face >= dice.HitOn ? RollTone.Good : face == dice.GlitchOn ? RollTone.Bad : RollTone.Neutral))];
         int kept = Math.Min(hits, limit ?? int.MaxValue);
         string note = kept < hits
             ? Texts.Say($"{count} dés. {hits} succès, ramenés à la limite de {limit}.")
             : count == 1 ? Texts.Say($"Un dé.") : Texts.Say($"{count} dés.");
         bool complication = dice.GlitchOn is not null && ones * 2 > count;
         if (complication && hits == 0)
-            return new Reading("0", Texts.Say($"Complication critique"), RollTone.Disaster, note, source.Faces);
+            return new Reading("0", Texts.Say($"Complication critique"), RollTone.Disaster, note, source.Faces, drawn, expected);
         bool success = required is { } threshold ? kept >= threshold : kept > 0;
         string verdict = !success
-            ? required is null ? Texts.Say($"Aucun succès") : Texts.Say($"Raté")
-            : required is not null ? Texts.Say($"Réussi") : kept == 1 ? Texts.Say($"Un succès") : Texts.Say($"{kept} succès");
+            ? required is null ? Texts.Say($"Aucun succès") : Texts.Say($"Raté ({kept} succès)")
+            : required is not null ? Texts.Say($"Réussi ({kept} succès)") : kept == 1 ? Texts.Say($"Un succès") : Texts.Say($"{kept} succès");
         return new Reading(
             $"{kept}", complication ? Texts.Say($"{verdict}, avec une complication") : verdict,
-            success ? RollTone.Good : RollTone.Bad, note, source.Faces);
+            success ? RollTone.Good : RollTone.Bad, note, source.Faces, drawn, expected);
     }
 
     /// <summary>The faces, from the generator or from the table.</summary>

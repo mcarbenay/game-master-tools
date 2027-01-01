@@ -1,8 +1,13 @@
+import { useEffect, useState } from 'react';
 import { RollResult } from '../characters/RollResult';
+import type { PublicRoll } from '../characters/types';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState } from './types';
 import { t } from '../i18n';
+
+/** Seconds a roll stays. The phones and the journal keep it. */
+const ROLL_STAYS = 30;
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
@@ -28,17 +33,16 @@ export function CommonScreen({ room }: { room: RoomState }) {
     );
   }
 
+  // What is shown takes the whole screen. The rest lies over it, smaller.
   return (
-    <main className={`common-game vg vg-screen${map ? ' over-map' : ''}`} onClick={fullScreen}>
+    <main className={`common-game vg vg-screen${map || image ? ' is-filled' : ''}`} onClick={fullScreen}>
       <h1 className="vg-name">{picture?.title ?? scene?.title ?? (playing || 'Viginti')}</h1>
       {map ? (
         <div className="map-frame">
           <PlayersMap map={map} />
         </div>
       ) : (
-        <div className="vg-map">
-          {image ? <img key={image} src={image} alt="" /> : <div className="vg-grid" />}
-        </div>
+        image && <img key={image} className="full-picture" src={image} alt="" />
       )}
       {/* Timer and counters: their places, until they exist. */}
       <aside>
@@ -50,10 +54,20 @@ export function CommonScreen({ room }: { room: RoomState }) {
           <strong>0</strong>
         </div>
         {rolls.slice(0, 2).map((roll) => (
-          <RollResult key={roll.id} {...roll} />
+          <PassingRoll key={roll.id} roll={roll} />
         ))}
-        <img src="/viginti.svg" alt="" />
       </aside>
     </main>
   );
+}
+
+function PassingRoll({ roll }: { roll: PublicRoll }) {
+  // From its first appearance here: later news of the room do not start the wait again.
+  const [left] = useState(ROLL_STAYS - roll.age);
+  const [shown, setShown] = useState(left > 0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShown(false), left * 1000);
+    return () => window.clearTimeout(timer);
+  }, [left]);
+  return shown ? <RollResult {...roll} /> : null;
 }

@@ -71,6 +71,7 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
   const roll = system.rolls.find((one) => one.id === rollId);
   const dice = roll && system.dice[roll.dice];
   const [difficulty, setDifficulty] = useState<Record<DiceMethod['method'], number>>({ sum: 9, under: 0, pool: 2 });
+  const [hidden, setHidden] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const present = chosen.filter((id) => sheets.some((sheet) => sheet.id === id));
   const waiting = sheets.filter((sheet) => sheet.ask);
@@ -89,10 +90,7 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
         ))}
       </select>
       <div className="gauge-line">
-        <span>
-          {dice.method === 'pool' ? t`Succès à obtenir` : t`Difficulté`}{' '}
-          <span className="vg-quiet">{t`(invisible)`}</span>
-        </span>
+        <span>{dice.method === 'pool' ? t`Succès à obtenir` : t`Difficulté`}</span>
         {dice.method === 'under' ? (
           <select
             className="vg-input"
@@ -110,6 +108,10 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
           <NumberSteps label={t`Difficulté`} value={difficulty[dice.method]} min={0} max={999} onChange={change} />
         )}
       </div>
+      <label className="vg-check">
+        <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
+        {t`Cacher aux joueurs ce qu'il fallait`}
+      </label>
       <div className="vg-group" role="group" aria-label={t`À qui`}>
         {sheets.map(({ id, name }) => (
           <button
@@ -128,7 +130,7 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
         className="vg-button is-primary main-action"
         disabled={present.length === 0}
         onClick={() => {
-          void send('AskRoll', present, rollId, difficulty[dice.method]);
+          void send('AskRoll', present, rollId, difficulty[dice.method], hidden);
           setChosen([]);
         }}
       >

@@ -145,7 +145,8 @@ public sealed class RemoteHub(
     public Task RenameCharacter(string characterId, string name) => TellErrors(() => Do(() => teams.RenameCharacter(characterId, name)));
     public Task SetTrait(string characterId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(characterId, traitId, value)));
     public Task SetGauge(string characterId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(characterId, gaugeId, state)));
-    public Task AskRoll(string[] characterIds, string rollId, int difficulty) => TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty)));
+    public Task AskRoll(string[] characterIds, string rollId, int difficulty, bool hidden) =>
+        TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty, hidden)));
     public void CancelAsk(string characterId) => characters.CancelAsk(characterId);
     public Task RollInSecret(string diceId, int score) => TellErrors(() => Do(() => characters.RollInSecret(diceId, score)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));

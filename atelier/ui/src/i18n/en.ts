@@ -349,4 +349,5 @@ export const en: Record<string, string> = {
   "Pas encore de session": "No session yet",
   "jouée par {0}": "played by {0}",
   "Images et sons de l’équipe": "Pictures and sounds of the team",
+  "dés {0}": "dice {0}",
 };

@@ -16,15 +16,21 @@ public enum RollTone
 /// <param name="Dice">What to draw, or null when the total says it all, or when nobody typed each die.</param>
 /// <param name="Expected">What was needed, in words, or null when nothing was.</param>
 /// <param name="ExpectedHidden">Whether only the game master may read what was needed.</param>
+/// <param name="Thrown">Each die as an object that rolls, or null when nobody typed each die.</param>
 public sealed record Reading(
     string Total, string Verdict, RollTone Tone, string Note, IReadOnlyList<int> Faces, IReadOnlyList<Die>? Dice = null,
-    string? Expected = null, bool ExpectedHidden = false)
+    string? Expected = null, bool ExpectedHidden = false, IReadOnlyList<ThrownDie>? Thrown = null)
 {
     public Reading ForPlayers() => ExpectedHidden ? this with { Expected = null } : this;
 }
 
 /// <param name="Tone">Good when it helps: a hit, a double. Bad when it may hurt.</param>
 public sealed record Die(int Face, RollTone Tone = RollTone.Neutral);
+
+/// <param name="Sides">100 for the one that gives the tens, next to a ten-sided die.</param>
+/// <param name="Face">From 1, or from 0 to 90 for the tens.</param>
+/// <param name="Wave">0 for the first throw. Those of wave 1 were called for by the first ones, and so on.</param>
+public sealed record ThrownDie(int Sides, int Face, RollTone Tone = RollTone.Neutral, int Wave = 0);
 
 /// <summary>A real die to throw and type, before the result can be read.</summary>
 /// <param name="Die">Its faces, or null for a count.</param>
@@ -74,6 +80,7 @@ public static class Dice
         string note = "";
         for (int i = 0; i < dice.Count; i++)
         {
+            int wave = 0;
             int face = source.Next(Texts.Say($"Lance le dé."), 1, dice.Die);
             if (face == dice.BotchOn)
             {
@@ -81,20 +88,20 @@ public static class Dice
                 int botches = 0;
                 for (int n = 1; n <= count; n++)
                 {
-                    if (source.Next(Texts.Say($"Désastre ? Lance le dé {n} sur {count}."), 1, dice.Die) == dice.BotchOn)
+                    if (source.Next(Texts.Say($"Désastre ? Lance le dé {n} sur {count}."), 1, dice.Die, wave: 1) == dice.BotchOn)
                         botches++;
                 }
                 if (botches > 0)
                     return new Reading(
                         Texts.Say($"Désastre"), botches > 1 ? Texts.Say($"Désastre, {botches} fois") : Texts.Say($"Échec catastrophique"),
-                        RollTone.Disaster, "", source.Faces, DrawSum(dice, source), expected);
+                        RollTone.Disaster, "", source.Faces, DrawSum(dice, source), expected, Thrown: ThrownSum(dice, source));
                 note = Texts.Say($"Le dé compte pour zéro. Pas de désastre.");
                 face = 0;
             }
             for (int again = 0; face == dice.DoubleOn && again < MaxRethrows; again++)
             {
                 factor *= 2;
-                face = source.Next(Texts.Say($"Relance : le résultat comptera {factor} fois."), 1, dice.Die);
+                face = source.Next(Texts.Say($"Relance : le résultat comptera {factor} fois."), 1, dice.Die, ++wave);
                 if (face != dice.DoubleOn)
                     note = Texts.Say($"{face} compte {factor} fois.");
             }
@@ -106,17 +113,22 @@ public static class Dice
             : Texts.Say($"Dés : {thrown}, score : {score}, le tout divisé par {divide}.");
         note = $"{sum} {note}".Trim();
         IReadOnlyList<Die> drawn = DrawSum(dice, source);
+        IReadOnlyList<ThrownDie> thrownDice = ThrownSum(dice, source);
         int total = (int)Math.Floor((double)(score + thrown) / divide);
         if (required is not { } difficulty)
-            return new Reading($"{total}", "", RollTone.Neutral, note, source.Faces, drawn);
+            return new Reading($"{total}", "", RollTone.Neutral, note, source.Faces, drawn, Thrown: thrownDice);
         return total >= difficulty
-            ? new Reading($"{total}", Texts.Say($"Réussi"), RollTone.Good, note, source.Faces, drawn, expected)
-            : new Reading($"{total}", Texts.Say($"Raté"), RollTone.Bad, note, source.Faces, drawn, expected);
+            ? new Reading($"{total}", Texts.Say($"Réussi"), RollTone.Good, note, source.Faces, drawn, expected, Thrown: thrownDice)
+            : new Reading($"{total}", Texts.Say($"Raté"), RollTone.Bad, note, source.Faces, drawn, expected, Thrown: thrownDice);
     }
 
     private static IReadOnlyList<Die> DrawSum(DiceMethod dice, Source source) => [.. source.Faces.Select(face =>
         face == dice.BotchOn ? new Die(dice.Die == 10 && face == 10 ? 0 : face, RollTone.Bad) // ten-sided dice have a zero
             : new Die(face, face == dice.DoubleOn ? RollTone.Good : RollTone.Neutral))];
+
+    private static IReadOnlyList<ThrownDie> ThrownSum(DiceMethod dice, Source source) =>
+        [.. source.Faces.Zip(DrawSum(dice, source), (face, drawn) => new ThrownDie(dice.Die, face, drawn.Tone))
+            .Zip(source.Waves, (die, wave) => die with { Wave = wave })];
 
     private static Reading Under(DiceMethod dice, int score, int? required, RollOptions options, Source source)
     {
@@ -125,19 +137,22 @@ public static class Dice
         int[] values = bonusDice == 0 ? [source.Next(Texts.Say($"Quel est le résultat des dés ?"), 1, dice.Die)] : WithBonusDice(bonusDice, source);
         int value = bonusDice > 0 ? values.Min() : values.Max();
         Die[]? drawn = values.Length > 1 ? [.. values.Select(one => new Die(one))] : null;
+        IReadOnlyList<ThrownDie> thrown = dice.Die == 100
+            ? [.. values.Select(one => new ThrownDie(100, one % 100 / 10 * 10)), new ThrownDie(10, value % 10 == 0 ? 10 : value % 10)]
+            : [new ThrownDie(dice.Die, value)];
         IReadOnlyList<SuccessLevel> levels = dice.Levels!;
         int asked = Math.Clamp(required ?? 0, 0, levels.Count - 1);
         int target = score / levels[asked].Divide;
         string expected = Texts.Say($"Il fallait {target} ou moins.");
 
         if (value <= dice.Critical)
-            return new Reading($"{value}", Texts.Say($"Réussite critique"), RollTone.Good, "", source.Faces, drawn, expected);
+            return new Reading($"{value}", Texts.Say($"Réussite critique"), RollTone.Good, "", source.Faces, drawn, expected, Thrown: thrown);
         if (dice.Fumble?.Any(fumble => value >= fumble.From && (fumble.Below is null || target < fumble.Below)) == true)
-            return new Reading($"{value}", Texts.Say($"Maladresse"), RollTone.Disaster, "", source.Faces, drawn, expected);
+            return new Reading($"{value}", Texts.Say($"Maladresse"), RollTone.Disaster, "", source.Faces, drawn, expected, Thrown: thrown);
         SuccessLevel? reached = levels.Where(level => value <= score / level.Divide).MaxBy(level => level.Divide);
         return value <= target
-            ? new Reading($"{value}", $"{reached!.Name}", RollTone.Good, "", source.Faces, drawn, expected)
-            : new Reading($"{value}", Texts.Say($"Raté"), RollTone.Bad, "", source.Faces, drawn, expected);
+            ? new Reading($"{value}", $"{reached!.Name}", RollTone.Good, "", source.Faces, drawn, expected, Thrown: thrown)
+            : new Reading($"{value}", Texts.Say($"Raté"), RollTone.Bad, "", source.Faces, drawn, expected, Thrown: thrown);
     }
 
     /// <summary>One more tens die for each: the best counts, or the worst.</summary>
@@ -176,43 +191,49 @@ public static class Dice
                         hits++;
                     if (!options.AllOut || face != dice.ExplodeOn || again >= MaxRethrows)
                         break;
-                    face = source.Next("", 1, dice.Die);
+                    face = source.Next("", 1, dice.Die, again + 1);
                 }
             }
         }
 
         Die[]? drawn = source.Typed ? null : [.. source.Faces.Select(face => new Die(
             face, face >= dice.HitOn ? RollTone.Good : face == dice.GlitchOn ? RollTone.Bad : RollTone.Neutral))];
+        ThrownDie[]? thrown = drawn is null ? null
+            : [.. drawn.Zip(source.Waves, (die, wave) => new ThrownDie(dice.Die, die.Face, die.Tone, wave))];
         int kept = Math.Min(hits, limit ?? int.MaxValue);
         string note = kept < hits
             ? Texts.Say($"{count} dés. {hits} succès, ramenés à la limite de {limit}.")
             : count == 1 ? Texts.Say($"Un dé.") : Texts.Say($"{count} dés.");
         bool complication = dice.GlitchOn is not null && ones * 2 > count;
         if (complication && hits == 0)
-            return new Reading("0", Texts.Say($"Complication critique"), RollTone.Disaster, note, source.Faces, drawn, expected);
+            return new Reading("0", Texts.Say($"Complication critique"), RollTone.Disaster, note, source.Faces, drawn, expected, Thrown: thrown);
         bool success = required is { } threshold ? kept >= threshold : kept > 0;
         string verdict = !success
             ? required is null ? Texts.Say($"Aucun succès") : Texts.Say($"Raté ({kept} succès)")
             : required is not null ? Texts.Say($"Réussi ({kept} succès)") : kept == 1 ? Texts.Say($"Un succès") : Texts.Say($"{kept} succès");
         return new Reading(
             $"{kept}", complication ? Texts.Say($"{verdict}, avec une complication") : verdict,
-            success ? RollTone.Good : RollTone.Bad, note, source.Faces, drawn, expected);
+            success ? RollTone.Good : RollTone.Bad, note, source.Faces, drawn, expected, Thrown: thrown);
     }
 
     /// <summary>The faces, from the generator or from the table.</summary>
     private sealed class Source(IReadOnlyList<int>? typed)
     {
         private readonly List<int> _faces = [];
+        private readonly List<int> _waves = [];
 
         public bool Typed => typed is not null;
 
         public IReadOnlyList<int> Faces => _faces;
 
-        public int Next(string text, int min, int max) => Take(text, min, max, max);
+        /// <summary>For each face, how many throws led to it.</summary>
+        public IReadOnlyList<int> Waves => _waves;
 
-        public int Count(string text, int max) => Take(text, 0, max, null);
+        public int Next(string text, int min, int max, int wave = 0) => Take(text, min, max, max, wave);
 
-        private int Take(string text, int min, int max, int? die)
+        public int Count(string text, int max) => Take(text, 0, max, null, 0);
+
+        private int Take(string text, int min, int max, int? die, int wave)
         {
             int face = typed is null
                 ? Random.Shared.Next(min, max + 1)
@@ -222,6 +243,7 @@ public static class Dice
             if (face < min || face > max)
                 throw new ArgumentException(Texts.Say($"Ce dé ne peut pas faire {face}."));
             _faces.Add(face);
+            _waves.Add(wave);
             return face;
         }
     }

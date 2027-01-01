@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RollResult } from '../characters/RollResult';
 import type { PublicRoll } from '../characters/types';
+import { DiceColumns, type Column } from '../dice/DiceColumns';
 import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
@@ -9,10 +10,15 @@ import { t } from '../i18n';
 
 /** Seconds a roll stays. The phones and the journal keep it. */
 const ROLL_STAYS = 30;
+const MAX_COLUMNS = 6;
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
   const { playing, screen, scene, map, pictures, timer, counters, joinAddress, present, rolls, needsGameMaster, version } = room;
+  // A television that slept may lose what it drew: the dice start over, then give way to plain numbers.
+  const [failures, setFailures] = useState(0);
+  const flat = failures >= 3;
+  const columns = useColumns(rolls);
   const image = scene?.image;
   const title = scene?.title ?? (playing || 'Viginti');
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -55,10 +61,9 @@ export function CommonScreen({ room }: { room: RoomState }) {
             <strong>{value}</strong>
           </div>
         ))}
-        {rolls.slice(0, 2).map((roll) => (
-          <PassingRoll key={roll.id} roll={roll} />
-        ))}
+        {flat && columns.slice(-2).map(({ roll }) => <RollResult key={roll.id} {...roll} />)}
       </aside>
+      {!flat && <DiceColumns key={failures} columns={columns} onFailure={() => setFailures((count) => count + 1)} />}
     </main>
   );
 }
@@ -99,13 +104,37 @@ function PictureCard({ title, image, focused, place, side, count }: PictureCardP
   );
 }
 
-function PassingRoll({ roll }: { roll: PublicRoll }) {
-  // From its first appearance here: later news of the room do not start the wait again.
-  const [left] = useState(ROLL_STAYS - roll.age);
-  const [shown, setShown] = useState(left > 0);
+/** The last roll of each thrower, for a while. A column keeps its place as long as it is there. */
+function useColumns(rolls: PublicRoll[]): Column[] {
+  // From their first appearance here: later news of the room do not start the wait again.
+  const [shown, setShown] = useState<Column[]>([]);
+  const seen = useRef(new Set<string>());
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setShown(false), left * 1000);
+    const now = performance.now();
+    const fresh = rolls.filter((roll) => !seen.current.has(roll.id) && roll.age < ROLL_STAYS).reverse();
+    seen.current = new Set(rolls.map((roll) => roll.id));
+    if (fresh.length === 0) return;
+    setShown((before) => {
+      const next = before.filter((one) => one.since > now - ROLL_STAYS * 1000);
+      for (const roll of fresh) {
+        const entry = { roll, since: now - roll.age * 1000 };
+        const place = next.findIndex((one) => one.roll.who === roll.who);
+        if (place >= 0) next[place] = entry;
+        else next.push(entry);
+      }
+      return next.slice(-MAX_COLUMNS);
+    });
+  }, [rolls]);
+
+  useEffect(() => {
+    if (shown.length === 0) return;
+    const timer = window.setTimeout(
+      () => setShown((before) => before.filter((one) => one.since > performance.now() - ROLL_STAYS * 1000)),
+      Math.max(0, Math.min(...shown.map((one) => one.since)) + ROLL_STAYS * 1000 - performance.now()) + 50,
+    );
     return () => window.clearTimeout(timer);
-  }, [left]);
-  return shown ? <RollResult {...roll} /> : null;
+  }, [shown]);
+
+  return shown;
 }

@@ -63,6 +63,29 @@ public sealed class DiceTests
     }
 
     [Fact]
+    public void Every_die_can_roll_on_the_shared_screen()
+    {
+        // A 1 calls for another die, and the zero of a stress die for all its botch dice at once.
+        Assert.Equal(
+            [new(10, 1, RollTone.Good), new(10, 1, RollTone.Good, 1), new(10, 3, Wave: 2)],
+            Dice.Throw(Stress, 5, 1, null, null, new RollOptions(), [1, 1, 3]).Result!.Thrown!);
+        Assert.Equal(
+            [new(10, 10, RollTone.Bad), new(10, 2, Wave: 1), new(10, 10, RollTone.Bad, 1)],
+            Dice.Throw(Stress, 5, 1, null, null, new RollOptions(BotchDice: 2), [10, 2, 10]).Result!.Thrown!);
+
+        // A percentage is two dice: 7 is "00" and "7", 100 is "00" and "0".
+        Assert.Equal([new(100, 0), new(10, 7)], Dice.Throw(Percentile, 50, 1, null, null, new RollOptions(), [7]).Result!.Thrown!);
+        Assert.Equal([new(100, 0), new(10, 10)], Dice.Throw(Percentile, 50, 1, null, null, new RollOptions(), [100]).Result!.Thrown!);
+        Reading penalty = Dice.Throw(Percentile, 50, 1, null, null, new RollOptions(BonusDice: -2), null).Result!;
+        Assert.Equal([100, 100, 100, 10], penalty.Thrown!.Select(die => die.Sides));
+
+        Reading pool = Dice.Throw(Hits, 50, 1, null, null, new RollOptions(AllOut: true), null).Result!;
+        Assert.Equal(50, pool.Thrown!.Count(die => die.Wave == 0));
+        Assert.Equal(pool.Thrown!.Count(die => die.Face == 6), pool.Thrown!.Count(die => die.Wave > 0));
+        Assert.Null(Dice.Throw(Hits, 12, 1, null, null, new RollOptions(), [3, 1]).Result!.Thrown);
+    }
+
+    [Fact]
     public void Divides_the_total_and_rounds_down() =>
         Assert.Equal("7", Dice.Throw(Simple, 12, 2, null, null, new RollOptions(), [3]).Result!.Total);
 

@@ -28,6 +28,8 @@ interface Props {
   onLeft: () => void;
 }
 
+const MAX_ROLLS = 5;
+
 /** The phone of a player: the state of the character, the rolls, and what happens at the table. */
 export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal, teamMedias, voices, mine }, ask, problem, onLeft }: Props) {
   const [tab, setTab] = useState<'rolls' | 'sheet' | 'sounds' | 'journal' | 'table'>('rolls');
@@ -74,7 +76,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
       {playing !== null && screen !== 'black' && scene && <h2>{scene.title}</h2>}
       {playing && !address && <p className="vg-quiet">{t`Cette campagne n'a pas de système de jeu, donc pas de fiches ni de jets.`}</p>}
       {rolls.length > 0 && <h3>{t`Derniers jets`}</h3>}
-      {rolls.map((one) => (
+      {rolls.slice(0, MAX_ROLLS).map((one) => (
         <RollResult key={one.id} {...one} />
       ))}
       {pictures.length > 0 && (

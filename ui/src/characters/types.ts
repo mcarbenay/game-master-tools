@@ -96,6 +96,16 @@ export interface Die {
   tone: RollTone;
 }
 
+/** A die that rolls on the shared screen. */
+export interface ThrownDie {
+  /** 100 for the one that gives the tens. */
+  sides: number;
+  face: number;
+  tone: RollTone;
+  /** 0 for the first throw. Each of the others was called for by the one before. */
+  wave: number;
+}
+
 export type RollTone = 'neutral' | 'good' | 'bad' | 'disaster';
 
 export interface JournalEntry {
@@ -131,6 +141,8 @@ export interface PublicRoll {
   tone: RollTone;
   dice?: Die[] | null;
   expected?: string | null;
+  /** null when nobody typed each die. */
+  thrown?: ThrownDie[] | null;
   /** In seconds, when this was received. */
   age: number;
 }

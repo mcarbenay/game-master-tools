@@ -37,6 +37,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   l'application, ou saisit ceux qu'il a lancés sur la table. Le MJ suit les jauges, demande
   un jet avec une difficulté cachée et fait ses jets secrets. Les règles viennent du
   [système de jeu](atelier/PACKS.md) choisi dans l'atelier.
+- **Dés en 3D** : sur l'écran partagé, les dés de chaque lanceur roulent dans sa colonne, par-dessus
+  la scène, puis se rangent et montrent son résultat pendant 30 secondes. Les vrais dés saisis un par un y roulent aussi.
+  Le tirage vient toujours du serveur : l'animation ne fait que le montrer. Les jets secrets n'y
+  passent pas, et un écran sans 3D garde les chiffres.
 - **Équipes et journal** : une équipe garde ses personnages, avec leurs joueurs, et sa
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
@@ -177,6 +181,7 @@ augmente à chaque fusion (`tools/version.sh`).
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/storyteller` : l'écran du MJ, avec ses six zones. Ce qui n'existe pas encore
   est dessiné, mais grisé.
+- `ui/src/dice` : les dés en 3D de l'écran partagé. `kits.ts` décrit leur aspect.
 - `ui/src/ambiance` : le son et les scènes, en React.
 - `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
   aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.

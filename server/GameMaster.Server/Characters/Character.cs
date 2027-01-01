@@ -1,9 +1,15 @@
+using GameMaster.Server.Teams;
+
 namespace GameMaster.Server.Characters;
 
-/// <summary>What a player wrote on their sheet. Only what differs from the pack is kept.</summary>
+/// <summary>Someone of a team, and what was written on their sheet. Only what differs from the pack is kept.</summary>
 public sealed class Character
 {
+    public string Id { get; set; } = "";
     public string Name { get; set; } = "";
+
+    /// <summary>Nobody, one person or several.</summary>
+    public List<PlayerRef> Players { get; set; } = [];
 
     /// <summary>By trait id.</summary>
     public Dictionary<string, int> Traits { get; set; } = [];
@@ -21,18 +27,32 @@ public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? 
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record CharacterSheet(
-    string PersonId, string Player, string Name,
+    string Id, string Name, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask);
 
 /// <summary>Without the difficulty, which only the game master knows.</summary>
 public sealed record AskedRoll(string RollId, string Name);
 
+/// <summary>To a player.</summary>
 /// <param name="System">Address of the pack, different for each version, or null when the campaign has none.</param>
-public sealed record SheetState(string? System, CharacterSheet? Sheet);
+/// <param name="Sheet">The character being played, or null without one.</param>
+/// <param name="Characters">All those of this player.</param>
+/// <param name="Team">Null when no team is playing.</param>
+/// <param name="Journal">Changes with the journal.</param>
+public sealed record SheetState(
+    string? System, CharacterSheet? Sheet, IReadOnlyList<OwnCharacter> Characters, string? Team, int Journal);
+
+/// <param name="Ask">The roll the game master waits for, or null.</param>
+public sealed record OwnCharacter(string Id, string Name, AskedRoll? Ask);
 
 /// <summary>For the game master alone.</summary>
 /// <param name="Journal">The last rolls, the latest first, secret ones included.</param>
-public sealed record CharactersState(string? System, IReadOnlyList<CharacterSheet> Sheets, IReadOnlyList<JournalEntry> Journal);
+/// <param name="TeamId">Null when no team is playing.</param>
+/// <param name="PlayedScenes">Identifiers of those that the team has already played.</param>
+/// <param name="JournalVersion">Changes with the whole journal.</param>
+public sealed record CharactersState(
+    string? System, IReadOnlyList<CharacterSheet> Sheets, IReadOnlyList<JournalEntry> Journal,
+    string? TeamId, IReadOnlyList<string> PlayedScenes, int JournalVersion);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
 public sealed record JournalEntry(string Id, string Who, string Roll, Reading Reading, bool Secret);

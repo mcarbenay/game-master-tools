@@ -4,6 +4,7 @@ using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Table;
 
@@ -14,7 +15,10 @@ public sealed class TableService(
     SoundLibrary library,
     SceneStore scenes,
     AudioService audio,
+    TeamStore teams,
+    Journal journal,
     IHostApplicationLifetime lifetime,
+    TimeProvider clock,
     ILogger<TableService> logger)
 {
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
@@ -33,8 +37,19 @@ public sealed class TableService(
     {
         get
         {
-            (ActiveGame? active, string? workshop, Dictionary<string, string> last) =
-                settings.Read(s => (s.Active, s.Workshop, new Dictionary<string, string>(s.LastSessions)));
+            (ActiveGame? active, string? workshop, Dictionary<string, DateTimeOffset> sent) =
+                settings.Read(s => (s.Active, s.Workshop, new Dictionary<string, DateTimeOffset>(s.SentTeams)));
+            TeamSummary[] known = teams.Read(all => all.Values
+                .OrderBy(team => team.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(team => new TeamSummary(
+                    team.Id,
+                    team.Name,
+                    team.Game,
+                    [.. team.Characters.Select(one => new CharacterSummary(one.Id, one.Name, teams.PlayersOf(one)))],
+                    [.. team.Campaigns.Select(run => new RunSummary(run.Key, run.Value.Name, run.Value.SessionId, run.Value.LastPlayed))],
+                    team.Campaigns.Values.Max(run => run.LastPlayed),
+                    sent.TryGetValue(team.Id, out DateTimeOffset at) && at == team.UpdatedAt ? at : null))
+                .ToArray());
             lock (_lock)
             {
                 return new TableStatus(
@@ -44,13 +59,13 @@ public sealed class TableService(
                         .Select(content => new InstalledCampaign(
                             content.Campaign.Id,
                             content.Campaign.Name,
-                            content.Campaign.Game,
+                            GameOf(content),
                             content.ExportedAt,
                             [.. content.Sessions.OrderBy(s => s.Position).Select(s => new InstalledSession(s.Id, s.Name))],
-                            last.GetValueOrDefault(content.Campaign.Id),
                             content.System?.Name))],
                     _progress,
-                    workshop);
+                    workshop,
+                    known);
             }
         }
     }
@@ -69,24 +84,38 @@ public sealed class TableService(
             _campaigns[content.Campaign.Id] = content;
         if (settings.Read(s => s.Active) is { CampaignId: { } id } && !_campaigns.ContainsKey(id))
             settings.Update(s => s.Active = null);
+        TeamMigration.Run(settings, teams, _campaigns);
+        teams.Changed += () => Changed?.Invoke();
         ShowActive();
     }
 
-    public void Launch(string? campaignId, string? sessionId)
+    /// <param name="teamId">Null for the team that plays this campaign, or else this game. Without any, a first one is created.</param>
+    public void Launch(string? campaignId, string? sessionId, string? teamId = null)
     {
         if (campaignId is not null)
         {
             CampaignContent content = Require(campaignId);
             if (sessionId is not null && content.Sessions.All(session => session.Id != sessionId))
                 throw new CampaignException(Texts.Say($"Cette session n'existe plus."));
+            if (teamId is not null && !teams.Read(all => all.ContainsKey(teamId)))
+                throw TeamStore.Gone();
+            teamId ??= TeamFor(content) ?? teams.Create("", GameOf(content));
         }
         audio.LeaveScenes();
-        settings.Update(s =>
+        settings.Update(s => s.Active = new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId));
+        if (campaignId is not null)
         {
-            s.Active = new ActiveGame(campaignId, sessionId);
-            if (campaignId is not null && sessionId is not null)
-                s.LastSessions[campaignId] = sessionId;
-        });
+            CampaignContent content = Require(campaignId);
+            teams.Update(teamId!, team =>
+            {
+                CampaignRun run = team.RunOf(content);
+                run.SessionId = sessionId;
+                run.LastPlayed = clock.GetUtcNow();
+                if (team.Characters.Count == 0)
+                    team.Game = GameOf(content);
+            });
+            journal.Begin(content, sessionId);
+        }
         ShowActive();
     }
 
@@ -105,13 +134,20 @@ public sealed class TableService(
         folder.Delete(campaignId);
         lock (_lock)
             _campaigns.Remove(campaignId);
-        settings.Update(s =>
-        {
-            s.LastSessions.Remove(campaignId);
-            s.Progress.Remove(campaignId);
-        });
         Changed?.Invoke();
     }
+
+    /// <summary>With its characters and its journal, for good.</summary>
+    public void DeleteTeam(string teamId)
+    {
+        if (settings.Read(s => s.Active)?.TeamId == teamId)
+            throw new CampaignException(Texts.Say($"Cette équipe est en train de jouer. Quitte d'abord la partie."));
+        teams.Delete(teamId);
+        settings.Update(s => s.SentTeams.Remove(teamId));
+    }
+
+    /// <summary>To call when the workshop has received a team.</summary>
+    public void RefreshTeams() => Changed?.Invoke();
 
     public void SetWorkshop(string address)
     {
@@ -231,6 +267,13 @@ public sealed class TableService(
         scenes.ShowCampaign(content is null ? null : CampaignAmbiance.ScenesOf(content, active!.SessionId));
         Changed?.Invoke();
     }
+
+    /// <summary>The pack decides. A campaign prepared before the packs only says its game.</summary>
+    public static string GameOf(CampaignContent content) => content.System?.Id ?? content.Campaign.Game;
+
+    private string? TeamFor(CampaignContent content) => teams.Read(all => all.Values
+        .OrderByDescending(team => team.Campaigns.GetValueOrDefault(content.Campaign.Id)?.LastPlayed)
+        .FirstOrDefault(team => team.Campaigns.ContainsKey(content.Campaign.Id) || team.Game == GameOf(content))?.Id);
 
     private CampaignContent Require(string campaignId)
     {

@@ -135,7 +135,7 @@ export class HttpError extends Error {
   }
 }
 
-async function send<T>(method: string, address: string, body?: object): Promise<T> {
+export async function send<T>(method: string, address: string, body?: object): Promise<T> {
   const isFile = body instanceof Blob;
   const answer = await fetch(address, {
     method,

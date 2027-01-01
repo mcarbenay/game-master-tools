@@ -29,14 +29,17 @@ public sealed class AppSettings
     /// <summary>What is being played, or null when the table is free.</summary>
     public ActiveGame? Active { get; set; }
 
-    /// <summary>The session launched last, by campaign id.</summary>
+    /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>
     public Dictionary<string, string> LastSessions { get; set; } = [];
 
-    /// <summary>What happened during the games, by campaign id.</summary>
+    /// <summary>What happened during the games, by campaign id. Moved like the above.</summary>
     public Dictionary<string, CampaignProgress> Progress { get; set; } = [];
 
     public List<Person> People { get; set; } = [];
     public List<Device> Devices { get; set; } = [];
+
+    /// <summary>The last change of each team that the workshop has received, by team id.</summary>
+    public Dictionary<string, DateTimeOffset> SentTeams { get; set; } = [];
 
     /// <summary>Address of the workshop, where campaigns are prepared.</summary>
     public string? Workshop { get; set; }

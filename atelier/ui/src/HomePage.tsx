@@ -7,6 +7,7 @@ import { SaveStatusLine, UndoRemoval, useAttempt } from './feedback';
 import { GamePicker } from './GamePicker';
 import { GameSystems } from './GameSystems';
 import { useSystems } from './useSystems';
+import { Teams } from './Teams';
 import { ImportCampaign } from './ImportCampaign';
 import { LanguageChoice } from './LanguageChoice';
 import { locale, t } from './i18n';
@@ -75,6 +76,7 @@ export function HomePage({ campaigns }: { campaigns: DocumentStore<Campaign> }) 
           {failed && <p role="alert">{t`Le serveur ne répond pas. Rien n’a été créé.`}</p>}
         </form>
         <ImportCampaign />
+        <Teams />
         <GameSystems />
         <div className="toasts">
           <UndoRemoval store={campaigns} />

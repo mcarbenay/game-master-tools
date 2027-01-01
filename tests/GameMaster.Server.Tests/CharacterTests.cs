@@ -4,6 +4,7 @@ using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,10 +50,10 @@ public sealed class CharacterTests : IAsyncDisposable
     public async Task The_sheet_counts_in_the_roll()
     {
         Person bob = await PlayAsync("ars-magica");
-        Characters.SetTrait(bob.Id, "per", 2);
-        Characters.SetTrait(bob.Id, "awareness", 99); // at most 20
-        Characters.SetGauge(bob.Id, "fatigue", new GaugeState(3));
-        Characters.SetGauge(bob.Id, "wounds", new GaugeState(0, null, [2, 0, 1]));
+        Characters.SetTrait(Characters.CharacterOf(bob), "per", 2);
+        Characters.SetTrait(Characters.CharacterOf(bob), "awareness", 99); // at most 20
+        Characters.SetGauge(Characters.CharacterOf(bob), "fatigue", new GaugeState(3));
+        Characters.SetGauge(Characters.CharacterOf(bob), "wounds", new GaugeState(0, null, [2, 0, 1]));
         Assert.Equal(-3 - 2 - 5, Characters.SheetFor(bob).Sheet!.Penalty);
 
         JournalEntry entry = Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(Bonus: 1), [6])).Entry!;
@@ -65,12 +66,13 @@ public sealed class CharacterTests : IAsyncDisposable
     {
         Person bob = await PlayAsync("ars-magica");
         Characters.RollInSecret("stress", 4242);
-        Characters.Ask([bob.Id], "perception", 4243);
+        Characters.Ask([Characters.CharacterOf(bob)], "perception", 4243);
 
         Assert.Equal("perception", Characters.SheetFor(bob).Sheet!.Ask!.RollId);
         string sent = JsonSerializer.Serialize(Characters.SheetFor(bob), AppJson.File)
             + JsonSerializer.Serialize(_application.Services.GetRequiredService<Room>().State, AppJson.File);
-        Assert.DoesNotContain("424", sent);
+        // Whole numbers only: a random identifier may contain these digits.
+        Assert.DoesNotMatch(@"(?<![\w.])424[23](?!\w)", sent);
         Assert.Empty(Characters.LastRolls);
         Assert.True(Assert.Single(Characters.State.Journal).Secret);
 
@@ -86,20 +88,21 @@ public sealed class CharacterTests : IAsyncDisposable
         await PlayAsync("ars-magica");
         Person ada = _application.Services.GetRequiredService<PeopleStore>().All.Single(person => person.GameMaster);
         Assert.Null(Characters.SheetFor(ada).Sheet);
-        Assert.Throws<CampaignException>(() => Characters.SetTrait(ada.Id, "per", 1));
+        Assert.Throws<CampaignException>(() => Characters.CharacterOf(ada));
     }
 
     [Fact]
     public async Task Sheets_survive_a_restart_and_a_change_of_system()
     {
         Person bob = await PlayAsync("ars-magica");
-        Characters.Rename(bob.Id, " Gautier  le Roux ");
-        Characters.SetTrait(bob.Id, "str", 3);
+        _application.Services.GetRequiredService<TeamStore>().RenameCharacter(Characters.CharacterOf(bob), " Gautier  le Roux ");
+        Characters.SetTrait(Characters.CharacterOf(bob), "str", 3);
         await InstallAsync(_application, "shadowrun");
         Assert.Equal(1, Characters.SheetFor(bob).Sheet!.Traits["body"]);
         await InstallAsync(_application, "ars-magica");
 
         _application.Services.GetRequiredService<SettingsStore>().Dispose(); // Writes at once.
+        _application.Services.GetRequiredService<TeamStore>().Dispose();
         await using WebApplicationFactory<Program> restarted = Start();
         CharacterSheet sheet = restarted.Services.GetRequiredService<CharacterTable>().SheetFor(bob).Sheet!;
         Assert.Equal(("Gautier le Roux", 3), (sheet.Name, sheet.Traits["str"]));
@@ -115,7 +118,9 @@ public sealed class CharacterTests : IAsyncDisposable
         people.Join("Bob");
         await InstallAsync(_application, pack);
         _application.Services.GetRequiredService<TableService>().Launch(Campaign, null);
-        return people.All.Single(person => person.Name == "Bob");
+        Person bob = people.All.Single(person => person.Name == "Bob");
+        Characters.Create(bob, "Gautier");
+        return bob;
     }
 
     private static async Task InstallAsync(WebApplicationFactory<Program> application, string pack)

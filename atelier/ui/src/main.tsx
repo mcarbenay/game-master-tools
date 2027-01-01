@@ -6,6 +6,7 @@ import { Redirect, Route, Switch } from 'wouter';
 import { CampaignPage } from './CampaignPage';
 import { HomePage } from './HomePage';
 import { campaigns, flushAll, hasUnsavedWork, refreshAll } from './stores';
+import { TeamPage } from './TeamPage';
 import { isUploading } from './uploads';
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
       <Route path="/">
         <HomePage campaigns={campaigns} />
       </Route>
+      <Route path="/teams/:id">{({ id }) => <TeamPage key={id} id={id} />}</Route>
       <Route path="/campaigns/:id/:section">
         {({ id, section }) => <CampaignPage key={id} id={id} section={section} />}
       </Route>

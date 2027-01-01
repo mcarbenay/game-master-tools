@@ -6,7 +6,7 @@ import { t } from '../i18n';
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
 export function CommonScreen({ room }: { room: RoomState }) {
-  const { playing, screen, scene, map, joinAddress, present, rolls, needsGameMaster } = room;
+  const { playing, screen, scene, map, joinAddress, present, rolls, needsGameMaster, version } = room;
   const fullScreen = () => void document.documentElement.requestFullscreen?.().catch(() => {});
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
@@ -22,6 +22,7 @@ export function CommonScreen({ room }: { room: RoomState }) {
           <span className="vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</span>
         </p>
         {present.length > 0 && <p>{t`À table : ${present.join(', ')}`}</p>}
+        <p className="vg-quiet version">{t`Version ${version}`}</p>
       </main>
     );
   }

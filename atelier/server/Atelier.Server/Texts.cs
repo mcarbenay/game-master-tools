@@ -58,5 +58,7 @@ public static class Texts
         ["Un nom dépasse {0} caractères."] = "A name is longer than {0} characters.",
         ["Une position est hors de la carte."] = "A position is outside the map.",
         ["Trop de liens."] = "Too many links.",
+        ["Cette équipe est trop grosse."] = "This team is too big.",
+        ["Ce fichier n’est pas une équipe, ou il vient d’une version plus récente de Viginti."] = "This file is not a team, or it comes from a newer version of Viginti.",
     };
 }

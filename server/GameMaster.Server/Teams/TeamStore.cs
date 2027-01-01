@@ -1,0 +1,293 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
+using GameMaster.Server.People;
+using GameMaster.Server.Table;
+
+namespace GameMaster.Server.Teams;
+
+/// <summary>The teams of this table, each in its file, saved shortly after each change.</summary>
+public sealed partial class TeamStore : IDisposable
+{
+    private const int MaxNameLength = 60;
+    private const int MaxCharacters = 100;
+    private const long MaxFileLength = 50_000_000;
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+
+    private readonly Lock _lock = new();
+    private readonly string _folder;
+    private readonly TimeProvider _clock;
+    private readonly PeopleStore _people;
+    private readonly ILogger<TeamStore> _logger;
+    private readonly Dictionary<string, Team> _teams = [];
+    private readonly HashSet<string> _dirty = [];
+    private readonly Timer _timer;
+
+    public TeamStore(SettingsStore settings, PeopleStore people, TimeProvider clock, ILogger<TeamStore> logger)
+    {
+        _clock = clock;
+        _people = people;
+        _logger = logger;
+        _folder = Path.Combine(settings.DataDirectory, "equipes");
+        Directory.CreateDirectory(_folder);
+        foreach (string file in Directory.GetFiles(_folder, "*.json"))
+        {
+            try
+            {
+                Team team = Read(File.ReadAllText(file));
+                _teams[team.Id] = team;
+            }
+            catch (Exception exception) when (exception is CampaignException or IOException or UnauthorizedAccessException)
+            {
+                // Left as it is, for someone to look at it.
+                _logger.LogError("Équipe illisible, ignorée : {File} ({Reason})", file, exception.Message);
+            }
+        }
+        _timer = new Timer(_ => Save());
+    }
+
+    /// <summary>The list of the teams, of their characters or of their players.</summary>
+    public event Action? Changed;
+
+    /// <summary>Anything at all in a team.</summary>
+    public event Action<string>? Touched;
+
+    public T Read<T>(Func<IReadOnlyDictionary<string, Team>, T> read)
+    {
+        lock (_lock)
+            return read(_teams);
+    }
+
+    /// <summary>Changes a team. An exception thrown before the first change leaves it as it was.</summary>
+    public T Update<T>(string teamId, Func<Team, T> update)
+    {
+        T result;
+        lock (_lock)
+        {
+            Team team = _teams.GetValueOrDefault(teamId) ?? throw Gone();
+            result = update(team);
+            team.UpdatedAt = _clock.GetUtcNow();
+            Plan(teamId);
+        }
+        Touched?.Invoke(teamId);
+        return result;
+    }
+
+    public void Update(string teamId, Action<Team> update) => Update(teamId, team =>
+    {
+        update(team);
+        return true;
+    });
+
+    public string Create(string name, string game)
+    {
+        Team team = new()
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Name = Clean(name) is { Length: > 0 } given ? given : Texts.Say($"Première équipe"),
+            Game = game,
+        };
+        Add(team);
+        return team.Id;
+    }
+
+    public void Rename(string teamId, string name) => Listed(teamId, team =>
+        team.Name = Clean(name) is { Length: > 0 } given ? given : throw new CampaignException(Texts.Say($"Donne un nom à l'équipe.")));
+
+    public void Delete(string teamId)
+    {
+        lock (_lock)
+        {
+            if (!_teams.Remove(teamId))
+                throw Gone();
+            _dirty.Remove(teamId);
+            File.Delete(FileOf(teamId));
+        }
+        Changed?.Invoke();
+    }
+
+    public string AddCharacter(string teamId, string name, IReadOnlyList<string> personIds)
+    {
+        string id = Guid.NewGuid().ToString("N");
+        Listed(teamId, team =>
+        {
+            if (team.Characters.Count >= MaxCharacters)
+                throw new CampaignException(Texts.Say($"Cette équipe a déjà {MaxCharacters} personnages."));
+            team.Characters.Add(new Character { Id = id, Name = NameOf(name), Players = Players(personIds) });
+        });
+        return id;
+    }
+
+    public void RenameCharacter(string characterId, string name) =>
+        OnCharacter(characterId, (_, character) => character.Name = NameOf(name));
+
+    public void SetPlayers(string characterId, IReadOnlyList<string> personIds) =>
+        OnCharacter(characterId, (_, character) => character.Players = Players(personIds));
+
+    public void RemoveCharacter(string characterId) =>
+        OnCharacter(characterId, (team, character) => team.Characters.Remove(character));
+
+    /// <summary>Whether this person plays the character. Someone unknown here is recognised by their name.</summary>
+    public bool Plays(Person person, Character character) => character.Players.Any(player => player.Id == person.Id
+        || (string.Equals(player.Name, person.Name, StringComparison.OrdinalIgnoreCase) && _people.All.All(known => known.Id != player.Id)));
+
+    /// <summary>The content of the file to keep, or to take to another table.</summary>
+    public (string Name, byte[] Content) Export(string teamId) => Read(teams =>
+    {
+        Team team = teams.GetValueOrDefault(teamId) ?? throw Gone();
+        return (team.Name, JsonSerializer.SerializeToUtf8Bytes(new TeamFile(TeamFile.KnownFormat, team), AppJson.File));
+    });
+
+    /// <summary>Adds the team of a file.</summary>
+    /// <param name="replace">Whether it may take the place of the copy that is already here.</param>
+    /// <returns>The team, and the copy already here when nothing was done.</returns>
+    public async Task<(Team Team, Team? Known)> ImportAsync(Stream body, bool replace, CancellationToken cancellation)
+    {
+        using MemoryStream content = new();
+        byte[] buffer = new byte[64 * 1024];
+        int count;
+        while ((count = await body.ReadAsync(buffer, cancellation)) > 0)
+        {
+            content.Write(buffer, 0, count);
+            if (content.Length > MaxFileLength)
+                throw NotATeam();
+        }
+        Team team = Read(System.Text.Encoding.UTF8.GetString(content.GetBuffer(), 0, (int)content.Length));
+        lock (_lock)
+        {
+            if (_teams.GetValueOrDefault(team.Id) is { } known)
+            {
+                if (!replace)
+                    return (team, known);
+                Save();
+                // One step back, by hand.
+                File.Copy(FileOf(team.Id), FileOf(team.Id) + ".avant-import", overwrite: true);
+            }
+        }
+        Add(team);
+        return (team, null);
+    }
+
+    public void Dispose()
+    {
+        _timer.Dispose();
+        Save();
+    }
+
+    public void Add(Team team)
+    {
+        lock (_lock)
+        {
+            _teams[team.Id] = team;
+            if (team.UpdatedAt == default)
+                team.UpdatedAt = _clock.GetUtcNow();
+            Plan(team.Id);
+        }
+        Changed?.Invoke();
+        Touched?.Invoke(team.Id);
+    }
+
+    public static CampaignException Gone() => new(Texts.Say($"Cette équipe n'est plus sur la table."));
+
+    /// <summary>The players of a character who are still at this table, and the names of the others.</summary>
+    public IReadOnlyList<PlayerRef> PlayersOf(Character character)
+    {
+        IReadOnlyList<Person> people = _people.All;
+        return [.. character.Players.Select(player =>
+        {
+            Person? here = people.FirstOrDefault(person => person.Id == player.Id)
+                ?? people.FirstOrDefault(person => string.Equals(person.Name, player.Name, StringComparison.OrdinalIgnoreCase));
+            return here is null ? player : new PlayerRef(here.Id, here.Name);
+        })];
+    }
+
+    private void Listed(string teamId, Action<Team> update)
+    {
+        Update(teamId, update);
+        Changed?.Invoke();
+    }
+
+    private void OnCharacter(string characterId, Action<Team, Character> change)
+    {
+        string teamId = Read(teams => teams.Values.FirstOrDefault(team => team.Characters.Exists(one => one.Id == characterId))?.Id)
+            ?? throw NoCharacter();
+        Listed(teamId, team => change(team, team.Characters.Find(one => one.Id == characterId) ?? throw NoCharacter()));
+    }
+
+    public static CampaignException NoCharacter() => new(Texts.Say($"Ce personnage n'est plus dans l'équipe."));
+
+    private List<PlayerRef> Players(IReadOnlyList<string> personIds) =>
+        [.. _people.All.Where(person => personIds.Contains(person.Id)).Select(person => new PlayerRef(person.Id, person.Name))];
+
+    private static string NameOf(string name) => Clean(name) is { Length: > 0 } given
+        ? given
+        : throw new CampaignException(Texts.Say($"Donne un nom au personnage."));
+
+    private static string Clean(string name)
+    {
+        string clean = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return clean.Length <= MaxNameLength
+            ? clean
+            : throw new CampaignException(Texts.Say($"Ce nom est trop long ({MaxNameLength} lettres au plus)."));
+    }
+
+    private static CampaignException NotATeam() => new(Texts.Say($"Ce fichier n'est pas une équipe, ou il est abîmé."));
+
+    private static Team Read(string text)
+    {
+        try
+        {
+            using JsonDocument json = JsonDocument.Parse(text);
+            if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > TeamFile.KnownFormat)
+                throw new CampaignException(Texts.Say($"Ce fichier vient d'une version plus récente de Viginti. Mets la table à jour, puis réessaie."));
+            Team? team = json.Deserialize<TeamFile>(Strict)?.Team;
+            // Its identifier becomes the name of a file.
+            if (team is not null && Identifier().IsMatch(team.Id) && team.Characters.All(character => character.Id.Length > 0))
+                return team;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
+        {
+            // Told below.
+        }
+        throw NotATeam();
+    }
+
+    private static readonly JsonSerializerOptions Strict = new(AppJson.File) { RespectNullableAnnotations = true };
+
+    private string FileOf(string teamId) => Path.Combine(_folder, $"{teamId}.json");
+
+    private void Plan(string teamId)
+    {
+        _dirty.Add(teamId);
+        _timer.Change(SaveDelay, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Without waiting for the next quiet moment.</summary>
+    public void SaveNow() => Save();
+
+    private void Save()
+    {
+        lock (_lock)
+        {
+            foreach (string id in _dirty.ToArray())
+            {
+                try
+                {
+                    // Write aside then rename: a power cut cannot leave a half-written file.
+                    string temporary = FileOf(id) + ".tmp";
+                    File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(new TeamFile(TeamFile.KnownFormat, _teams[id]), AppJson.File));
+                    File.Move(temporary, FileOf(id), overwrite: true);
+                    _dirty.Remove(id);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogError(exception, "Impossible d'enregistrer l'équipe {Id}", id);
+                }
+            }
+        }
+    }
+
+    [GeneratedRegex(@"\A[0-9a-f]{32}\z")]
+    private static partial Regex Identifier();
+}

@@ -8,6 +8,7 @@ using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 using Atelier.Server.Systems;
+using Atelier.Server.Teams;
 using Microsoft.AspNetCore.Localization;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -47,6 +48,7 @@ app.MapAmbiances();
 app.MapSessions();
 app.MapMaps();
 app.MapSystems();
+app.MapTeams();
 app.MapExchange();
 app.MapGet("/health", async (AtelierDatabase database, CancellationToken cancellation) =>
 {

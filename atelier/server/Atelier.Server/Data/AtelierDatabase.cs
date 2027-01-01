@@ -5,6 +5,7 @@ using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 using Atelier.Server.Systems;
+using Atelier.Server.Teams;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Conventions;
 using MongoDB.Driver;
@@ -31,6 +32,7 @@ public sealed class AtelierDatabase
         Scenes = new(_database.GetCollection<Scene>("scenes"));
         Maps = new(_database.GetCollection<GameMap>("maps"));
         Systems = _database.GetCollection<StoredPack>("systems");
+        Teams = _database.GetCollection<StoredTeam>("teams");
         MediaDocuments = _database.GetCollection<Media>("medias");
         MediaFiles = _database.GetCollection<MediaFile>("mediaFiles");
         Medias = new(MediaDocuments);
@@ -50,6 +52,9 @@ public sealed class AtelierDatabase
 
     /// <summary>The packs imported by people.</summary>
     public IMongoCollection<StoredPack> Systems { get; }
+
+    /// <summary>Copies sent by the tables.</summary>
+    public IMongoCollection<StoredTeam> Teams { get; }
 
     public VersionedCollection<Media> Medias { get; }
 

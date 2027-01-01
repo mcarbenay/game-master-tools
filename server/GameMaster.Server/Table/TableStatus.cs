@@ -1,21 +1,23 @@
 using GameMaster.Server.Characters;
+using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Table;
 
 /// <summary>What the table is doing. The settings hold null when nothing is running.</summary>
 /// <param name="CampaignId">Null to play with the sounds and scenes of the table alone.</param>
-public sealed record ActiveGame(string? CampaignId, string? SessionId);
+/// <param name="TeamId">Always there with a campaign.</param>
+public sealed record ActiveGame(string? CampaignId, string? SessionId, string? TeamId = null);
 
 /// <summary>The state of the table, sent to every screen.</summary>
 /// <param name="Workshop">Address of the workshop, or null when it is not known yet.</param>
 public sealed record TableStatus(
-    ActiveGame? Active, IReadOnlyList<InstalledCampaign> Campaigns, Installing? Installing, string? Workshop);
+    ActiveGame? Active, IReadOnlyList<InstalledCampaign> Campaigns, Installing? Installing, string? Workshop,
+    IReadOnlyList<TeamSummary> Teams);
 
+/// <param name="Game">Identifier of its game system.</param>
 /// <param name="System">Name of its game system, or null without one.</param>
-/// <param name="LastSessionId">The session launched last, to propose first.</param>
 public sealed record InstalledCampaign(
-    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, string? LastSessionId,
-    LocalText? System);
+    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, LocalText? System);
 
 public sealed record InstalledSession(string Id, string Name);
 

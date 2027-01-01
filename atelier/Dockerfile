@@ -6,7 +6,9 @@ RUN npm ci
 COPY ui/ ./
 # Commun avec la table, en dehors de ce dossier : --build-context design=design-system
 COPY --from=design . /design-system/
-RUN npm run build -- --outDir /wwwroot
+# Affiché en haut de chaque page : tools/version.sh
+ARG VERSION=
+RUN VITE_VERSION="$VERSION" npm run build -- --outDir /wwwroot
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
 WORKDIR /src

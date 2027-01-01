@@ -28,6 +28,8 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Systèmes de jeu** : des packs à importer, qui disent de quoi une fiche est faite et comment
   se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e et Shadowrun 5e sont fournis ;
   [PACKS.md](PACKS.md) explique comment en écrire un. Le pack part avec la campagne.
+- **Équipes** : la table envoie une copie de chaque équipe après les parties. On y relit les
+  fiches, le journal et, pour chaque campagne, les scènes déjà jouées.
 - **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,
   pour la sauvegarder ou la passer à un autre atelier.
 
@@ -106,7 +108,7 @@ La bibliothèque est alors dans `server/Atelier.Server/donnees/bibliotheque`, à
 L'image se construit depuis la racine du dépôt :
 
 ```sh
-docker build --build-context design=design-system -t viginti-atelier atelier
+docker build --build-context design=design-system --build-arg VERSION="$(tools/version.sh)" -t viginti-atelier atelier
 ```
 
 Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.

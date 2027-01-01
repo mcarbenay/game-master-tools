@@ -1,4 +1,5 @@
 using GameMaster.Server.Characters;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.StaticFiles;
 
 namespace GameMaster.Server.People;
@@ -44,6 +45,10 @@ public static class PeopleEndpoints
         // The rules of the game hold no secret.
         app.MapGet(CharacterTable.SystemAddress, (CharacterTable characters) =>
             characters.System is { } system ? Results.Ok(system) : Results.NotFound());
+
+        // For those who have an account here, without what the game master keeps secret.
+        app.MapGet("/room/journal", (int count, HttpContext context, Journal journal) =>
+            context.Person() is null ? Results.Unauthorized() : Results.Ok(journal.ForPlayers(count)));
 
         RouteGroupBuilder group = app.MapGroup(Path);
 

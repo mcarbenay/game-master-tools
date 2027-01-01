@@ -199,6 +199,20 @@ label > * {
   font-weight: 400;
 }
 
+/* No room for it on a phone. */
+@media (width < 700px) {
+  .brand small {
+    display: none;
+  }
+}
+
+.brand small {
+  margin-left: -6px;
+  color: #b4b8dc;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
 .top :focus-visible {
   outline-color: #ffffff;
 }
@@ -291,6 +305,91 @@ label > * {
 
 .systems li > :first-child {
   flex: 1;
+}
+
+.exchange > .cards,
+.game,
+.progress {
+  align-self: stretch;
+}
+
+.game,
+.progress > details {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.game summary,
+.progress summary {
+  cursor: pointer;
+}
+
+.game summary > * + * {
+  margin-left: 10px;
+}
+
+.game li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.game li p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.game ul,
+.progress ul {
+  margin-top: 8px;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.progress li {
+  padding: 3px 0 3px 24px;
+  position: relative;
+}
+
+.progress li::before {
+  content: '○';
+  position: absolute;
+  left: 4px;
+  color: var(--quiet);
+}
+
+.progress li[data-played='true']::before {
+  content: '✓';
+  color: var(--accent);
+}
+
+.character {
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.character > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.character dt {
+  color: var(--quiet);
+}
+
+.character dd {
+  margin: 0;
 }
 
 .workshop {

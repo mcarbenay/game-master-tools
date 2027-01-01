@@ -3,10 +3,11 @@ using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Maps;
 
-/// <summary>What happened in a campaign during the game. Installing the campaign again leaves it untouched.</summary>
+/// <summary>How the settings kept the progress before there were teams. See <see cref="TeamMigration"/>.</summary>
 public sealed class CampaignProgress
 {
     /// <summary>The map on the table, or null.</summary>
@@ -59,7 +60,7 @@ public sealed record ShownRoom(string Id, string Name, double X, double Y, doubl
 public sealed record ShownToken(string Id, string Name, double X, double Y, bool Player);
 
 /// <summary>The map on the table: its rooms revealed one by one, its tokens moved.</summary>
-public sealed class MapTable(SettingsStore settings, TableService table, PeopleStore people, MapPicture picture)
+public sealed class MapTable(SettingsStore settings, TeamStore teams, TableService table, PeopleStore people, MapPicture picture)
 {
     public const string PlayersImageAddress = TableEndpoints.Path + "/map/players";
 
@@ -94,7 +95,7 @@ public sealed class MapTable(SettingsStore settings, TableService table, PeopleS
     public void Open(string mapId)
     {
         (CampaignContent content, _) = Require(mapId);
-        settings.Update(s => ProgressOf(s, content).MapId = mapId);
+        Update(content, run => run.MapId = mapId);
         Changed?.Invoke();
     }
 
@@ -114,7 +115,7 @@ public sealed class MapTable(SettingsStore settings, TableService table, PeopleS
         (CampaignContent content, CampaignContent.Map map) = Require(mapId);
         if (map.Rooms.All(room => room.Id != roomId))
             throw new CampaignException(Texts.Say($"Cette pièce n'existe plus."));
-        settings.Update(s => ProgressOf(s, content, mapId).Rooms[roomId] = visible);
+        Update(content, run => MapOf(run, mapId).Rooms[roomId] = visible);
         Changed?.Invoke();
     }
 
@@ -125,7 +126,7 @@ public sealed class MapTable(SettingsStore settings, TableService table, PeopleS
         if (map.Tokens.All(token => token.Id != tokenId) && Players.All(person => person.Id != tokenId))
             throw new CampaignException(Texts.Say($"Ce pion n'existe plus."));
         MapPoint cell = Cell(map, Math.Floor(x * map.Columns), Math.Floor(y * map.Rows));
-        settings.Update(s => ProgressOf(s, content, mapId).Tokens[tokenId] = cell);
+        Update(content, run => MapOf(run, mapId).Tokens[tokenId] = cell);
         Changed?.Invoke();
     }
 
@@ -141,26 +142,26 @@ public sealed class MapTable(SettingsStore settings, TableService table, PeopleS
             ? (content, map)
             : throw new CampaignException(Texts.Say($"Cette carte n'existe plus."));
 
-    private static CampaignProgress ProgressOf(AppSettings s, CampaignContent content)
+    private string? TeamId => settings.Read(s => s.Active)?.TeamId;
+
+    private void Update(CampaignContent content, Action<CampaignRun> update)
     {
-        if (!s.Progress.TryGetValue(content.Campaign.Id, out CampaignProgress? progress))
-            s.Progress[content.Campaign.Id] = progress = new CampaignProgress();
-        return progress;
+        if (TeamId is { } id)
+            teams.Update(id, team => update(team.RunOf(content)));
     }
 
-    private static MapProgress ProgressOf(AppSettings s, CampaignContent content, string mapId)
+    private static MapProgress MapOf(CampaignRun run, string mapId)
     {
-        CampaignProgress campaign = ProgressOf(s, content);
-        if (!campaign.Maps.TryGetValue(mapId, out MapProgress? progress))
-            campaign.Maps[mapId] = progress = new MapProgress();
+        if (!run.Maps.TryGetValue(mapId, out MapProgress? progress))
+            run.Maps[mapId] = progress = new MapProgress();
         return progress;
     }
 
     private OpenMap? OpenMap(CampaignContent content)
     {
-        (string? mapId, Dictionary<string, bool> shown, Dictionary<string, MapPoint> moved) = settings.Read(s =>
+        (string? mapId, Dictionary<string, bool> shown, Dictionary<string, MapPoint> moved) = teams.Read(all =>
         {
-            CampaignProgress? campaign = s.Progress.GetValueOrDefault(content.Campaign.Id);
+            CampaignRun? campaign = all.GetValueOrDefault(TeamId ?? "")?.Campaigns.GetValueOrDefault(content.Campaign.Id);
             MapProgress? map = campaign?.Maps.GetValueOrDefault(campaign.MapId ?? "");
             return (campaign?.MapId, new Dictionary<string, bool>(map?.Rooms ?? []), new Dictionary<string, MapPoint>(map?.Tokens ?? []));
         });

@@ -1,6 +1,7 @@
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
+using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.People;
@@ -46,7 +47,7 @@ public interface IRoomClient
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room, CharacterTable characters) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, Journal journal) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -59,9 +60,14 @@ public sealed class RoomHub(Room room, CharacterTable characters) : Hub<IRoomCli
         await room.SendAsync();
     }
 
-    public void RenameCharacter(string name) => Explain(() => characters.Rename(Me.Id, name));
-    public void SetTrait(string traitId, int value) => Explain(() => characters.SetTrait(Me.Id, traitId, value));
-    public void SetGauge(string gaugeId, GaugeState state) => Explain(() => characters.SetGauge(Me.Id, gaugeId, state));
+    public void RenameCharacter(string name) => Explain(() => teams.RenameCharacter(characters.CharacterOf(Me), name));
+    public void CreateCharacter(string name) => Explain(() => characters.Create(Me, name));
+    public void PlayCharacter(string characterId) => Explain(() => characters.Play(Me, characterId));
+    public void SetTrait(string traitId, int value) => Explain(() => characters.SetTrait(characters.CharacterOf(Me), traitId, value));
+    public void SetGauge(string gaugeId, GaugeState state) => Explain(() => characters.SetGauge(characters.CharacterOf(Me), gaugeId, state));
+    public void WriteNote(string text) => Explain(() => journal.Note(Me, text, secret: false));
+    public void ChangeNote(string lineId, string text) => Explain(() => journal.ChangeNote(Me, lineId, text));
+    public void RemoveNote(string lineId) => Explain(() => journal.RemoveNote(Me, lineId));
 
     public RollAnswer Roll(RollRequest request)
     {
@@ -70,7 +76,7 @@ public sealed class RoomHub(Room room, CharacterTable characters) : Hub<IRoomCli
         return answer!;
     }
 
-    /// <summary>Everyone only touches their own sheet.</summary>
+    /// <summary>Everyone only touches their own sheet and their own notes.</summary>
     private Person Me => Context.GetHttpContext()!.Person() is { GameMaster: false } person
         ? person
         : throw new CampaignException(Texts.Say($"Cet appareil n'a pas de fiche."));

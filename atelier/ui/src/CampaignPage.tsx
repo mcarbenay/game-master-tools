@@ -7,6 +7,7 @@ import { CampaignMediaView } from './CampaignMediaView';
 import { CampaignSettings } from './CampaignSettings';
 import { useStore, type Entry } from './documentStore';
 import { SaveStatusLine, UndoRemoval } from './feedback';
+import { GamesView } from './GamesView';
 import { GenericStepsView } from './GenericStepsView';
 import { LORE_SLUGS, LORE_TYPES, loreTypes } from './labels';
 import { LibraryView } from './LibraryView';
@@ -61,6 +62,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     maps: () => <MapView root={root} content={content} />,
     library: () => <LibraryView campaign={medias} />,
     session: () => <SessionView root={root} content={content} />,
+    games: () => <GamesView id={id} root={root} content={content} />,
     steps: () => <GenericStepsView root={root} content={content} />,
   };
   if (!(section in views)) return <Redirect to={`${root}/lore`} replace />;
@@ -88,6 +90,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
             </select>
           </label>
           {rail(`${root}/overview`, t`Présentation`, section === 'overview')}
+          {rail(`${root}/games`, t`Parties jouées`, section === 'games')}
           <h2>{t`Univers`}</h2>
           {rail(`${root}/lore`, t`Toutes les fiches`, inLore && !type, lore.documents.length)}
           {loreTypes.map((key) =>

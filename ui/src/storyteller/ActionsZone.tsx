@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { NumberSteps } from '../characters/NumberSteps';
-import { RollResult } from '../characters/RollResult';
 import type { CharactersState, DiceMethod, SystemPack } from '../characters/types';
 import { say } from '../characters/useSystem';
 import { t } from '../i18n';
+import { JournalView } from '../teams/JournalView';
+import { NoteForm } from '../teams/NoteForm';
+import { teamJournal } from '../teams/api';
 import { NoSystem } from './CharactersZone';
 
 interface Props {
@@ -13,9 +15,16 @@ interface Props {
   send: Send;
 }
 
+interface ZoneProps extends Props {
+  /** The game master, who wrote some of the notes. */
+  me: string | undefined;
+  /** The note is what they came for. */
+  noting: boolean;
+}
+
 /** What the game master asks for and throws, and everything that was rolled. */
-export function ActionsZone({ characters, system, send }: Props) {
-  const { journal } = characters;
+export function ActionsZone({ characters, system, send, me, noting }: ZoneProps) {
+  const { teamId, journalVersion } = characters;
   return (
     <section className="zone-body" aria-labelledby="zone-title">
       <h2 id="zone-title">{t`Actions`}</h2>
@@ -28,17 +37,6 @@ export function ActionsZone({ characters, system, send }: Props) {
           </div>
         )}
         <div className="stack">
-          {system && (
-            <>
-              <h3>{t`Journal`}</h3>
-              {journal.length === 0 && <p className="vg-quiet">{t`Les jets de la table arriveront ici, y compris les jets secrets.`}</p>}
-              <div className="journal">
-                {journal.map(({ id, who, roll, reading, secret }) => (
-                  <RollResult key={id} {...reading} who={secret ? undefined : who} roll={roll} />
-                ))}
-              </div>
-            </>
-          )}
           <fieldset className="stack" disabled>
             <h3>{t`Compteurs de la table`}</h3>
             <div className="input-row">
@@ -48,6 +46,20 @@ export function ActionsZone({ characters, system, send }: Props) {
               </button>
             </div>
           </fieldset>
+          {teamId && (
+            <>
+              <h3>{t`Journal`}</h3>
+              <NoteForm key={String(noting)} withSecret autoFocus={noting} onSave={(text, secret) => send('WriteNote', text, secret)} />
+              <JournalView
+                address={teamJournal(teamId)}
+                version={journalVersion}
+                me={me}
+                isGameMaster
+                onChangeNote={(id, text) => send('ChangeNote', id, text)}
+                onRemoveNote={(id) => send('RemoveNote', id)}
+              />
+            </>
+          )}
         </div>
       </div>
     </section>
@@ -60,7 +72,7 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
   const dice = roll && system.dice[roll.dice];
   const [difficulty, setDifficulty] = useState<Record<DiceMethod['method'], number>>({ sum: 9, under: 0, pool: 2 });
   const [chosen, setChosen] = useState<string[]>([]);
-  const present = chosen.filter((id) => sheets.some((sheet) => sheet.personId === id));
+  const present = chosen.filter((id) => sheets.some((sheet) => sheet.id === id));
   const waiting = sheets.filter((sheet) => sheet.ask);
 
   if (!roll || !dice) return null;
@@ -99,15 +111,15 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
         )}
       </div>
       <div className="vg-group" role="group" aria-label={t`À qui`}>
-        {sheets.map(({ personId, name, player }) => (
+        {sheets.map(({ id, name }) => (
           <button
-            key={personId}
+            key={id}
             type="button"
             className="vg-button"
-            aria-pressed={present.includes(personId)}
-            onClick={() => setChosen(present.includes(personId) ? present.filter((id) => id !== personId) : [...present, personId])}
+            aria-pressed={present.includes(id)}
+            onClick={() => setChosen(present.includes(id) ? present.filter((one) => one !== id) : [...present, id])}
           >
-            {name || player}
+            {name}
           </button>
         ))}
       </div>
@@ -122,10 +134,10 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
       >
         {t`Demander`}
       </button>
-      {waiting.map(({ personId, name, player, ask }) => (
-        <div key={personId} className="gauge-line">
-          <span className="vg-quiet">{t`En attente : ${name || player}, ${ask!.name}`}</span>
-          <button type="button" className="vg-button" aria-label={t`Annuler le jet de ${name || player}`} onClick={() => void send('CancelAsk', personId)}>
+      {waiting.map(({ id, name, ask }) => (
+        <div key={id} className="gauge-line">
+          <span className="vg-quiet">{t`En attente : ${name}, ${ask!.name}`}</span>
+          <button type="button" className="vg-button" aria-label={t`Annuler le jet de ${name}`} onClick={() => void send('CancelAsk', id)}>
             {t`Annuler`}
           </button>
         </div>

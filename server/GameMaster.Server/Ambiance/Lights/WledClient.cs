@@ -20,6 +20,7 @@ public sealed record WledStatus(string Id, string Name, long Uptime, JsonObject 
 /// </summary>
 public sealed class WledClient(string address)
 {
+    private const string Still = "Solid";
     private const int FadeTenths = 20;
     private const int QuickTenths = 2;
 
@@ -64,27 +65,23 @@ public sealed class WledClient(string address)
     private async Task ShowAsync(
         SceneLight light, float brightness, WledStatus status, int[]? segments, int tenths, CancellationToken cancellation)
     {
-        (string effect, int speed, int intensity, int[] first, int[] second) = light.Movement switch
-        {
-            LightMovement.Candle => ("Candle Multi", 96, 224, light.Rgb(), light.Rgb(0.25f)),
-            LightMovement.Flames => ("Fire Flicker", 120, 180, light.Rgb(), [0, 0, 0]),
-            // The colour is the one of the sky, and the lightning is white.
-            LightMovement.Storm => ("Lightning", 128, 128, [255, 255, 255], light.Rgb(0.4f)),
-            LightMovement.Breathing => ("Breathe", 60, 128, light.Rgb(), light.Rgb(0.25f)),
-            LightMovement.Water => ("Lake", 60, 128, light.Rgb(), [0, 0, 0]),
-            _ => ("Solid", 128, 128, light.Rgb(), new[] { 0, 0, 0 }),
-        };
-        int number = light.Movement == LightMovement.Fixed ? 0 : await NumberOfAsync(effect, cancellation);
+        Look look = LookOf(light);
+        int number = look.Effect == Still ? 0 : await NumberOfAsync(look.Effect, cancellation);
         JsonObject body = Level(light, brightness, status, segments);
         body["tt"] = tenths;
         foreach (JsonObject segment in Segments(body).Where(segment => segments is null || segments.Contains(IdOf(segment))))
         {
             segment["frz"] = false;
             segment["fx"] = number;
-            segment["sx"] = speed;
-            segment["ix"] = intensity;
-            segment["pal"] = 0; // The palette that follows our colours.
-            segment["col"] = new JsonArray(Color(first), Color(second), Color([0, 0, 0]));
+            segment["sx"] = look.Speed;
+            segment["ix"] = look.Intensity;
+            segment["pal"] = look.Palette;
+            segment["col"] = new JsonArray([.. look.Colors.Select(Color)]);
+            // The options of an effect stay when it changes: back to those that ours expect.
+            segment["c1"] = 0;
+            segment["o1"] = false;
+            segment["o2"] = false;
+            segment["o3"] = true;
         }
         await SendAsync(body, cancellation);
     }
@@ -163,6 +160,37 @@ public sealed class WledClient(string address)
         }
     }
 
+    private sealed record Look(string Effect, int Speed, int Intensity, int Palette, int[][] Colors);
+
+    /// <summary>
+    /// With one colour, the effect makes it lighter and darker. With more, WLED blends them in a palette,
+    /// and most effects also take the second one as their background.
+    /// </summary>
+    private static Look LookOf(SceneLight light)
+    {
+        const int none = 0, two = 3, three = 4; // "Default", "* Colors 1&2" and "* Color Gradient".
+        int blend = light.Color3 is not null ? three : light.Color2 is not null ? two : none;
+        int[] black = [0, 0, 0];
+        int[] first = SceneLight.Rgb(light.Color);
+        int[] second = light.Color2 is { } color2 ? SceneLight.Rgb(color2) : black;
+        int[] third = light.Color3 is { } color3 ? SceneLight.Rgb(color3) : black;
+        int[] shade = SceneLight.Rgb(light.Color2 ?? light.Color, light.Color2 is null ? 0.25f : 0.4f);
+        return light.Movement switch
+        {
+            LightMovement.Candle => new("Candle Multi", 96, 224, blend, [first, shade, third]),
+            LightMovement.Flames when blend == none => new("Fire Flicker", 120, 180, none, [first, black, black]),
+            // The former one would leave each colour at its place along the strip.
+            LightMovement.Flames => new("Fill Noise", 128, 128, blend, [first, second, third]),
+            // The first colour is the one of the sky, the second the one of the lightning.
+            LightMovement.Storm => new("Lightning", 128, 128, none, [light.Color2 is null ? [255, 255, 255] : second, SceneLight.Rgb(light.Color, 0.4f), black]),
+            // From the first to the second. A third one joins the first.
+            LightMovement.Breathing => new("Breathe", 60, 128, blend == three ? three : none, [first, light.Color2 is null ? shade : second, third]),
+            LightMovement.Water => new("Lake", 60, 128, blend, [first, second, third]),
+            _ when blend == none => new(Still, 128, 128, none, [first, black, black]),
+            _ => new("Palette", 0, 128, blend, [first, second, third]),
+        };
+    }
+
     private static JsonObject Level(SceneLight light, float brightness, WledStatus status, int[]? segments)
     {
         float level = 255 * light.Power * brightness;
@@ -203,7 +231,7 @@ public sealed class WledClient(string address)
     /// <summary>Without those that were removed in WLED: naming them would create them again.</summary>
     private static IEnumerable<int> Known(JsonObject state, int[] segments) => Segments(state).Select(IdOf).Intersect(segments);
 
-    private static JsonArray Color(int[] rgb) => [.. rgb.Select(part => (JsonNode)part)];
+    private static JsonNode Color(int[] rgb) => new JsonArray([.. rgb.Select(part => (JsonNode)part)]);
 
     /// <summary>The effects keep their names from one version to the next, rather than their numbers. Without this one, the colour stays still.</summary>
     private async Task<int> NumberOfAsync(string effect, CancellationToken cancellation)

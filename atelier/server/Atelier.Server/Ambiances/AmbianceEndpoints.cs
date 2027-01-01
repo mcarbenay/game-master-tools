@@ -54,7 +54,10 @@ public static partial class AmbianceEndpoints
         IEnumerable<int> levels = [input.Music.Volume, input.Light?.Power ?? 0, .. input.Backgrounds.Select(sound => sound.Volume)];
         if (levels.Any(level => level is < 0 or > 100))
             return Texts.Say($"Un volume ou une puissance est hors limites.");
-        if (input.Light is { } light && !Color().IsMatch(light.Color))
+        if (input.Light is { } light
+            && (!Color().IsMatch(light.Color)
+                || (light.Color2 is not null && !Color().IsMatch(light.Color2))
+                || (light.Color3 is not null && (light.Color2 is null || !Color().IsMatch(light.Color3)))))
             return Texts.Say($"La couleur n’est pas valide.");
         if (input.Backgrounds.Count > MaxSounds || input.EffectIds.Count > MaxSounds)
             return Texts.Say($"Trop de sons.");

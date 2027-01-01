@@ -56,7 +56,7 @@ public static class CampaignAmbiance
             [.. ambiance.Backgrounds.DistinctBy(b => b.MediaId).Select(b => new SceneAmbience(b.MediaId, Volume(b.Volume)))],
             [.. ambiance.EffectIds.Distinct()],
             Locked: true,
-            Light: ambiance.Light is { } light ? SceneLight.Of(light.Color, light.Power, light.Movement) : null);
+            Light: ambiance.Light is { } light ? SceneLight.Of(light.Color, light.Power, light.Movement, light.Color2, light.Color3) : null);
     }
 
     private static float Volume(float percent) => Math.Clamp(percent / 100f, 0f, 1f);

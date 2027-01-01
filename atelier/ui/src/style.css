@@ -1337,7 +1337,21 @@ legend {
 }
 
 .light {
+  flex-wrap: wrap;
   align-items: start;
+}
+
+.light .grow {
+  flex-basis: 200px;
+}
+
+.light-color {
+  display: grid;
+  justify-items: center;
+}
+
+.add-color {
+  margin-top: 28px;
 }
 
 .swatch {

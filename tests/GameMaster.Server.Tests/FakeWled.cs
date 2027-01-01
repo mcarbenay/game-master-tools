@@ -42,7 +42,7 @@ public sealed class FakeWled : IAsyncDisposable
         builder.WebHost.UseUrls($"http://127.0.0.1:{lamp._port}");
         lamp._site = builder.Build();
         lamp._site.MapGet("/json/si", () => Results.Text(lamp.Status()));
-        lamp._site.MapGet("/json/eff", () => Results.Text("""["Solid","Blink@!","Breathe@!;!,!;!;01","Candle Multi@!,!;!,!;!;;sx=96","Lightning"]"""));
+        lamp._site.MapGet("/json/eff", () => Results.Text("""["Solid","Blink@!","Breathe@!;!,!;!;01","Candle Multi@!,!;!,!;!;;sx=96","Lightning","Fill Noise@!;!;!","Palette@Shift"]"""));
         lamp._site.MapPost("/json/state", async (HttpRequest request) =>
         {
             JsonObject body = (await JsonNode.ParseAsync(request.Body))!.AsObject();

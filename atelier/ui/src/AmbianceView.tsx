@@ -6,6 +6,7 @@ import { useStore, type DocumentStore, type Entry } from './documentStore';
 import { SaveProblem, useAttempt } from './feedback';
 import { SceneLinks } from './SceneLinks';
 import type { CampaignMedias } from './useCampaignMedias';
+import { LightColors } from './LightColors';
 import { locale, plural, t } from './i18n';
 
 const movements: Record<LightMovement, string> = {
@@ -246,14 +247,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
         </label>
         {light && (
           <div className="row light">
-            <label>
-              {t`Couleur`}
-              <input
-                type="color"
-                value={light.color}
-                onChange={(event) => edit({ light: { ...light, color: event.target.value } })}
-              />
-            </label>
+            <LightColors light={light} onChange={(next) => edit({ light: next })} />
             <label>
               {t`Mouvement`}
               <select
@@ -279,7 +273,7 @@ function AmbianceSheet({ entry, store, medias, scenes, root, isNew }: SheetProps
             </label>
           </div>
         )}
-        {light?.movement === 'orage' && <p className="quiet">{t`La couleur est celle du ciel : les éclairs sont blancs.`}</p>}
+        {light?.movement === 'orage' && <p className="quiet">{t`La première couleur est celle du ciel. La deuxième est celle des éclairs, blancs sans elle.`}</p>}
         <p className="quiet">
           {t`Tu choisis une couleur, pas des lampes : chaque table l’envoie aux siennes, donc l’ambiance marche aussi chez les autres.`}
         </p>

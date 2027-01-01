@@ -21,7 +21,7 @@ export function LightPanel({ lights: { lamps, light, on, brightness }, send }: {
       <div className="light">
         {on && light ? (
           <span className="light-now">
-            <i style={{ background: light.color }} />
+            {[light.color, light.color2, light.color3].map((color, index) => color && <i key={index} style={{ background: color }} />)}
             {movements[light.movement]}
           </span>
         ) : (

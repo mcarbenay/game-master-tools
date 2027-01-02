@@ -217,6 +217,8 @@ augmente à chaque fusion (`tools/version.sh`).
 
 - `server/GameMaster.Server/Ambiance` : bibliothèque, mixage et commandes reçues.
   Chaque futur module aura son dossier à côté.
+- `server/GameMaster.Server/Discovery` : la table s'annonce sur le réseau local en mDNS
+  (`_viginti._tcp`), pour que les applications la trouvent sans son adresse.
 - `server/GameMaster.Server/Ambiance/Lights` : les lampes WLED, par leur API JSON sur le réseau local.
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.

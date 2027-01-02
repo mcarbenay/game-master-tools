@@ -7,6 +7,7 @@ using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Discovery;
 using GameMaster.Server.Extras;
 using GameMaster.Server.Horses;
 using GameMaster.Server.Locks;
@@ -71,6 +72,7 @@ builder.Services.AddSingleton<StateBroadcaster>();
 builder.Services.AddHostedService(services => services.GetRequiredService<StateBroadcaster>());
 builder.Services.AddSingleton<UpdateService>();
 builder.Services.AddHostedService(services => services.GetRequiredService<UpdateService>());
+builder.Services.AddHostedService<TableAnnouncer>();
 builder.Services.ConfigureHttpJsonOptions(options => AppJson.Configure(options.SerializerOptions));
 builder.Services.AddSignalR(options => options.AddFilter<LockFilter>()).AddJsonProtocol(options => AppJson.Configure(options.PayloadSerializerOptions));
 

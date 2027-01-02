@@ -1,10 +1,13 @@
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.Belote;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
+using GameMaster.Server.Horses;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
+using GameMaster.Server.Tarot;
 using GameMaster.Server.Yams;
 
 namespace GameMaster.Server.Ambiance.Settings;
@@ -42,6 +45,9 @@ public sealed class AppSettings
 
     /// <summary>Like the above. It holds the cards of everyone.</summary>
     public PokerMatch? Poker { get; set; }
+    public BeloteMatch? Belote { get; set; }
+    public TarotMatch? Tarot { get; set; }
+    public HorseMatch? Horses { get; set; }
 
     /// <summary>The table plays this, and nothing else any more.</summary>
     public void Play(ActiveGame? game)
@@ -49,6 +55,9 @@ public sealed class AppSettings
         Active = game;
         Yams = null;
         Poker = null;
+        Belote = null;
+        Tarot = null;
+        Horses = null;
     }
 
     /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>

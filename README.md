@@ -66,6 +66,17 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   montre le tapis, les mises et les cartes communes. La table distribue, compte les pots, même quand
   plusieurs joueurs sont à tapis, et fait monter les blindes. Le MJ peut passer le tour d'un téléphone
   qui ne répond pas, sans voir ses cartes.
+- **Belote** : la classique, à quatre, en deux équipes, en 500 à 2000 points, avec ou sans les annonces.
+  Chacun a son jeu sur son téléphone, où seules les cartes permises se jouent ; l'écran partagé montre le
+  tapis, l'atout et les scores. La table compte le dix de der, la belote, le capot, le dedans et les litiges.
+- **Tarot** : à quatre ou à cinq, avec les quatre contrats. À cinq, le preneur appelle un roi, et son
+  associé reste secret jusqu'à ce que la carte tombe. La table gère le chien, l'écart, l'Excuse, les
+  poignées, le petit au bout et le chelem, puis compte les points.
+- **Petits chevaux** : de 2 à 4 joueurs, avec 1 à 4 chevaux chacun. L'écran partagé montre le plateau, le dé qui
+  roule et les chevaux qui avancent case par case ; chacun lance et choisit son cheval sur son téléphone. Un 6 sort
+  un cheval et rejoue, on ne saute pas par-dessus un autre, et tomber dessus le renvoie à l'écurie. L'échelle
+  se monte vite, du nombre du dé, ou à l'ancienne, marche par marche. Un vrai dé marche aussi, et le MJ peut
+  jouer pour quelqu'un qui n'a pas de téléphone.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance

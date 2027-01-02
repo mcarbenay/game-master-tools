@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { whoAmI } from './api';
 import type { SheetState } from '../characters/types';
 import type { OwnCards } from '../poker/types';
+import type { OwnHand } from '../tricks/types';
 import { received } from '../table/useTimeLeft';
 import type { Person, RoomState } from './types';
 import { speak, t } from '../i18n';
@@ -20,6 +21,7 @@ export function useRoom() {
   const [me, setMe] = useState<Person | null | undefined>(undefined);
   const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0, teamMedias: [], voices: { muted: false, wait: 0 }, mine: [] });
   const [cards, setCards] = useState<OwnCards | null>(null);
+  const [hand, setHand] = useState<OwnHand | null>(null);
   const [problem, setProblem] = useState('');
   const [connected, setConnected] = useState(false);
   const link = useRef<HubConnection | null>(null);
@@ -33,6 +35,7 @@ export function useRoom() {
     link.current = connection;
     connection.on('Sheet', setSheet);
     connection.on('Cards', setCards);
+    connection.on('Hand', setHand);
 
     connection.on('Room', (next: RoomState) => {
       version.current ??= next.version;
@@ -95,5 +98,5 @@ export function useRoom() {
     }
   }, []);
 
-  return { room, me, sheet, cards, ask, problem, connected, reconnect };
+  return { room, me, sheet, cards, hand, ask, problem, connected, reconnect };
 }

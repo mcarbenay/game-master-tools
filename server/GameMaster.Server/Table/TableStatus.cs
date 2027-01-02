@@ -11,6 +11,9 @@ public sealed record ActiveGame(string? CampaignId, string? SessionId, string? T
 {
     public const string Yams = "yams";
     public const string Poker = "poker";
+    public const string Belote = "belote";
+    public const string Tarot = "tarot";
+    public const string Horses = "horses";
 }
 
 /// <summary>The state of the table, sent to every screen.</summary>

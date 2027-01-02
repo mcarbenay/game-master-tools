@@ -1,8 +1,12 @@
+using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Horses;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
+using GameMaster.Server.Tarot;
 using GameMaster.Server.Teams;
+using GameMaster.Server.Tricks;
 using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
 
@@ -29,7 +33,7 @@ public enum ScreenMode
 /// <param name="Present">Names of those whose screen is on.</param>
 /// <param name="Rolls">The last ones, the latest first, without those of the game master.</param>
 /// <param name="Yams">The match, or null when the table plays something else.</param>
-/// <param name="Poker">Like the above, without any hidden card.</param>
+/// <param name="Poker">Like the above, without any hidden card. So are the next ones.</param>
 public sealed record RoomState(
     string Version,
     string Language,
@@ -45,7 +49,10 @@ public sealed record RoomState(
     IReadOnlyList<string> Present,
     IReadOnlyList<PublicRoll> Rolls,
     YamsState? Yams,
-    PokerState? Poker);
+    PokerState? Poker,
+    BeloteState? Belote,
+    TarotState? Tarot,
+    HorseState? Horses);
 
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
@@ -65,10 +72,13 @@ public interface IRoomClient
 
     /// <summary>To each device, the poker cards of whoever holds it.</summary>
     Task Cards(OwnCards? cards);
+
+    /// <summary>The same, for the games of tricks.</summary>
+    Task Hand(OwnHand? hand);
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker, BeloteTable belote, TarotTable tarot, HorseTable horses) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -79,6 +89,7 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
         await Clients.Caller.Room(room.State);
         await Clients.Caller.Sheet(characters.SheetFor(http.Person()));
         await Clients.Caller.Cards(poker.CardsOf(http.Person()));
+        await Clients.Caller.Hand(room.HandOf(http.Person()));
         await room.SendAsync();
     }
 
@@ -123,6 +134,23 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void ShowPoker(int step) => Explain(() => poker.Show(Anyone, step));
     public void DealPoker(int step) => Explain(() => poker.NextHand(Anyone, step));
     public void PlayPokerAgain(int step) => Explain(() => poker.PlayAgain(Anyone, step));
+
+    public void PassBelote(int step) => Explain(() => belote.Pass(Anyone, step));
+    public void TakeBelote(int step, string trump) => Explain(() => belote.Take(Anyone, step, trump));
+    public void PlayBelote(int step, string card) => Explain(() => belote.Play(Anyone, step, card));
+    public void SkipBelote(int step) => Explain(() => belote.Skip(Anyone, step));
+    public void DealBelote(int step) => Explain(() => belote.Next(Anyone, step));
+
+    public void BidTarot(int step, TarotBid bid) => Explain(() => tarot.Speak(Anyone, step, bid));
+    public void CallTarot(int step, string card) => Explain(() => tarot.Call(Anyone, step, card));
+    public void PutAsideTarot(int step, string[] cards, bool slam) => Explain(() => tarot.PutAside(Anyone, step, cards, slam));
+    public void PlayTarot(int step, string card, bool handful) => Explain(() => tarot.Play(Anyone, step, card, handful));
+    public void SkipTarot(int step) => Explain(() => tarot.Skip(Anyone, step));
+    public void DealTarot(int step) => Explain(() => tarot.Next(Anyone, step));
+
+    public void ThrowHorses(int step, int? face) => Explain(() => horses.Throw(Anyone, step, face));
+    public void MoveHorse(int step, int horse) => Explain(() => horses.Move(Anyone, step, horse));
+    public void PlayHorsesAgain(int step) => Explain(() => horses.PlayAgain(Anyone, step));
 
     /// <summary>At a board game, the game master is a player like the others.</summary>
     private Person Anyone => Context.GetHttpContext()!.Person()

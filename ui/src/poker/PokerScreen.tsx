@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GameFrame, type GameFrameProps } from '../games/GameFrame';
 import type { AskRoom } from '../people/useRoom';
-import { PlayingCard } from './PlayingCard';
+import { PlayingCard } from '../games/PlayingCard';
 import { PokerBets } from './PokerBets';
 import { PokerSeats } from './PokerSeats';
 import { blindsOf, rankNames, winsOf, type OwnCards, type PokerState } from './types';
@@ -52,9 +52,9 @@ export function PokerScreen({ poker, cards, ask, ...frame }: Props) {
       <h1 role="status">{title()}</h1>
       {over && winsOf(poker).map((line) => <p key={line}>{line}</p>)}
       <div className="poker-board">
-        {[0, 1, 2, 3, 4].map((place) => (board[place] ? <PlayingCard key={place} card={board[place]} /> : <span key={place} className="poker-card is-empty" />))}
+        {[0, 1, 2, 3, 4].map((place) => (board[place] ? <PlayingCard key={place} card={board[place]} /> : <span key={place} className="playing-card is-empty" />))}
       </div>
-      <p className="poker-pot">
+      <p className="game-line">
         <span>{t`Pot : ${pot}`}</span>
         <span className="vg-quiet">{blindsOf(poker)}</span>
       </p>

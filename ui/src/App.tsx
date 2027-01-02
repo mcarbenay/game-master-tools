@@ -10,6 +10,10 @@ import { HomeScreen } from './table/HomeScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { useUpdates } from './updates/useUpdates';
+import { BeloteScreen } from './belote/BeloteScreen';
+import { TarotScreen } from './tarot/TarotScreen';
+import type { OwnHand } from './tricks/types';
+import { HorseScreen } from './horses/HorseScreen';
 import { PokerScreen } from './poker/PokerScreen';
 import type { OwnCards } from './poker/types';
 import { YamsScreen } from './yams/YamsScreen';
@@ -18,7 +22,7 @@ import { t } from './i18n';
 const isCommonScreen = location.pathname.startsWith('/screen');
 
 export function App() {
-  const { room, me, sheet, cards, ask, problem: refusal, reconnect } = useRoom();
+  const { room, me, sheet, cards, hand, ask, problem: refusal, reconnect } = useRoom();
   const [invitation] = useState(() => new URLSearchParams(location.search).get('invite'));
   const [accepting, setAccepting] = useState(invitation !== null);
   const [problem, setProblem] = useState('');
@@ -35,8 +39,11 @@ export function App() {
   if (!room || accepting) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (isCommonScreen) return <CommonScreen room={room} />;
   if (me === undefined) return <p className="waiting">{t`Connexion à la table…`}</p>;
-  if (me?.gameMaster) return <GameMasterApp me={me} room={room} cards={cards} ask={ask} problem={refusal} />;
+  if (me?.gameMaster) return <GameMasterApp me={me} room={room} cards={cards} hand={hand} ask={ask} problem={refusal} />;
   if (me && room.poker) return <PokerScreen me={me} poker={room.poker} cards={cards} ask={ask} problem={refusal} onLeft={reconnect} />;
+  if (me && room.belote) return <BeloteScreen me={me} belote={room.belote} hand={hand} ask={ask} problem={refusal} onLeft={reconnect} />;
+  if (me && room.tarot) return <TarotScreen me={me} tarot={room.tarot} hand={hand} ask={ask} problem={refusal} onLeft={reconnect} />;
+  if (me && room.horses) return <HorseScreen me={me} horses={room.horses} ask={ask} problem={refusal} onLeft={reconnect} />;
   if (me && room.yams) return <YamsScreen me={me} yams={room.yams} ask={ask} problem={refusal} onLeft={reconnect} />;
   if (me && !room.needsGameMaster) return <PlayerScreen me={me} room={room} sheet={sheet} ask={ask} problem={refusal} onLeft={reconnect} />;
   return <WelcomeScreen key={problem} room={room} problem={problem} onArrived={reconnect} />;
@@ -46,11 +53,12 @@ interface GameMasterProps {
   me: Person;
   room: RoomState;
   cards: OwnCards | null;
+  hand: OwnHand | null;
   ask: AskRoom;
   problem: string;
 }
 
-function GameMasterApp({ me, room, cards, ask, problem }: GameMasterProps) {
+function GameMasterApp({ me, room, cards, hand, ask, problem }: GameMasterProps) {
   const remote = useRemote();
   const updates = useUpdates();
   const { state, table } = remote;
@@ -82,6 +90,9 @@ function GameMasterApp({ me, room, cards, ask, problem }: GameMasterProps) {
   if (active.boardGame) {
     const frame = { me, ask, problem, onSettings: openSettings, onQuit: () => void remote.send('CloseGame') };
     if (room.poker) return <PokerScreen {...frame} poker={room.poker} cards={cards} />;
+    if (room.belote) return <BeloteScreen {...frame} belote={room.belote} hand={hand} />;
+    if (room.tarot) return <TarotScreen {...frame} tarot={room.tarot} hand={hand} />;
+    if (room.horses) return <HorseScreen {...frame} horses={room.horses} />;
     if (room.yams) return <YamsScreen {...frame} yams={room.yams} />;
     return <p className="waiting">{t`Connexion à la table…`}</p>;
   }

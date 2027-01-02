@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { dottedKit } from '../dice/kits';
-import type { DiceStage } from '../dice/stage';
+import { useRef, useState } from 'react';
+import { DiceLane } from '../dice/DiceLane';
 import { useDiceStage } from '../dice/useDiceStage';
-import { FlatDie } from './FlatDie';
+import { FlatDie } from '../dice/FlatDie';
 import { lineOf, verdictOf, type YamsState } from './types';
 import { YamsSheet } from './YamsSheet';
 import { t } from '../i18n';
@@ -86,7 +85,7 @@ function Tray({ yams: { step, throws, dice, held }, flat, onFailure }: { yams: Y
                 ))}
               </div>
             ) : (
-              <Lane
+              <DiceLane
                 key={`${step} ${ranks.join()}`}
                 id={`${step} ${name} ${ranks.join()}`}
                 faces={ranks.map((rank) => dice[rank])}
@@ -102,42 +101,4 @@ function Tray({ yams: { step, throws, dice, held }, flat, onFailure }: { yams: Y
       <canvas ref={canvas} aria-hidden="true" />
     </div>
   );
-}
-
-interface LaneProps {
-  id: string;
-  faces: number[];
-  /** All five alike: they shine. */
-  lucky: boolean;
-  still: boolean;
-  stage: DiceStage | null;
-  onSettled: () => void;
-  onFailure: () => void;
-}
-
-function Lane({ stage, ...props }: LaneProps) {
-  const place = useRef<HTMLDivElement>(null);
-  // Later news of the match do not throw the dice again.
-  const first = useRef(props);
-
-  useEffect(() => {
-    const { id, faces, lucky, still, onSettled, onFailure } = first.current;
-    if (!stage || !place.current) return;
-    const tone = lucky ? 'good' : 'neutral';
-    try {
-      stage.throwDice(
-        id,
-        place.current,
-        faces.map((face) => ({ sides: 6, face, tone, wave: 0 })),
-        dottedKit,
-        still || matchMedia('(prefers-reduced-motion: reduce)').matches,
-        onSettled,
-      );
-    } catch {
-      onFailure();
-    }
-    return () => stage.remove(id);
-  }, [stage]);
-
-  return <div ref={place} className="yams-place" role="img" aria-label={t`Dés : ${props.faces.join(', ')}`} />;
 }

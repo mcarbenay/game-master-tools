@@ -3,11 +3,14 @@ using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Horses;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
+using GameMaster.Server.Tarot;
 using GameMaster.Server.Teams;
 using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
@@ -56,6 +59,9 @@ public sealed class RemoteHub(
     TableTools tools,
     YamsTable yams,
     PokerTable poker,
+    BeloteTable belote,
+    TarotTable tarot,
+    HorseTable horses,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -128,6 +134,12 @@ public sealed class RemoteHub(
     public Task StartYams(string[] personIds) => TellErrors(() => Do(() => yams.Start(personIds)));
 
     public Task StartPoker(string[] personIds, int stack, int doubleEvery) => TellErrors(() => Do(() => poker.Start(personIds, stack, doubleEvery)));
+
+    public Task StartBelote(string[] personIds, bool announces, int target) => TellErrors(() => Do(() => belote.Start(personIds, announces, target)));
+
+    public Task StartTarot(string[] personIds, int rounds) => TellErrors(() => Do(() => tarot.Start(personIds, rounds)));
+
+    public Task StartHorses(string[] personIds, int count, bool quick) => TellErrors(() => Do(() => horses.Start(personIds, count, quick)));
 
     public Task<string> CreateTeam(string name, string game) => TellErrors(() => Task.FromResult(teams.Create(name, game)));
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));

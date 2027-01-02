@@ -5,10 +5,15 @@ import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
 import type { RoomState } from '../people/types';
+import { BeloteSetup } from '../belote/BeloteSetup';
+import { TarotSetup } from '../tarot/TarotSetup';
+import { HorseSetup } from '../horses/HorseSetup';
 import { PokerSetup } from '../poker/PokerSetup';
 import { YamsSetup } from '../yams/YamsSetup';
 import type { TableStatus } from './types';
 import { t } from '../i18n';
+
+const setups = { yams: YamsSetup, poker: PokerSetup, belote: BeloteSetup, tarot: TarotSetup, horses: HorseSetup };
 
 interface Props {
   table: TableStatus;
@@ -22,7 +27,7 @@ interface Props {
 export function HomeScreen({ table, room, remote, updateReady, onSettings }: Props) {
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
-  const [game, setGame] = useState<'yams' | 'poker' | null>(null);
+  const [game, setGame] = useState<keyof typeof setups | null>(null);
   const team = table.teams.find((one) => one.id === teamId);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -31,7 +36,7 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
   if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
 
   if (game) {
-    const Setup = game === 'yams' ? YamsSetup : PokerSetup;
+    const Setup = setups[game];
     return <Setup room={room} remote={remote} onClose={() => setGame(null)} />;
   }
 
@@ -84,6 +89,15 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
               </button>
               <button type="button" className="vg-button" onClick={() => setGame('poker')}>
                 {t`Poker Texas Hold'em`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => setGame('belote')}>
+                {t`Belote`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => setGame('tarot')}>
+                {t`Tarot`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => setGame('horses')}>
+                {t`Petits chevaux`}
               </button>
               <button type="button" className="vg-button" disabled>
                 {t`Jeux de plateau : plus tard`}

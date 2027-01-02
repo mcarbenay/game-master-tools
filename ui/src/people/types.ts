@@ -1,7 +1,10 @@
 import type { PublicRoll } from '../characters/types';
 import type { TimerState } from '../table/types';
 import type { Language } from '../i18n';
+import type { BeloteState } from '../belote/types';
+import type { HorseState } from '../horses/types';
 import type { PokerState } from '../poker/types';
+import type { TarotState } from '../tarot/types';
 import type { YamsState } from '../yams/types';
 
 export interface Person {
@@ -71,4 +74,7 @@ export interface RoomState {
   /** null when the table plays something else. */
   yams: YamsState | null;
   poker: PokerState | null;
+  belote: BeloteState | null;
+  tarot: TarotState | null;
+  horses: HorseState | null;
 }

@@ -132,6 +132,7 @@ const games: Record<string, string> = {
   'ars-magica': 'Ars Magica',
   cthulhu: t`L'Appel de Cthulhu`,
   shadowrun: 'Shadowrun',
+  'shadowrun-anarchy': 'Shadowrun Anarchy',
 };
 
 export const gameName = (game: string, system?: LocalText | null) => (system ? say(system) : (games[game] ?? t`Autre jeu`));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { NumberSteps } from '../characters/NumberSteps';
+import { useRisk } from '../characters/RiskFields';
 import type { CharactersState, DiceMethod, SystemPack } from '../characters/types';
 import { say } from '../characters/useSystem';
 import { t } from '../i18n';
@@ -148,6 +149,7 @@ function SecretRoll({ system, send }: { system: SystemPack; send: Send }) {
   const [diceId, setDiceId] = useState(ids[0] ?? '');
   const [scores, setScores] = useState<Record<DiceMethod['method'], number>>({ sum: 5, under: 50, pool: 8 });
   const dice = system.dice[diceId];
+  const risk = useRisk(dice, dice ? scores[dice.method] : 0);
   if (!dice) return null;
   const label = { sum: t`Bonus`, under: t`Score`, pool: t`Dés à lancer` }[dice.method];
 
@@ -173,7 +175,8 @@ function SecretRoll({ system, send }: { system: SystemPack; send: Send }) {
           onChange={(value) => setScores({ ...scores, [dice.method]: value })}
         />
       </div>
-      <button type="button" className="vg-button main-action" onClick={() => void send('RollInSecret', diceId, scores[dice.method])}>
+      {risk.fields}
+      <button type="button" className="vg-button main-action" onClick={() => void send('RollInSecret', diceId, scores[dice.method], risk.options)}>
         {t`Jet secret`}
       </button>
     </>

@@ -79,6 +79,14 @@ function StateBadge({ state, x, y }: { state: TokenState; x: number; y: number }
           {state.name.slice(0, 1).toUpperCase()}
         </text>
       )}
+      {state.count !== undefined && (
+        <g className="state-count" transform="translate(10 9)">
+          <rect x={-3 - 4 * `${state.count}`.length} y="-8" width={6 + 8 * `${state.count}`.length} height="16" rx="8" />
+          <text y="1" textAnchor="middle" dominantBaseline="central">
+            {state.count}
+          </text>
+        </g>
+      )}
     </g>
   );
 }

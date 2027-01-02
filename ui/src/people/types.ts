@@ -78,6 +78,8 @@ export interface TokenState {
   own: boolean;
   /** The rounds that remain, on a token in a fight. */
   left?: number;
+  /** What the game master counts with it, on a character. */
+  count?: number;
 }
 
 /** A table, a lamp, a chest. */

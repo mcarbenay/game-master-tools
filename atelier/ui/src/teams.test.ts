@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Scene, Session } from './api';
-import { gamesOf, gaugeText, playedScenes, progressIn, type JournalLine, type Pack } from './teams';
+import { entryText, gamesOf, gaugeText, playedScenes, progressIn, type JournalLine, type Pack } from './teams';
 
 const line = (id: string, kind: JournalLine['kind'], more: Partial<JournalLine> = {}): JournalLine => ({
   id,
@@ -53,4 +53,11 @@ test('a team stands in the last session it has entered, or just after', () => {
   expect(where('a1', 'b1', 'b2')).toEqual(['1/2', '2/2', '0/1 here']);
   expect(where('c1')).toEqual(['0/2', '0/2', '1/1']);
   expect(progressIn(sessions, scenes, new Map([['a2', '2027-01-02'], ['a1', '2027-01-01']]))[0].playedAt).toBe('2027-01-01');
+});
+
+test('tells what was written in a line, with the names of its traits', () => {
+  const list = { id: 'assets', name: 'Atouts', fields: [{ id: 'effect', name: 'Effet' }, { id: 'level', name: 'Niveau' }, { id: 'for', name: 'Pour', type: 'trait' }] };
+  const pack: Pack = { gauges: [], traits: [{ id: 'skills', name: '', traits: [{ id: 'stealth', name: 'Furtivité' }] }], lists: [list] };
+  expect(entryText(pack, list, { effect: 'Discret', for: 'stealth' })).toBe('Effet : Discret · Pour : Furtivité');
+  expect(entryText(pack, list, {})).toBe('');
 });

@@ -14,6 +14,8 @@ public sealed class DiceTests
         Levels: [new(new("Réussite", ""), 1), new(new("Majeure", ""), 2), new(new("Extrême", ""), 5)],
         Critical: 1, Fumble: [new(100), new(96, 50)], BonusDice: 2);
     private static readonly DiceMethod Hits = new(Name, ReadingMethod.Pool, 6, HitOn: 5, GlitchOn: 1, ExplodeOn: 6);
+    private static readonly DiceMethod Risky = new(Name, ReadingMethod.Pool, 6, HitOn: 5, Advantage: 1, Risk: new RiskDice(
+        1, [new(new("Mineure", "")), new(new("Critique", "")), new(new("Désastre", ""), Fails: true)], [], MaxReduction: 3));
 
     [Theory]
     [InlineData("7", "12", RollTone.Neutral)]
@@ -114,6 +116,57 @@ public sealed class DiceTests
     {
         Reading reading = Dice.Throw(Hits, pool, 1, limit, required, new RollOptions(), Numbers(typed)).Result!;
         Assert.Equal((total, verdict, tone), (reading.Total, reading.Verdict, reading.Tone));
+    }
+
+    [Theory]
+    [InlineData(0, null, "2 2 0", "6", "6 succès", RollTone.Good)] // risk dice count twice
+    [InlineData(0, 6, "2 2 1", "6", "Réussi (6 succès). Mineure", RollTone.Good)]
+    [InlineData(1, 6, "2 2 2", "6", "Réussi (6 succès). Mineure", RollTone.Good)]
+    [InlineData(2, 6, "2 2 2", "6", "Réussi (6 succès)", RollTone.Good)]
+    [InlineData(0, 6, "0 0 2", "0", "Raté (0 succès). Critique", RollTone.Bad)]
+    [InlineData(0, 2, "4 1 4", "6", "Désastre", RollTone.Disaster)] // whatever the hits
+    [InlineData(0, null, "4 0 6", "4", "Désastre", RollTone.Disaster)]
+    [InlineData(9, null, "4 0 6", "4", "Désastre", RollTone.Disaster)] // at most three are ignored
+    public void Reads_risk_dice(int reduction, int? required, string typed, string total, string verdict, RollTone tone)
+    {
+        Reading reading = Dice.Throw(Risky, 11, 1, null, required, new RollOptions(Risk: 7, Reduction: reduction), Numbers(typed)).Result!;
+        Assert.Equal((total, verdict, tone), (reading.Total, reading.Verdict, reading.Tone));
+    }
+
+    [Fact]
+    public void Real_risk_dice_are_asked_for_apart()
+    {
+        NeededDie? Next(int pool, int risk, int? complications, params int[] typed) =>
+            Dice.Throw(Risky, pool, 1, null, null, new RollOptions(Risk: risk, Advantage: 1), typed, complications).Next;
+        Assert.Equal((0, 4), (Next(6, 2, null)!.Min, Next(6, 2, null)!.Max));
+        Assert.Contains("à partir de 4", Next(6, 2, null)!.Text);
+        Assert.Equal(2, Next(6, 2, null, 1)!.Max);
+        Assert.Equal(1, Next(6, 2, null, 1, 1)!.Max);
+        Assert.Null(Next(6, 2, null, 1, 2)); // both hit: no 1 to look for
+        Assert.Null(Next(6, 2, 1, 1, 0)); // thrown again: the complications are known
+        Assert.StartsWith("Dés de risque", Next(2, 9, null)!.Text); // no more than the pool
+    }
+
+    [Fact]
+    public void Advantages_move_the_hits_and_each_risk_die_is_told()
+    {
+        foreach ((int advantage, int hitOn) in new[] { (-1, 6), (0, 5), (1, 4) })
+        {
+            Reading reading = Dice.Throw(Risky, 60, 1, null, null, new RollOptions(Risk: 20, Advantage: advantage), null).Result!;
+            Assert.Equal(20, reading.Thrown!.Count(die => die.Risk));
+            Assert.Equal($"{reading.Dice!.Where(die => die.Face >= hitOn).Sum(die => die.Risk ? 2 : 1)}", reading.Total);
+            Assert.Equal(reading.Complications, reading.Dice!.Count(die => die.Risk && die.Tone == RollTone.Bad));
+            Assert.DoesNotContain(reading.Dice!, die => !die.Risk && die.Tone == RollTone.Bad);
+        }
+    }
+
+    [Fact]
+    public void Dice_thrown_again_bring_no_other_complication()
+    {
+        Reading reading = Dice.Throw(Risky, 60, 1, null, null, new RollOptions(Risk: 60, Reduction: 1), null, complications: 0).Result!;
+        Assert.Equal(0, reading.Complications);
+        Assert.DoesNotContain("ignorées", reading.Note);
+        Assert.DoesNotContain(reading.Dice!, die => die.Tone == RollTone.Bad);
     }
 
     [Fact]

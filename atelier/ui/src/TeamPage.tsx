@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { TeamJournal } from './TeamJournal';
-import { gaugeText, portraitOf, readPack, say, teams, type Character, type Pack, type Team, type TeamMedia } from './teams';
+import { entryText, gaugeText, portraitOf, readPack, say, teams, type Character, type Pack, type Team, type TeamMedia } from './teams';
 import { reasonOf } from './uploads';
 import { useStore } from './documentStore';
 import { campaigns } from './stores';
@@ -112,6 +112,21 @@ function CharacterSheet({ teamId, character, pack }: { teamId: string; character
                 <div key={group.id}>
                   <dt>{say(group.name)}</dt>
                   <dd>{filled.map((trait) => `${say(trait.name)} ${character.traits[trait.id]}`).join(', ')}</dd>
+                </div>
+              )
+            );
+          })}
+          {(pack.lists ?? []).map((list) => {
+            const entries = character.lists?.[list.id] ?? [];
+            return (
+              entries.length > 0 && (
+                <div key={list.id}>
+                  <dt>{say(list.name)}</dt>
+                  {entries.map((entry) => (
+                    <dd key={entry.id}>
+                      {entry.name} <span className="quiet">{entryText(pack, list, entry.values)}</span>
+                    </dd>
+                  ))}
                 </div>
               )
             );

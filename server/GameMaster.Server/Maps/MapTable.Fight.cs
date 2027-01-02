@@ -121,7 +121,7 @@ public sealed partial class MapTable
                 StatesOf(team, progress, timed.TokenId).Remove(timed.StateId);
             progress.Fight = null;
         });
-        Changed?.Invoke();
+        TellStates();
     }
 
     /// <summary>How long a token keeps a state that it has.</summary>
@@ -180,7 +180,7 @@ public sealed partial class MapTable
             change(fight, [.. InOrder(map, fight).Select(fighter => fighter.Id)]);
             Settle(team, progress, fight, [.. InOrder(map, fight).Select(fighter => fighter.Id)]);
         });
-        Changed?.Invoke();
+        TellStates();
     }
 
     /// <summary>Takes away the states whose time is over, and gives them back when the game master went back.</summary>

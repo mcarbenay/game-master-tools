@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { t } from '../i18n';
 import { NumberSteps } from './NumberSteps';
+import { useRisk } from './RiskFields';
 import { RollResult } from './RollResult';
-import type { CharacterSheet, Roll, RollAnswer, RollRequest, SystemPack } from './types';
+import type { CharacterSheet, EntrySource, Roll, RollAnswer, RollRequest, SystemPack } from './types';
 import { choicesOf, say, signed } from './useSystem';
 
 interface Props {
@@ -24,19 +25,41 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
 
   const [picks, setPicks] = useState(() => parts.map((part) => part.only?.id ?? part.groups[0].traits[0].id));
   const [limit, setLimit] = useState(() => limits?.only?.id ?? null);
-  const [bonus, setBonus] = useState(0);
+  const [freeBonus, setFreeBonus] = useState(0);
+  const [claimed, setClaimed] = useState(false);
   const [botchDice, setBotchDice] = useState(1);
   const [bonusDice, setBonusDice] = useState(0);
   const [allOut, setAllOut] = useState(false);
   const [typed, setTyped] = useState<number[] | null>(null);
   const [answer, setAnswer] = useState<RollAnswer | null>(null);
+  /** The dice of the last result are being thrown again. */
+  const [rethrowing, setRethrowing] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const play = async (faces: number[] | null) => {
+  const valueOf = (id: string) => sheet.traits[id] ?? sheet.gauges[id]?.value ?? 0;
+  const bonus = roll.bonus ? (claimed ? roll.bonus.value : 0) : freeBonus;
+  const score = picks.reduce((sum, id) => sum + valueOf(id), 0) + bonus + (dice.method === 'under' ? 0 : sheet.penalty);
+  const hinders = dice.advantage ? system.gauges.filter((gauge) => gauge.hinders && sheet.gauges[gauge.id].value > 0) : [];
+  /** Lines of the sheet that fit what is rolled. */
+  const linesOf = (source: EntrySource | null | undefined) =>
+    source ? (sheet.lists[source.list] ?? []).filter((entry) => picks.includes(entry.values[source.trait])) : [];
+  const source = dice.risk?.reductionFrom;
+  const texts = system.lists?.find((list) => list.id === source?.list)?.fields?.filter((field) => field.type === 'text') ?? [];
+  const reducers = linesOf(source).flatMap((entry) => {
+    const value = Number(entry.values[source?.value ?? ''] ?? 0);
+    return value > 0 ? [{ id: entry.id, name: entry.name, detail: entry.values[texts[0]?.id] ?? '', value }] : [];
+  });
+  const claims = linesOf(roll.bonus?.from).map((entry) => entry.name);
+  const risk = useRisk(dice, Math.max(0, score), hinders.length > 0, reducers);
+  // The request is over once it is answered, and the dice may still be thrown again.
+  const [needed] = useState(sheet.ask?.rollId === roll.id ? (sheet.ask.difficulty ?? null) : null);
+
+  const play = async (faces: number[] | null, rethrow = false) => {
     setBusy(true);
-    const next = await throwDice({ rollId: roll.id, picks, limit, options: { bonus, botchDice, bonusDice, allOut }, typed: faces });
+    const next = await throwDice({ rollId: roll.id, picks, limit, options: { bonus, botchDice, bonusDice, allOut, ...risk.options }, typed: faces, again: rethrow });
     setBusy(false);
     if (!next) return;
+    setRethrowing(rethrow);
     setTyped(faces);
     setAnswer(next);
   };
@@ -45,9 +68,6 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
     setTyped(null);
     setAnswer(null);
   };
-
-  const valueOf = (id: string) => sheet.traits[id] ?? sheet.gauges[id]?.value ?? 0;
-  const score = picks.reduce((sum, id) => sum + valueOf(id), 0) + bonus + (dice.method === 'under' ? 0 : sheet.penalty);
 
   const head = (
     <div className="zone-head">
@@ -59,12 +79,23 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   );
 
   if (answer?.entry) {
+    const price = system.gauges.find((gauge) => gauge.id === dice.rerollWith);
     return (
       <section className="roll-panel">
         {head}
         <RollResult {...answer.entry.reading} roll={answer.entry.roll} />
+        {price && (
+          <button
+            type="button"
+            className="vg-button main-action"
+            disabled={busy || valueOf(price.id) < 1}
+            onClick={() => void play(typed && [], true)}
+          >
+            {t`Relancer tous les dés (${say(price.name)} : ${valueOf(price.id)}, coûte 1)`}
+          </button>
+        )}
         <button type="button" className="vg-button is-primary main-action" onClick={again}>
-          {t`Refaire ce jet`}
+          {price ? t`Faire un nouveau jet` : t`Refaire ce jet`}
         </button>
       </section>
     );
@@ -72,7 +103,7 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
 
   if (answer?.next) {
     const { text, min, max, die } = answer.next;
-    const enter = (value: number) => void play([...(typed ?? []), value]);
+    const enter = (value: number) => void play([...(typed ?? []), value], rethrowing);
     return (
       <section className="roll-panel">
         {head}
@@ -99,6 +130,7 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   return (
     <section className="roll-panel">
       {head}
+      {needed !== null && <p>{t`Succès à obtenir : ${needed}`}</p>}
       {parts.map((part, index) =>
         part.only ? (
           <div key={index} className="gauge-line">
@@ -127,10 +159,20 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
           )}
         </label>
       )}
-      <div className="gauge-line">
-        <span>{dice.method === 'pool' ? t`Dés en plus ou en moins` : t`Bonus ou malus`}</span>
-        <NumberSteps label={t`Bonus`} value={bonus} min={-99} max={99} onChange={setBonus} />
-      </div>
+      {roll.bonus ? (
+        <label className="check">
+          <input type="checkbox" checked={claimed} onChange={(event) => setClaimed(event.target.checked)} />
+          <span>
+            {`${say(roll.bonus.name)} (${signed(roll.bonus.value)})`}
+            {claims.length > 0 && <small className="vg-quiet">{claims.join(', ')}</small>}
+          </span>
+        </label>
+      ) : (
+        <div className="gauge-line">
+          <span>{dice.method === 'pool' ? t`Dés en plus ou en moins` : t`Bonus ou malus`}</span>
+          <NumberSteps label={t`Bonus`} value={freeBonus} min={-99} max={99} onChange={setFreeBonus} />
+        </div>
+      )}
       {dice.botchOn !== null && (
         <div className="gauge-line">
           <span>{t`Dés de désastre`}</span>
@@ -153,6 +195,8 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
         <span>{dice.method === 'pool' ? t`Dés à lancer` : t`Score`}</span>
         <strong>{dice.method === 'sum' ? signed(score) : Math.max(0, score)}</strong>
       </div>
+      {hinders.length > 0 && <p className="vg-quiet">{t`Désavantage d'office : ${hinders.map((gauge) => say(gauge.name)).join(', ')}.`}</p>}
+      {risk.fields}
       <button type="button" className="vg-button is-primary main-action" disabled={busy} onClick={() => void play(null)}>
         {t`Lancer les dés`}
       </button>

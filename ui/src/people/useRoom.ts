@@ -95,7 +95,8 @@ export function useRoom() {
       return null;
     }
     try {
-      return (await link.current.invoke(command, ...args)) as T;
+      // A command that answers nothing gives null, which here means that it failed.
+      return ((await link.current.invoke(command, ...args)) ?? undefined) as T;
     } catch (exception) {
       const text = exception instanceof Error ? exception.message : '';
       setProblem(text.split('HubException: ')[1] ?? t`La commande n'a pas abouti.`);

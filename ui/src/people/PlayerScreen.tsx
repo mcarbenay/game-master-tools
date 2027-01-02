@@ -3,6 +3,7 @@ import { Icon } from '../ambiance/Icon';
 import { GaugeTile } from '../characters/GaugeTile';
 import { RollPanel } from '../characters/RollPanel';
 import { RollResult } from '../characters/RollResult';
+import { StatesCarried } from '../characters/States';
 import { SheetEditor, type SheetActions } from '../characters/SheetEditor';
 import type { RollAnswer, SheetState } from '../characters/types';
 import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
@@ -55,6 +56,8 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
     rename: (name) => void ask('RenameCharacter', name),
     setTrait: (id, value) => void ask('SetTrait', id, value),
     setGauge: (id, state) => void ask('SetGauge', id, state),
+    setEntry: (list, entry) => done(ask('SetEntry', list, entry)),
+    removeEntry: (list, id) => void ask('RemoveEntry', list, id),
   };
 
   const notes = playing !== null && team && (
@@ -180,6 +183,12 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                   {t`Le MJ demande`}
                   <br />
                   <strong>{sheet.ask.name}</strong>
+                  {sheet.ask.difficulty != null && (
+                    <>
+                      <br />
+                      {t`Succès à obtenir : ${sheet.ask.difficulty}`}
+                    </>
+                  )}
                 </span>
                 <button type="button" className="vg-button" onClick={() => setRollId(sheet.ask!.rollId)}>
                   {t`Lancer`}
@@ -210,6 +219,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                 </button>
               </div>
             )}
+            {sheet.states.length > 0 && <StatesCarried states={sheet.states} />}
             <div className="gauges">
               {system.gauges.map((gauge) => (
                 <GaugeTile

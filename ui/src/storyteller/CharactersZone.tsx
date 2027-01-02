@@ -5,9 +5,10 @@ import type { AppState } from '../ambiance/types';
 import type { Ask, Send } from '../ambiance/useRemote';
 import { GaugeTile, gaugeText } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
+import { StatesCarried, StatesEditor } from '../characters/States';
 import type { CharacterSheet, CharactersState, GaugeState, SystemPack } from '../characters/types';
 import { say } from '../characters/useSystem';
-import type { Person, RoomState } from '../people/types';
+import type { Person, RoomState, TokenState } from '../people/types';
 import { AddCharacter } from '../teams/AddCharacter';
 import { Cast, CastName } from '../teams/Cast';
 import { CharacterOwners } from '../teams/CharacterOwners';
@@ -25,6 +26,8 @@ const SUMMED_UP = 2;
 
 interface Props {
   characters: CharactersState;
+  /** All those that can be given to a character. */
+  states: TokenState[];
   team: TeamSummary | undefined;
   system: SystemPack | null;
   people: Person[];
@@ -35,7 +38,7 @@ interface Props {
 }
 
 /** The characters of this evening, and the way in for the others of the team. */
-export function CharactersZone({ characters, team, system, people, send, ask, state, room }: Props) {
+export function CharactersZone({ characters, states, team, system, people, send, ask, state, room }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { sheets, voices, teamMedias } = characters;
   const playersOf = ({ id, players }: CharacterSheet) => {
@@ -82,6 +85,7 @@ export function CharactersZone({ characters, team, system, people, send, ask, st
             key={sheet.id}
             sheet={sheet}
             system={system}
+            states={states}
             people={people}
             players={playersOf(sheet)}
             mutedPlayers={voices.mutedPlayers}
@@ -111,6 +115,7 @@ export function CharactersZone({ characters, team, system, people, send, ask, st
 interface InPlayProps {
   sheet: CharacterSheet;
   system: SystemPack;
+  states: TokenState[];
   people: Person[];
   /** Who plays it tonight, or else whose it is. */
   players: PlayerRef[];
@@ -122,7 +127,7 @@ interface InPlayProps {
 }
 
 /** One line for a character, and everything about it once open. */
-function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, send, children }: InPlayProps) {
+function InPlay({ sheet, system, states, people, players, mutedPlayers, open, onOpen, send, children }: InPlayProps) {
   const [editing, setEditing] = useState(false);
   const { id, name, role } = sheet;
   const playerIds = players.map((player) => player.id);
@@ -159,6 +164,7 @@ function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, se
           {open ? t`Replier` : t`Ouvrir`}
         </button>
       </div>
+      {!open && sheet.states.length > 0 && <StatesCarried states={sheet.states} />}
       {open && (
         <div className="character-body">
           <div className="gauges">
@@ -166,6 +172,7 @@ function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, se
               <GaugeTile key={gauge.id} gauge={gauge} state={sheet.gauges[gauge.id]} onChange={(next) => setGauge(gauge.id, next)} />
             ))}
           </div>
+          <StatesEditor characterId={id} carried={sheet.states} states={states} send={send} />
           <div className="actions">
             <button type="button" className="vg-button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
               {editing ? t`Fermer la fiche` : t`Voir la fiche`}
@@ -190,6 +197,8 @@ function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, se
                   rename: (next) => void send('RenameCharacter', id, next),
                   setTrait: (trait, value) => void send('SetTrait', id, trait, value),
                   setGauge,
+                  setEntry: (list, entry) => send('SetEntry', id, list, entry),
+                  removeEntry: (list, entry) => void send('RemoveEntry', id, list, entry),
                 }}
               />
               <CharacterOwners id={id} name={name} players={sheet.players} people={people} send={send} />

@@ -1,6 +1,6 @@
 import type { GameSystem, LocalText, Scene, Session } from './api';
 import { HttpError, send } from './api';
-import { language } from './i18n';
+import { language, t } from './i18n';
 
 /** A copy of a team, in a list. */
 export interface TeamSummary {
@@ -42,6 +42,8 @@ export interface Character {
   players: { id: string; name: string }[];
   traits: Record<string, number>;
   gauges: Record<string, { value: number; max?: number | null; counts?: number[] | null }>;
+  /** What was written in each list. Older tables have none. */
+  lists?: Record<string, { id: string; name: string; values: Record<string, string> }[]>;
   medias?: TeamMedia[];
   /** Identifier of the chosen picture, otherwise the first one. */
   portrait?: string | null;
@@ -75,6 +77,7 @@ export interface Pack {
     max?: number | null;
     levels?: { name: string | LocalText }[] | null;
   }[];
+  lists?: { id: string; name: string | LocalText; fields?: { id: string; name: string | LocalText; type?: string }[] | null }[] | null;
 }
 
 export const teams = {
@@ -149,6 +152,18 @@ export function progressIn(sessions: Session[], scenes: Scene[], played: Map<str
   const last = progress.findLastIndex((one) => one.done > 0);
   const current = last >= 0 && progress[last].done < progress[last].total ? last : last + 1;
   return progress.map((one, index) => ({ ...one, current: index === current }));
+}
+
+/** What was written in a line of a list, after its name. */
+export function entryText(pack: Pack, list: NonNullable<Pack['lists']>[number], values: Record<string, string>) {
+  const traits = pack.traits.flatMap((group) => group.traits);
+  return (list.fields ?? [])
+    .filter((field) => values[field.id])
+    .map((field) => {
+      const trait = field.type === 'trait' && traits.find((one) => one.id === values[field.id]);
+      return t`${say(field.name)} : ${trait ? say(trait.name) : values[field.id]}`;
+    })
+    .join(' · ');
 }
 
 /** The state of a gauge in a few words. */

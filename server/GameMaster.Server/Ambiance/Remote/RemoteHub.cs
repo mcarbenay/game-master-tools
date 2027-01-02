@@ -233,6 +233,9 @@ public sealed class RemoteHub(
     public Task SetState(string mapId, string tokenId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetState(mapId, tokenId, stateId, on)));
     public Task AddState(string mapId, string tokenId, string name, bool good) => TellErrors(() => Do(() => maps.AddState(mapId, tokenId, name, good)));
     public Task RemoveState(string stateId) => TellErrors(() => Do(() => maps.RemoveState(stateId)));
+    public Task SetCharacterState(string characterId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetCharacterState(characterId, stateId, on)));
+    public Task AddCharacterState(string characterId, string name, bool good) => TellErrors(() => Do(() => maps.AddCharacterState(characterId, name, good)));
+    public Task CountState(string characterId, string stateId, int? count) => TellErrors(() => Do(() => maps.CountState(characterId, stateId, count)));
     public Task StartFight(string mapId, string[] tokenIds) => TellErrors(() => Do(() => maps.StartFight(mapId, tokenIds)));
     public Task AddFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.AddFighter(mapId, tokenId)));
     public Task RemoveFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.RemoveFighter(mapId, tokenId)));
@@ -261,10 +264,13 @@ public sealed class RemoteHub(
     public Task RenameCharacter(string characterId, string name) => TellErrors(() => Do(() => teams.RenameCharacter(characterId, name)));
     public Task SetTrait(string characterId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(characterId, traitId, value)));
     public Task SetGauge(string characterId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(characterId, gaugeId, state)));
+    public Task SetEntry(string characterId, string listId, SheetEntry entry) => TellErrors(() => Do(() => characters.SetEntry(characterId, listId, entry)));
+    public Task RemoveEntry(string characterId, string listId, string entryId) => TellErrors(() => Do(() => characters.RemoveEntry(characterId, listId, entryId)));
     public Task AskRoll(string[] characterIds, string rollId, int difficulty, bool hidden) =>
         TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty, hidden)));
     public void CancelAsk(string characterId) => characters.CancelAsk(characterId);
-    public Task RollInSecret(string diceId, int score) => TellErrors(() => Do(() => characters.RollInSecret(diceId, score)));
+    public Task RollInSecret(string diceId, int score, RollOptions options) =>
+        TellErrors(() => Do(() => characters.RollInSecret(diceId, score, options)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 

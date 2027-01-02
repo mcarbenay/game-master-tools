@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GameMaster.Server.Maps;
 using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Characters;
@@ -27,6 +28,9 @@ public sealed class Character
     /// <summary>By gauge id.</summary>
     public Dictionary<string, GaugeState> Gauges { get; set; } = [];
 
+    /// <summary>What was written in each list, by list id.</summary>
+    public Dictionary<string, List<SheetEntry>> Lists { get; set; } = [];
+
     public List<Media> Medias { get; set; } = [];
 
     /// <summary>Id of the chosen picture, or null for the first one.</summary>
@@ -37,6 +41,11 @@ public sealed class Character
 
     /// <summary>Ids of what helps or hinders them, from one map to the next. See <see cref="Maps.TokenStates"/>.</summary>
     public List<string> States { get; set; } = [];
+
+    /// <summary>The counters of some of them, by state id.</summary>
+    public Dictionary<string, int> StateCounts { get; set; } = [];
+
+    public int? CountOf(string stateId) => StateCounts.TryGetValue(stateId, out int count) ? count : null;
 
     [JsonIgnore]
     public Media? PawnMedia => Medias.Find(media => media.Id == Pawn && media.Kind == MediaKind.Image) ?? PortraitMedia;
@@ -51,16 +60,24 @@ public sealed class Character
 /// <param name="Counts">How many wounds of each level.</param>
 public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? Counts = null);
 
+/// <summary>A line of a list: a weapon, a contact…</summary>
+/// <param name="Id">Empty for a new one.</param>
+/// <param name="Values">By field id. A trait is its id. A field left empty is not there.</param>
+public sealed record SheetEntry(string Id, string Name, IReadOnlyDictionary<string, string> Values);
+
 /// <summary>A sheet with every value filled in, for its player and for the game master.</summary>
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
+/// <param name="States">What helps or hinders them, until the game master takes it away.</param>
 public sealed record CharacterSheet(
     string Id, string Name, string Role, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
-    IReadOnlyList<ShownMedia> Medias);
+    IReadOnlyList<ShownMedia> Medias, IReadOnlyDictionary<string, IReadOnlyList<SheetEntry>> Lists,
+    IReadOnlyList<TokenState> States);
 
-/// <summary>Without the difficulty: the players learn it with the result, unless the game master hides it.</summary>
-public sealed record AskedRoll(string RollId, string Name);
+/// <param name="Difficulty">Only when the player needs it to choose their risk, and when it is not hidden.
+/// In the other games, the players learn it with the result.</param>
+public sealed record AskedRoll(string RollId, string Name, int? Difficulty = null);
 
 /// <summary>To a player.</summary>
 /// <param name="System">Address of the pack, different for each version, or null when the campaign has none.</param>
@@ -92,7 +109,8 @@ public sealed record CharactersState(
 
 /// <summary>To fill in a sheet away from the game.</summary>
 /// <param name="System">Address of the pack.</param>
-public sealed record OpenSheet(string System, CharacterSheet Sheet);
+/// <param name="States">All those that can be given to them.</param>
+public sealed record OpenSheet(string System, CharacterSheet Sheet, IReadOnlyList<TokenState> States);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
 /// <param name="Age">In seconds, when this was sent: the clock of a screen may be wrong.</param>
@@ -106,7 +124,9 @@ public sealed record PublicRoll(string Id, string Who, string Roll, string Total
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
 /// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>
 /// <param name="Typed">What was read on real dice so far, or null for the dice of the application.</param>
-public sealed record RollRequest(string RollId, IReadOnlyList<string> Picks, string? Limit, RollOptions Options, IReadOnlyList<int>? Typed);
+/// <param name="Again">Throws all the dice of the last roll again, against a point of a gauge. Only <paramref name="Typed"/> then counts.</param>
+public sealed record RollRequest(
+    string RollId, IReadOnlyList<string> Picks, string? Limit, RollOptions Options, IReadOnlyList<int>? Typed, bool Again = false);
 
 /// <summary>Either the result, or the next real die to throw.</summary>
 public sealed record RollAnswer(JournalEntry? Entry, NeededDie? Next);

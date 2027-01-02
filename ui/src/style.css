@@ -1168,6 +1168,67 @@ button.token > .pawn {
   font-weight: 700;
 }
 
+.state-badge > .state-count > rect {
+  fill: var(--map-ground);
+}
+
+.state-count > text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.states-carried,
+.states-edited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.states-carried > li,
+.states-edited > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.states-carried > li {
+  padding: 4px 12px 4px 6px;
+  border: 1px solid #ff9d8f;
+  border-radius: 99px;
+}
+
+.states-carried > .is-good {
+  border-color: #7fe0a8;
+}
+
+.states-carried .pawn,
+.states-edited .pawn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.states-edited {
+  display: grid;
+  max-width: 560px;
+}
+
+.states-edited > li {
+  flex-wrap: wrap;
+}
+
+.states-edited > li > span:not(.steps) {
+  flex: 1 1 130px;
+}
+
+.character > .states-carried {
+  margin-top: 8px;
+}
+
 .map-object {
   padding: 0;
   border: 0;
@@ -1386,6 +1447,24 @@ a.vg-button {
   min-height: 44px;
 }
 
+.roll-panel .check small {
+  display: block;
+}
+
+.sheet-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.sheet-entry .vg-quiet {
+  display: block;
+}
+
 .faces {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1447,6 +1526,23 @@ a.vg-button {
 .dice i[data-tone='bad'] {
   border-color: var(--alert);
   color: var(--alert);
+}
+
+/* Risk dice: a thick border, like the other color of the real ones. */
+.dice i[data-risk] {
+  border-width: 3px;
+}
+
+.dice i[data-risk][data-tone='neutral'] {
+  border-color: var(--brand-gold);
+}
+
+.risk-levels .vg-button {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding-inline: 4px;
+  line-height: 1.15;
 }
 
 /* Pictures and sounds of the characters */

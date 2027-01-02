@@ -281,79 +281,11 @@ public sealed partial class MapTable(
         Changed?.Invoke();
     }
 
-    /// <summary>A state follows a character from one map to the next, and stays with the map for the others.</summary>
-    public void SetState(string mapId, string tokenId, string stateId, bool on)
-    {
-        (CampaignContent content, CampaignContent.Map map) = Require(mapId);
-        RequireToken(map, tokenId);
-        if (TeamId is not { } teamId)
-            return;
-        teams.Update(teamId, team =>
-        {
-            if (on && StatesFor(team).All(state => state.Id != stateId))
-                throw new CampaignException(Texts.Say($"Cet état n'existe plus."));
-            MapProgress progress = MapOf(team.RunOf(content), mapId);
-            List<string> states = StatesOf(team, progress, tokenId);
-            if (on && !states.Contains(stateId) && states.Count >= TokenStates.MaxPerToken)
-                throw new CampaignException(Texts.Say($"Un pion porte {TokenStates.MaxPerToken} états au plus. Retires-en un d'abord."));
-            Forget(progress.Fight, tokenId, stateId);
-            states.Remove(stateId);
-            if (on)
-                states.Add(stateId);
-        });
-        Changed?.Invoke();
-    }
-
-    /// <summary>Makes up a state, and gives it to a token.</summary>
-    public void AddState(string mapId, string tokenId, string name, bool good)
-    {
-        (_, CampaignContent.Map map) = Require(mapId);
-        RequireToken(map, tokenId);
-        string given = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (given.Length is 0 or > MaxNameLength)
-            throw new CampaignException(Texts.Say($"Donne un nom de {MaxNameLength} lettres au plus à cet état."));
-        if (TeamId is not { } teamId)
-            return;
-        string id = teams.Update(teamId, team =>
-        {
-            if (StatesFor(team).FirstOrDefault(state => string.Equals(state.Name, given, StringComparison.CurrentCultureIgnoreCase)) is { } known)
-                return known.Id;
-            if (team.States.Count >= MaxStates)
-                throw new CampaignException(Texts.Say($"Il y a déjà {MaxStates} états à toi. Retires-en un d'abord."));
-            TokenState made = new(Guid.NewGuid().ToString("N"), given, good, Own: true);
-            team.States.Add(made);
-            return made.Id;
-        });
-        SetState(mapId, tokenId, id, on: true);
-    }
-
-    /// <summary>Forgets a state made up here, and takes it away from everyone.</summary>
-    public void RemoveState(string stateId)
-    {
-        if (TeamId is not { } teamId)
-            return;
-        teams.Update(teamId, team =>
-        {
-            if (team.States.RemoveAll(state => state.Id == stateId) == 0)
-                return;
-            IEnumerable<List<string>> everywhere = team.Campaigns.Values
-                .SelectMany(run => run.Maps.Values).SelectMany(map => map.States.Values)
-                .Concat(team.Characters.Select(character => character.States));
-            foreach (List<string> states in everywhere)
-                states.Remove(stateId);
-            foreach (MapProgress map in team.Campaigns.Values.SelectMany(run => run.Maps.Values))
-                map.Fight?.Timed.RemoveAll(timed => timed.StateId == stateId);
-        });
-        Changed?.Invoke();
-    }
-
     /// <summary>A map without rooms hides nothing by itself.</summary>
     private static readonly OpenRoom Everything = new("", "", 0, 0, 1, 1, true);
 
-    private static IEnumerable<TokenState> StatesFor(Team team) => TokenStates.Common.Concat(team.States);
-
     private IReadOnlyList<TokenState> KnownStates() =>
-        teams.Read(all => all.GetValueOrDefault(TeamId ?? "") is { } team ? StatesFor(team).ToArray() : []);
+        teams.Read(all => all.GetValueOrDefault(TeamId ?? "") is { } team ? TokenStates.For(team).ToArray() : []);
 
     /// <summary>Who a player plays, or null. Never for the other tokens.</summary>
     private Character? CharacterOf(Team team, string tokenId) =>
@@ -494,14 +426,14 @@ public sealed partial class MapTable(
 
         MapProgress progress = ProgressOf(content, map.Id);
         // What their characters look like and what happens to them, by person id.
-        Dictionary<string, (string? Image, List<string> States)> played = teams.Read(all =>
+        Dictionary<string, (string? Image, IReadOnlyList<TokenState> States)> played = teams.Read(all =>
             all.GetValueOrDefault(TeamId ?? "") is { } team
                 ? Players
                     .Select(person => (person.Id, Character: teams.PlayedBy(team, TeamStore.RefOf(person))))
                     .Where(one => one.Character is not null)
                     .ToDictionary(one => one.Id, one => (
                         one.Character!.PawnMedia is { } media ? ShownMedia.AddressOf(team, media) : null,
-                        one.Character.States.ToList()))
+                        TokenStates.Of(team, one.Character)))
                 : []);
         IReadOnlyList<TokenState> known = KnownStates();
         Fighter[] fighters = progress.Fight is { } fought ? [.. InOrder(map, fought)] : [];
@@ -555,11 +487,11 @@ public sealed partial class MapTable(
         {
             MapPoint at = progress.Tokens.GetValueOrDefault(id, prepared);
             bool hidden = progress.Hidden.GetValueOrDefault(id, hiddenFirst);
-            List<string> states = played.TryGetValue(id, out (string? Image, List<string> States) character)
+            IEnumerable<TokenState> states = played.TryGetValue(id, out (string? Image, IReadOnlyList<TokenState> States) character)
                 ? character.States
-                : progress.States.GetValueOrDefault(id, []);
+                : progress.States.GetValueOrDefault(id, []).Select(state => known.FirstOrDefault(one => one.Id == state)).OfType<TokenState>();
             return new OpenToken(
-                id, name, at.X, at.Y, player, image, [.. states.Select(state => known.FirstOrDefault(one => one.Id == state)).OfType<TokenState>().Select(state => state with { Left = LeftOf(id, state.Id) })],
+                id, name, at.X, at.Y, player, image, [.. states.Select(state => state with { Left = LeftOf(id, state.Id) })],
                 hidden, !hidden && SeenAt(at.X + 0.5 / map.Columns, at.Y + 0.5 / map.Rows) == true);
         }
 

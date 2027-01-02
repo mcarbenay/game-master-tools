@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Remote } from '../ambiance/useRemote';
 import { GaugeTile } from '../characters/GaugeTile';
+import { StatesEditor } from '../characters/States';
 import { SheetEditor } from '../characters/SheetEditor';
 import type { CharacterSheet, GaugeState } from '../characters/types';
+import type { TokenState } from '../people/types';
 import { useSystem } from '../characters/useSystem';
 import { call } from '../table/api';
 import { t } from '../i18n';
@@ -98,9 +100,16 @@ export function CharacterPage({ team, character, remote, onClose }: Props) {
   );
 }
 
+/** states: all those that can be given. */
+interface Opened {
+  system: string;
+  sheet: CharacterSheet;
+  states: TokenState[];
+}
+
 function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; remote: Remote }) {
   const { send, characters } = remote;
-  const [read, setRead] = useState<{ system: string; sheet: CharacterSheet } | null>(null);
+  const [read, setRead] = useState<Opened | null>(null);
   const [problem, setProblem] = useState('');
   const [changes, setChanges] = useState(0);
   // During a game, the players change it too.
@@ -108,7 +117,7 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
 
   useEffect(() => {
     let left = false;
-    call<{ system: string; sheet: CharacterSheet }>(`/characters/${id}`).then(
+    call<Opened>(`/characters/${id}`).then(
       (answer) => !left && setRead(answer),
       (error: Error) => !left && setProblem(error.message),
     );
@@ -121,8 +130,11 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
   if (problem) return <p className="vg-alert">{problem}</p>;
   if (!read || !system) return <p className="vg-quiet">{t`La fiche arrive…`}</p>;
 
-  const change = (command: string, ...values: unknown[]) =>
-    void send(command, id, ...values).then(() => setChanges((count) => count + 1));
+  const change = async (command: string, ...values: unknown[]) => {
+    const changed = await send(command, id, ...values);
+    setChanges((count) => count + 1);
+    return changed;
+  };
   return (
     <>
       <div className="gauges">
@@ -131,17 +143,29 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
             key={gauge.id}
             gauge={gauge}
             state={read.sheet.gauges[gauge.id]}
-            onChange={(state: GaugeState) => change('SetGauge', gauge.id, state)}
+            onChange={(state: GaugeState) => void change('SetGauge', gauge.id, state)}
           />
         ))}
       </div>
+      <StatesEditor
+        characterId={id}
+        carried={read.sheet.states}
+        states={read.states}
+        send={async (command, ...values) => {
+          const changed = await send(command, ...values);
+          setChanges((count) => count + 1);
+          return changed;
+        }}
+      />
       <SheetEditor
         system={system}
         sheet={read.sheet}
         actions={{
-          rename: (next) => change('RenameCharacter', next),
-          setTrait: (trait, value) => change('SetTrait', trait, value),
-          setGauge: (gauge, state) => change('SetGauge', gauge, state),
+          rename: (next) => void change('RenameCharacter', next),
+          setTrait: (trait, value) => void change('SetTrait', trait, value),
+          setGauge: (gauge, state) => void change('SetGauge', gauge, state),
+          setEntry: (list, entry) => change('SetEntry', list, entry),
+          removeEntry: (list, entry) => void change('RemoveEntry', list, entry),
         }}
       />
     </>

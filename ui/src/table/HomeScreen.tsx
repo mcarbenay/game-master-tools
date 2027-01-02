@@ -4,6 +4,7 @@ import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
+import { Icon } from '../ambiance/Icon';
 import type { RoomState } from '../people/types';
 import { allGames } from '../games/catalog';
 import { GamePicture } from '../games/GamePicture';
@@ -38,6 +39,12 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
       <header className="vg-tablebar">
         <img className="vg-emblem" src="/emblem.svg" alt="" />
         <span className="vg-name">Viginti</span>
+        {remote.locks.tableCode && (
+          <button type="button" className="vg-button" onClick={() => void send('LockTable')}>
+            <Icon name="lock" />
+            {t`Verrouiller la table`}
+          </button>
+        )}
         <button type="button" className="vg-button" onClick={onSettings}>
           {updateReady ? t`Réglages : mise à jour disponible` : t`Réglages`}
         </button>

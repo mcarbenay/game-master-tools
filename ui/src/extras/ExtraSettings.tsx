@@ -17,8 +17,12 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
     setResult('');
     setProblem('');
     try {
-      const { name } = await call<{ name: string }>('/extras', { method: 'POST', body: file });
-      setResult(t`« ${name} » est sur la table.`);
+      const { name, hidden } = await call<{ name: string; hidden: boolean }>('/extras', { method: 'POST', body: file });
+      setResult(
+        hidden
+          ? t`« ${name} » est sur la table. Ses jeux privés n'apparaissent qu'avec le code du contenu privé.`
+          : t`« ${name} » est sur la table.`,
+      );
     } catch (error) {
       setProblem(error instanceof Error ? error.message : t`L'installation n'a pas abouti.`);
     }

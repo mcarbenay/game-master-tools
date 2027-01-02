@@ -27,6 +27,7 @@ export default defineConfig({
       '/room': { target: 'http://localhost:5080', ws: true },
       '/accounts': 'http://localhost:5080',
       '/extras': 'http://localhost:5080',
+      '/lock': 'http://localhost:5080',
       '/table': 'http://localhost:5080',
       '/updates': 'http://localhost:5080',
     },

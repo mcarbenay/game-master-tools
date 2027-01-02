@@ -7,7 +7,16 @@ namespace GameMaster.Server.Extras;
 
 /// <summary>The packages on this table, sent to the game master.</summary>
 /// <param name="Address">Of a game server being written on another machine, or null.</param>
-public sealed record ExtrasState(IReadOnlyList<ShownPackage> Packages, string? Address);
+public sealed record ExtrasState(IReadOnlyList<ShownPackage> Packages, string? Address)
+{
+    /// <summary>For a device that has not given the code: nothing says that something is missing.</summary>
+    public ExtrasState WithoutPrivate() => this with
+    {
+        Packages = [.. Packages
+            .Select(package => package with { Games = [.. package.Games.Where(game => !game.Private)] })
+            .Where(package => package.Games.Count > 0)],
+    };
+}
 
 /// <param name="Remote">It runs at the address above, not on the table.</param>
 public sealed record ShownPackage(string Id, string Name, string? Version, bool Remote, IReadOnlyList<ShownGame> Games);
@@ -86,8 +95,12 @@ public sealed class ExtraLibrary : IDisposable
 
     private ExtraSource? Source => _settings.Read(s => s.ExtraSource);
 
+    public static CampaignException Unknown() => new(Texts.Say($"Ce jeu n'est plus sur la table."));
+
     public ExtraGame Require(string packageId, string gameId) =>
-        Find(packageId)?.Find(gameId) ?? throw new CampaignException(Texts.Say($"Ce jeu n'est plus sur la table."));
+        Find(packageId)?.Find(gameId) ?? throw Unknown();
+
+    public bool IsPrivate(string packageId, string gameId) => Find(packageId)?.Find(gameId)?.Private == true;
 
     /// <summary>What a game shows of itself before it is played, without starting its server. Null when there is none.</summary>
     /// <param name="what">One of those of <see cref="ExtraAbout"/>.</param>
@@ -112,7 +125,7 @@ public sealed class ExtraLibrary : IDisposable
     {
         if (Source is { } source && source.Manifest.Id == packageId)
             return new Uri(source.Address + "/");
-        ExtraManifest manifest = Find(packageId) ?? throw new CampaignException(Texts.Say($"Ce jeu n'est plus sur la table."));
+        ExtraManifest manifest = Find(packageId) ?? throw Unknown();
         string folder = FolderOf(packageId);
         await _starting.WaitAsync(cancellation);
         try

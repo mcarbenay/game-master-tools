@@ -56,6 +56,8 @@ export interface RoomState {
   version: string;
   language: Language;
   needsGameMaster: boolean;
+  /** The table waits for its code, and says nothing else. */
+  locked: boolean;
   /** The campaign being played, an empty text without a campaign, null when the table is free. */
   playing: string | null;
   screen: ScreenMode;

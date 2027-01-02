@@ -11,6 +11,7 @@ import { SettingsScreen } from './settings/SettingsScreen';
 import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { ExtraScreen } from './extras/ExtraScreen';
 import type { ExtraView } from './extras/types';
+import { LockScreen } from './locks/LockScreen';
 import { useUpdates } from './updates/useUpdates';
 import { BeloteScreen } from './belote/BeloteScreen';
 import { TarotScreen } from './tarot/TarotScreen';
@@ -40,6 +41,7 @@ export function App() {
 
   if (!room || accepting) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (isCommonScreen) return <CommonScreen room={room} view={view} />;
+  if (room.locked) return <LockScreen />;
   if (me === undefined) return <p className="waiting">{t`Connexion à la table…`}</p>;
   if (me?.gameMaster) return <GameMasterApp me={me} room={room} cards={cards} hand={hand} view={view} ask={ask} problem={refusal} />;
   if (me && room.extra) return <ExtraScreen me={me} extra={room.extra} view={view} ask={ask} problem={refusal} onLeft={reconnect} />;

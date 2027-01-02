@@ -32,6 +32,20 @@ export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView 
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
 
+  if (room.locked) {
+    return (
+      <main className="common vg vg-screen" onClick={fullScreen}>
+        <img className="common-logo" src="/viginti.svg" alt="Viginti" />
+        <QrCode text={joinAddress} label={t`QR code pour ouvrir la table`} />
+        <p>
+          {t`La table est verrouillée. Scanne ce code pour entrer celui de la table.`}
+          <br />
+          <span className="vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</span>
+        </p>
+      </main>
+    );
+  }
+
   if (playing === null || screen === 'join') {
     return (
       <main className="common vg vg-screen" onClick={fullScreen}>

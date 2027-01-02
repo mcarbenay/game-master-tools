@@ -67,7 +67,7 @@ public sealed partial record ExtraManifest(int Format, string Id, LocalText Name
 /// <param name="Image">Its wide picture.</param>
 /// <param name="Description">One text in Markdown for each language.</param>
 /// <param name="Category">One of those the table knows. Any other is shown among the rest.</param>
-/// <param name="Private">Not for everyone in the house.</param>
+/// <param name="Private">Hidden until the code of the private content is given.</param>
 public sealed record ExtraGame(
     string Id, LocalText Name, int MinPlayers, int MaxPlayers, string Page, LocalText? Note = null, List<ExtraOption>? Options = null,
     string? Thumbnail = null, string? Image = null, LocalText? Description = null, int? MinAge = null, string? Category = null, bool Private = false)

@@ -7,6 +7,7 @@ using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Extras;
 using GameMaster.Server.Horses;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Poker;
@@ -31,6 +32,7 @@ public interface IRemoteClient
     Task Tools(ToolsState tools);
     Task Lights(LightsState lights);
     Task Extras(ExtrasState extras);
+    Task Locks(LocksState locks);
 }
 
 public sealed record LibrarySound(
@@ -66,6 +68,7 @@ public sealed class RemoteHub(
     HorseTable horses,
     ExtraTable extra,
     ExtraLibrary extras,
+    TableLocks locks,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -84,7 +87,8 @@ public sealed class RemoteHub(
         await Clients.Caller.Characters(characters.State);
         await Clients.Caller.Tools(tools.State);
         await Clients.Caller.Lights(lights.State);
-        await Clients.Caller.Extras(extras.State);
+        await Clients.Caller.Extras(broadcaster.ExtrasFor(Http));
+        await Clients.Caller.Locks(locks.StateFor(Http));
         await Clients.Caller.State(audio.State);
     }
 
@@ -147,7 +151,13 @@ public sealed class RemoteHub(
     public Task StartHorses(string[] personIds, int count, bool quick) => TellErrors(() => Do(() => horses.Start(personIds, count, quick)));
 
     public Task StartExtra(string[] personIds, string packageId, string gameId, Dictionary<string, string> options) =>
-        TellErrors(() => extra.StartAsync(personIds, packageId, gameId, options));
+        TellErrors(() =>
+        {
+            // The same answer as for a game that is not there.
+            if (extras.Require(packageId, gameId).Private && !locks.IsPrivateOpen(Http))
+                throw ExtraLibrary.Unknown();
+            return extra.StartAsync(personIds, packageId, gameId, options);
+        });
 
     public Task RemoveExtras(string packageId) => TellErrors(() => Do(() => extras.Remove(packageId)));
     public Task SetExtrasAddress(string address) => TellErrors(() => extras.SetAddressAsync(address));
@@ -214,7 +224,15 @@ public sealed class RemoteHub(
     /// <summary>The address to show as a QR code, to add a device to the game master.</summary>
     public string InviteDevice() => $"{room.JoinAddress}?invite={people.Invite().Code}";
 
-    private Person Me => Context.GetHttpContext()!.Person() ?? throw new PeopleException(Texts.Say($"Cette personne n'est plus sur la table."));
+    public Task LockTable() => TellErrors(() => Do(locks.Close));
+    public Task SetTableCode(string current, string next) => TellErrors(() => Do(() => locks.SetTableCode(current, next)));
+    public Task SetPrivateCode(string current, string next) => TellErrors(() => Do(() => locks.SetPrivateCode(Http, current, next)));
+    public Task OpenPrivate(string code) => TellErrors(() => Do(() => locks.OpenPrivate(Http, code)));
+    public void ClosePrivate() => locks.ClosePrivate(Http);
+
+    private HttpContext Http => Context.GetHttpContext()!;
+
+    private Person Me => Http.Person() ?? throw new PeopleException(Texts.Say($"Cette personne n'est plus sur la table."));
 
     private static Task Do(Action action)
     {

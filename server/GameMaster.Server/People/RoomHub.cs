@@ -3,6 +3,7 @@ using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Extras;
 using GameMaster.Server.Horses;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
@@ -25,6 +26,7 @@ public enum ScreenMode
 
 /// <summary>What any screen of the house may know, without an account.</summary>
 /// <param name="Version">Of the application: a page made by another version must reload.</param>
+/// <param name="Locked">The table waits for its code, and says nothing else.</param>
 /// <param name="Playing">The campaign being played, an empty text without a campaign, or null when the table is free.</param>
 /// <param name="Scene">The scene shown to everyone, once the first one has started.</param>
 /// <param name="Map">Null unless the screen shows it. Then, only what the game master has revealed.</param>
@@ -41,6 +43,7 @@ public sealed record RoomState(
     string Version,
     string Language,
     bool NeedsGameMaster,
+    bool Locked,
     string? Playing,
     ScreenMode Screen,
     ShownScene? Scene,
@@ -85,7 +88,7 @@ public interface IRoomClient
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker, BeloteTable belote, TarotTable tarot, HorseTable horses, ExtraTable extra) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker, BeloteTable belote, TarotTable tarot, HorseTable horses, ExtraTable extra, TableLocks locks) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -94,6 +97,8 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
         HttpContext http = Context.GetHttpContext()!;
         room.Enter(Context.ConnectionId, http.Person()?.Id, http.Connection.LocalPort);
         await Clients.Caller.Room(room.State);
+        if (locks.Closed)
+            return;
         await Clients.Caller.Sheet(characters.SheetFor(http.Person()));
         await Clients.Caller.Cards(poker.CardsOf(http.Person()));
         await Clients.Caller.Hand(room.HandOf(http.Person()));

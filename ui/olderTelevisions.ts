@@ -2,12 +2,23 @@ import type { Plugin } from 'postcss';
 
 const MIX = /color-mix\(in srgb, (var\([^)]+\)|[^,()]+) [\d.]+%, transparent\)/g;
 
+const IS = /:is\(([^()>+~]+)\)/;
+
+/** One selector for each word of ":is()". Its older name would do, but it weighs more than what it holds, and would win over other rules. */
+const spread = (selector: string): string[] => {
+  const found = IS.exec(selector);
+  return found ? found[1].split(',').flatMap((one) => spread(selector.replace(IS, () => one.trim()))) : [selector];
+};
+
 /**
  * The web engine of a television keeps the age of the television: Chromium 76 on a Samsung of 2021.
  * Where the style uses newer words, says it first, or apart, in words it knows.
  */
 export const olderTelevisions: Plugin = {
   postcssPlugin: 'older-televisions',
+  Rule(rule) {
+    if (IS.test(rule.selector)) rule.selectors = rule.selectors.flatMap(spread);
+  },
   Declaration(declaration, { AtRule }) {
     const { value, parent } = declaration;
     if (/\ddvh/.test(value)) {

@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Belote;
 using GameMaster.Server.Extras;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Horses;
@@ -73,6 +74,12 @@ public sealed class AppSettings
 
     public List<Person> People { get; set; } = [];
     public List<Device> Devices { get; set; } = [];
+
+    /// <summary>Asked each time the table starts. Null for a table that is open to all.</summary>
+    public PinCode? TableCode { get; set; }
+
+    /// <summary>Asked to see the private content, which stays hidden without one.</summary>
+    public PinCode? PrivateCode { get; set; }
 
     /// <summary>The last change of each team that the workshop has received, by team id.</summary>
     public Dictionary<string, DateTimeOffset> SentTeams { get; set; } = [];

@@ -3,6 +3,7 @@ import { simplify } from '../ambiance/search';
 import type { Remote } from '../ambiance/useRemote';
 import { ExtraSetup } from '../extras/ExtraSetup';
 import { t } from '../i18n';
+import { PrivateDoor } from '../locks/PrivateDoor';
 import type { RoomState } from '../people/types';
 import { Markdown } from '../storyteller/Markdown';
 import { allGames, byCategory, categoryName, playersOf, type GameSheet } from './catalog';
@@ -45,16 +46,24 @@ export function GamesScreen({ room, remote, onClose }: Props) {
 
   return (
     <div className={chosen ? 'games vg has-choice' : 'games vg'}>
-      <header className="vg-tablebar">
-        <img className="vg-emblem" src="/emblem.svg" alt="" />
-        <h1 className="vg-name">{t`Autres jeux`}</h1>
-        <button type="button" className="vg-button games-back" onClick={() => setKey(null)}>
-          {t`Tous les jeux`}
-        </button>
-        <button type="button" className="vg-button games-home" onClick={onClose}>
-          {t`Revenir à l'accueil`}
-        </button>
-      </header>
+      <div className="games-top">
+        <header className="vg-tablebar">
+          <img className="vg-emblem" src="/emblem.svg" alt="" />
+          <h1 className="vg-name">{t`Autres jeux`}</h1>
+          <PrivateDoor locks={remote.locks} send={remote.send} />
+          <button type="button" className="vg-button games-back" onClick={() => setKey(null)}>
+            {t`Tous les jeux`}
+          </button>
+          <button type="button" className="vg-button games-home" onClick={onClose}>
+            {t`Revenir à l'accueil`}
+          </button>
+        </header>
+        {(!remote.connected || remote.error) && (
+          <div className="vg-notice" role="alert">
+            <p>{remote.error ?? t`Connexion perdue. Nouvelle tentative en cours…`}</p>
+          </div>
+        )}
+      </div>
       <nav ref={list} className="games-list" aria-label={t`Autres jeux`}>
         <div className="games-search">
           <input

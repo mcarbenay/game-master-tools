@@ -5,9 +5,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Extras;
+using GameMaster.Server.Locks;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -148,11 +150,20 @@ public sealed class ExtraTests : IAsyncDisposable
         using HttpClient client = _application.CreateClient();
         CancellationToken cancellation = TestContext.Current.CancellationToken;
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(shown.Thumbnail, cancellation)).StatusCode);
-        (await client.PostAsJsonAsync("/accounts/game-master", new { name = "Ada" }, cancellation)).EnsureSuccessStatusCode();
+        using HttpResponseMessage arrival = await client.PostAsJsonAsync("/accounts/game-master", new { name = "Ada" }, cancellation);
+        DefaultHttpContext tablet = new() { RequestServices = _application.Services };
+        tablet.Request.Headers.Cookie = arrival.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+        // Even for the game master, a private game waits for its code.
+        foreach (string? address in new[] { shown.Thumbnail, shown.Description })
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(address, cancellation)).StatusCode);
+        Get<TableLocks>().SetPrivateCode(tablet, "", "1234");
         using HttpResponseMessage small = await client.GetAsync(shown.Thumbnail, cancellation);
         Assert.Equal("image/svg+xml", small.Content.Headers.ContentType?.MediaType);
         Assert.Equal("**Bonjour**", await client.GetStringAsync(shown.Description, cancellation));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(shown.Image, cancellation)).StatusCode);
+        Get<TableLocks>().ClosePrivate(tablet);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(shown.Thumbnail, cancellation)).StatusCode);
 
         await Assert.ThrowsAsync<CampaignException>(() =>
             InstallAsync(MakePackage(manifest => manifest["games"]![0]!["thumbnail"] = "../../reglages.json")));

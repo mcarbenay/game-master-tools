@@ -10,6 +10,8 @@ interface Props {
   image: string | null;
   states: TokenState[];
   chosen?: boolean;
+  /** Whether it is their turn. */
+  acting?: boolean;
 }
 
 /** Between two badges, in radians. */
@@ -20,12 +22,13 @@ const at = (angle: number) => ({ x: 42 * Math.sin(angle), y: -42 * Math.cos(angl
  * Someone on the map: their picture in a ring, with a badge for each state on its edge. What helps is above, what hinders below.
  * All of it is one drawing, which keeps its proportions even on an old television.
  */
-export function Pawn({ name, player, image, states, chosen = false }: Props) {
+export function Pawn({ name, player, image, states, chosen = false, acting = false }: Props) {
   const clip = useId();
   const good = states.filter((state) => state.good);
   const bad = states.filter((state) => !state.good);
   return (
     <svg className={`pawn${player ? ' is-players' : ''}${chosen ? ' is-chosen' : ''}`} viewBox="-50 -50 100 100" aria-hidden="true">
+      {acting && <circle className="pawn-turn" r="53" />}
       <circle className="pawn-edge" r="47" />
       {image ? (
         <>

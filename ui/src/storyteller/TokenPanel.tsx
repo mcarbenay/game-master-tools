@@ -10,12 +10,14 @@ interface Props {
   token: OpenMap['tokens'][number];
   /** All those that can be given. */
   states: TokenState[];
+  /** Whether rounds are being counted. */
+  fighting: boolean;
   send: Send;
   onDone: () => void;
 }
 
 /** What helps or hinders the one being held, and whether the players see them. */
-export function TokenPanel({ mapId, token, states, send, onDone }: Props) {
+export function TokenPanel({ mapId, token, states, fighting, send, onDone }: Props) {
   const [name, setName] = useState('');
   const has = (state: TokenState) => token.states.some((one) => one.id === state.id);
 
@@ -68,6 +70,30 @@ export function TokenPanel({ mapId, token, states, send, onDone }: Props) {
       </div>
       {group(t`Bonus`, true)}
       {group(t`Malus`, false)}
+      {fighting && token.states.length > 0 && (
+        <div className="state-limits">
+          <h4 className="label">{t`Durée`}</h4>
+          {token.states.map(({ id, name, left }) => (
+            <label key={id}>
+              <span>{name}</span>
+              <select
+                className="vg-input"
+                value={left ?? ''}
+                onChange={(event) => void send('LimitState', mapId, token.id, id, event.target.value ? Number(event.target.value) : null)}
+              >
+                <option value="">{t`Sans limite`}</option>
+                {[...new Set([1, 2, 3, 4, 5, 6, 8, 10, ...(left ? [left] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((rounds) => (
+                    <option key={rounds} value={rounds}>
+                      {rounds === 1 ? t`1 round` : t`${rounds} rounds`}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
       <form className="actions" onSubmit={(event: FormEvent) => event.preventDefault()}>
         <input
           className="vg-input"

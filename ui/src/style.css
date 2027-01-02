@@ -793,6 +793,297 @@ button.token {
   opacity: 0.6;
 }
 
+.board.is-shaded > .vg-room {
+  background: none;
+}
+
+/* A plan without a picture: the shade lies on a map that is seen. */
+.board.is-shaded:not(.pictured) {
+  background: var(--map-room);
+}
+
+.pawn-turn {
+  fill: none;
+  stroke: var(--brand-gold);
+  stroke-width: 7;
+  animation: turn 1.6s ease-in-out infinite;
+}
+
+@keyframes turn {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+
+/* The tools of the game master */
+
+.map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tool-layer,
+.map-marks,
+.map-marks > svg,
+.tool-layer > .stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tool-layer {
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--accent);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.map-marks {
+  pointer-events: none;
+}
+
+.stroke > path {
+  fill: none;
+  stroke: #0e0f1c;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.6;
+}
+
+.stroke.is-revealing > path {
+  stroke: #fff0c4;
+}
+
+.stroke > .is-outline {
+  fill: #0e0f1c;
+  fill-opacity: 0.45;
+  stroke-width: 3;
+}
+
+.stroke.is-revealing > .is-outline {
+  fill: #fff0c4;
+  fill-opacity: 0.3;
+}
+
+.map-view {
+  position: absolute;
+  border: 3px dashed var(--brand-gold);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.map-view.is-drawn {
+  border-style: solid;
+}
+
+.measure-ruler,
+.measure-zone {
+  fill: none;
+  stroke: var(--brand-gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.measure-zone {
+  fill: var(--brand-gold);
+  fill-opacity: 0.28;
+  stroke-width: 3;
+}
+
+.measure-start,
+.map-pointer,
+.measure-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.measure-start {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+}
+
+.measure-label,
+.measure-inside {
+  padding: 0.15em 0.5em;
+  border-radius: 8px;
+  background: #0e0f1c;
+  color: #fff;
+  font-weight: 600;
+}
+
+.measure-label {
+  white-space: nowrap;
+}
+
+.common-game .measure-label {
+  font-size: max(18px, 2.8vmin);
+}
+
+.measure-inside {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.map-pointer {
+  width: 64px;
+  height: 64px;
+  border: 7px solid var(--brand-gold);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #0e0f1c,
+    inset 0 0 0 3px #0e0f1c;
+  animation: point 0.9s ease-out infinite;
+}
+
+.common-game .map-pointer {
+  width: 11vmin;
+  height: 11vmin;
+  border-width: 1.1vmin;
+}
+
+@keyframes point {
+  from {
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.35;
+  }
+}
+
+/* Fights */
+
+.fighters {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fighters > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.fighters > li[aria-current] {
+  box-shadow: inset 0 0 0 3px var(--brand-gold);
+}
+
+.fighter {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.fighter > span {
+  flex: 1;
+}
+
+.fighter > .pawn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.fighter > .pawn ~ .pawn {
+  width: 24px;
+  height: 24px;
+}
+
+.fighter-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--quiet);
+}
+
+.fighter-number > .vg-input {
+  width: 64px;
+  text-align: center;
+}
+
+.state-limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.state-limits > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.turn-order > h2,
+.turn-order > p {
+  margin: 0;
+  padding: 0.2em 0.5em;
+  font-size: 2.2vmin;
+}
+
+.turn-order > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-order li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.5vmin 0.8vmin;
+  border: 0.4vmin solid transparent;
+  border-radius: 1.2vmin;
+  font-size: 2.2vmin;
+}
+
+.turn-order li[aria-current] {
+  border-color: var(--brand-gold);
+  background: var(--control);
+  font-weight: 600;
+}
+
+.turn-order li > .pawn {
+  flex: none;
+  width: 4.4vmin;
+  height: 4.4vmin;
+  margin-right: 1vmin;
+}
+
+.turn-order li > span:not(.turn-states) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-states > .pawn {
+  width: 2.6vmin;
+  height: 2.6vmin;
+  margin-left: 0.3vmin;
+}
+
 /* The badges of the states go a little beyond the cell. */
 .pawn {
   width: 96%;
@@ -957,8 +1248,21 @@ button.map-object {
   container-type: size;
 }
 
+/* The map takes the size that makes the part to show fill the frame, and slides until it is in the middle. */
 .map-frame > .vg-map.board {
-  width: min(100cqw, 100cqh * var(--columns) / var(--rows));
+  --view-width: 1;
+  --view-height: 1;
+  --view-x: 0.5;
+  --view-y: 0.5;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw / var(--view-width), 100cqh / var(--view-height) * var(--columns) / var(--rows));
+  max-width: none;
+  transform: translate(calc(var(--view-x) * -100%), calc(var(--view-y) * -100%));
+  transition:
+    width 0.6s,
+    transform 0.6s;
 }
 
 .map-frame .vg-room {
@@ -1282,8 +1586,8 @@ a.vg-button {
 /* Televisions from before 2024 cannot measure the frame. Here it is the whole screen. */
 @supports not (container-type: size) {
   .common-game > .map-frame > .vg-map.board {
-    width: min(100vw, 100vh * var(--columns) / var(--rows));
-    height: min(100vh, 100vw * var(--rows) / var(--columns));
+    width: min(100vw / var(--view-width), 100vh / var(--view-height) * var(--columns) / var(--rows));
+    height: min(100vh / var(--view-height), 100vw / var(--view-width) * var(--rows) / var(--columns));
   }
 }
 
@@ -1528,8 +1832,14 @@ a.vg-button {
   .picture-card,
   .picture-card > img,
   .map-object,
-  .token {
+  .token,
+  .map-frame > .vg-map.board {
     transition: none;
+  }
+
+  .pawn-turn,
+  .map-pointer {
+    animation: none;
   }
 }
 

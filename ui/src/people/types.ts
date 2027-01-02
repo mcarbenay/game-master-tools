@@ -21,10 +21,32 @@ export interface ShownMap {
   columns: number;
   rows: number;
   image: string | null;
+  /** Some of it was revealed by hand: the picture tells what is seen, the rooms do not. */
+  freehand: boolean;
+  /** The length of the side of a cell, or 0 when distances are told in cells. */
+  cellSize: number;
+  unit: string;
   rooms: ShownRoom[];
   /** The last ones lie above the others. */
   items: ShownItem[];
   tokens: ShownToken[];
+  /** The part that fills the common screen. */
+  view: { x: number; y: number; width: number; height: number } | null;
+  /** null in peace. activeId is null while nobody that the players see acts. */
+  fight: { round: number; activeId: string | null; order: string[] } | null;
+}
+
+/** What the game master shows on the map for a moment. */
+export interface MapMarks {
+  measure: MapMeasure | null;
+  pointer: { x: number; y: number } | null;
+}
+
+export interface MapMeasure {
+  kind: 'ruler' | 'circle' | 'cone' | 'line';
+  /** The start, or the middle of a circle. */
+  from: { x: number; y: number };
+  to: { x: number; y: number };
 }
 
 export interface ShownRoom {
@@ -54,6 +76,8 @@ export interface TokenState {
   good: boolean;
   /** Made up by the game master. */
   own: boolean;
+  /** The rounds that remain, on a token in a fight. */
+  left?: number;
 }
 
 /** A table, a lamp, a chest. */

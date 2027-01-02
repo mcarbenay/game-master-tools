@@ -49,10 +49,26 @@ export interface OpenMap {
   columns: number;
   rows: number;
   image: string | null;
+  /** Address of a drawing that darkens what the players miss, or null when the rooms tell it all. */
+  shade: string | null;
+  /** Whether the last stroke can be taken back. */
+  canUndo: boolean;
   rooms: (ShownRoom & { visible: boolean })[];
   items: (ShownItem & Secrecy)[];
   tokens: (ShownToken & Secrecy)[];
+  /** null in peace. */
+  fight: OpenFight | null;
   players: ShownMap;
+}
+
+export interface OpenFight {
+  /** 0 while everyone gets ready. */
+  round: number;
+  activeId: string | null;
+  /** The first to act first. */
+  fighters: { id: string; initiative: number | null; bonus: number }[];
+  /** Whether the initiative is a roll in this game. */
+  rolls: boolean;
 }
 
 /** What was written in the workshop. The texts are in Markdown. */

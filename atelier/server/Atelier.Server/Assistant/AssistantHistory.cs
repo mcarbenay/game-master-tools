@@ -1,5 +1,6 @@
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
+using Atelier.Server.Library;
 using MongoDB.Bson;
 using MongoDB.Driver;
 
@@ -15,12 +16,18 @@ public enum UndoOutcome
 }
 
 /// <summary>Writes for the assistants, and keeps what was there before.</summary>
-public sealed class AssistantHistory(AtelierDatabase database)
+public sealed class AssistantHistory(AtelierDatabase database, MediaCatalog catalog)
 {
     public const string CampaignKind = "campaign";
     public const string LoreKind = "lore";
     public const string SessionKind = "session";
     public const string SceneKind = "scene";
+    public const string AmbianceKind = "ambiance";
+    public const string MapKind = "map";
+    public const string MapItemKind = "item";
+
+    /// <summary>A new one was taken into the campaign. The library belongs to all of them, and never loses a file here.</summary>
+    public const string MediaKind = "media";
 
     private const int Shown = 200;
 
@@ -48,6 +55,8 @@ public sealed class AssistantHistory(AtelierDatabase database)
             Builders<T>.Filter.Empty, current.Id, version, new BsonDocument("$set", after), cancellation);
         if (result.Outcome != SaveOutcome.Saved)
             await database.AssistantChanges.DeleteOneAsync(one => one.Id == change.Id, cancellation);
+        else if (kind == MediaKind)
+            await catalog.RefreshSearchAsync(current.Id, cancellation);
         return result;
     }
 
@@ -62,6 +71,18 @@ public sealed class AssistantHistory(AtelierDatabase database)
                 NewId(), document.CampaignId, DateTime.UtcNow, by, kind, document.Id, document.Name, true, [], content),
             cancellationToken: cancellation);
         await Collection<T>(kind).InsertAsync(document, cancellation);
+    }
+
+    /// <summary>Takes an image or a sound into the campaign, if it is not there yet.</summary>
+    public async Task TakeMediaAsync(string campaignId, Media media, string by, CancellationToken cancellation)
+    {
+        if (await database.Campaigns.FindAsync(campaignId, cancellation) is not { } campaign || campaign.MediaIds.Contains(media.Id))
+            return;
+        await database.AssistantChanges.InsertOneAsync(
+            new AssistantChange(NewId(), campaignId, DateTime.UtcNow, by, MediaKind, media.Id, media.Name, true, [], []),
+            cancellationToken: cancellation);
+        await database.Campaigns.PatchAsync(
+            campaignId, Builders<Campaign>.Update.AddToSet(one => one.MediaIds, media.Id), cancellation);
     }
 
     /// <summary>The latest first.</summary>
@@ -84,6 +105,11 @@ public sealed class AssistantHistory(AtelierDatabase database)
             CampaignKind => await UndoAsync<Campaign>(change, cancellation),
             LoreKind => await UndoAsync<Lore.LoreEntry>(change, cancellation),
             SessionKind => await UndoAsync<Sessions.Session>(change, cancellation),
+            AmbianceKind => await UndoAsync<Ambiances.Ambiance>(change, cancellation),
+            MapKind => await UndoAsync<Maps.GameMap>(change, cancellation),
+            MapItemKind => await UndoAsync<Maps.MapItem>(change, cancellation),
+            MediaKind when change.Created => await LeaveMediaAsync(change, cancellation),
+            MediaKind => await UndoAsync<Media>(change, cancellation),
             _ => await UndoAsync<Sessions.Scene>(change, cancellation),
         };
         if (outcome == UndoOutcome.Undone)
@@ -94,6 +120,13 @@ public sealed class AssistantHistory(AtelierDatabase database)
                 cancellationToken: cancellation);
         }
         return outcome;
+    }
+
+    private async Task<UndoOutcome> LeaveMediaAsync(AssistantChange change, CancellationToken cancellation)
+    {
+        await database.Campaigns.PatchAsync(
+            change.CampaignId, Builders<Campaign>.Update.Pull(campaign => campaign.MediaIds, change.DocumentId), cancellation);
+        return UndoOutcome.Undone;
     }
 
     private async Task<UndoOutcome> UndoAsync<T>(AssistantChange change, CancellationToken cancellation)
@@ -111,6 +144,8 @@ public sealed class AssistantHistory(AtelierDatabase database)
             return await collection.DeleteAsync(everything, current.Id, cancellation) ? UndoOutcome.Undone : UndoOutcome.Missing;
         SaveResult<T> result = await collection.UpdateAsync(
             everything, current.Id, current.Version, new BsonDocument("$set", change.Before), cancellation);
+        if (change.Kind == MediaKind)
+            await catalog.RefreshSearchAsync(current.Id, cancellation);
         return result.Outcome switch
         {
             SaveOutcome.Saved => UndoOutcome.Undone,
@@ -126,6 +161,10 @@ public sealed class AssistantHistory(AtelierDatabase database)
             LoreKind => database.Lore,
             SessionKind => database.Sessions,
             SceneKind => database.Scenes,
+            AmbianceKind => database.Ambiances,
+            MapKind => database.Maps,
+            MapItemKind => database.MapItems,
+            MediaKind => database.Medias,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         });
 

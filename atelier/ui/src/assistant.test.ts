@@ -37,3 +37,24 @@ test('a new document shows only what it holds', () => {
   const created = change('1', '20:00', { created: true, after: { name: 'La tour', text: 'Haute.', acting: '', knownToPlayers: false } });
   expect(fieldsOf(created, String).map((one) => one.field)).toEqual(['text']);
 });
+
+test('tells the images, the sounds and the light in words', () => {
+  const edited = change('1', '20:00', {
+    kind: 'ambiance',
+    before: { music: { mode: 'Silence', mediaId: null, volume: 70 }, backgrounds: [], light: null, general: false },
+    after: {
+      music: { mode: 'Play', mediaId: 'a', volume: 40 },
+      backgrounds: [{ mediaId: 'b', volume: 20 }],
+      light: { color: '#ff8800', power: 60, movement: 'Candle', color2: null, color3: null },
+      general: true,
+    },
+  });
+  expect(fieldsOf(edited, (id) => id.toUpperCase()).map(({ field, before, after }) => [field, before, after])).toEqual([
+    ['music', 'Silence', 'A (40 %)'],
+    ['backgrounds', '', 'B (20 %)'],
+    ['light', '', '#ff8800, Bougie, 60 %'],
+    ['general', 'Non', 'Oui'],
+  ]);
+  const item = change('2', '20:00', { kind: 'item', before: { shape: ['#'], imageId: null }, after: { shape: ['##', '#.'], imageId: 'c' } });
+  expect(fieldsOf(item, (id) => id.toUpperCase()).map((one) => one.after)).toEqual(['##\n#.', 'C']);
+});

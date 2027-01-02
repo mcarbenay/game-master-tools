@@ -38,6 +38,6 @@ public static class MapItemEndpoints
         });
     }
 
-    private static string? Check(string name, List<string> shape) =>
+    public static string? Check(string name, List<string> shape) =>
         TextRules.Check(name) ?? (MapItem.IsShape(shape) ? null : Texts.Say($"La forme de l’objet n’est pas valable."));
 }

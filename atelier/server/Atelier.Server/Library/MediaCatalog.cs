@@ -17,12 +17,18 @@ public sealed class MediaCatalog(AtelierDatabase database)
     private readonly IMongoCollection<Media> _medias = database.MediaDocuments;
     private readonly IMongoCollection<MediaFile> _files = database.MediaFiles;
 
-    public async Task<MediaPage> SearchAsync(string? query, MediaKind? kind, int skip, CancellationToken cancellation)
+    /// <param name="among">Only these ones, or null for the whole library.</param>
+    public async Task<MediaPage> SearchAsync(
+        string? query, MediaKind? kind, int skip, CancellationToken cancellation, IEnumerable<string>? among = null, bool withoutTags = false)
     {
         // A file that has disappeared is only of interest to the campaigns that use it.
         FilterDefinition<Media> filter = Filter.Ne(media => media.Path, null);
         if (kind is not null)
             filter &= Filter.Eq(media => media.Kind, kind);
+        if (among is not null)
+            filter &= Filter.In(media => media.Id, among);
+        if (withoutTags)
+            filter &= Filter.Size(media => media.Tags, 0);
         foreach (string word in PlainText.From(query ?? "").Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))
             filter &= Filter.Regex(media => media.SearchText, new Regex(Regex.Escape(word)));
 
@@ -39,6 +45,17 @@ public sealed class MediaCatalog(AtelierDatabase database)
 
     public async Task<Media?> FindAsync(string id, CancellationToken cancellation) =>
         await _medias.Find(media => media.Id == id).FirstOrDefaultAsync(cancellation);
+
+    /// <summary>Those whose id starts this way, two at most: enough to know whether there is only one.</summary>
+    public Task<List<Media>> FindByStartAsync(string start, CancellationToken cancellation) =>
+        _medias.Find(Filter.Regex(media => media.Id, new Regex($"^{Regex.Escape(start)}"))).Limit(2).ToListAsync(cancellation);
+
+    /// <summary>After a change of name or of keywords made elsewhere than on the page of the library.</summary>
+    public async Task RefreshSearchAsync(string id, CancellationToken cancellation)
+    {
+        if (await FindAsync(id, cancellation) is { } media)
+            await MoveAsync(media, media.Path, cancellation);
+    }
 
     public Task<List<MediaFile>> ListFilesAsync(CancellationToken cancellation) =>
         _files.Find(Builders<MediaFile>.Filter.Empty).ToListAsync(cancellation);

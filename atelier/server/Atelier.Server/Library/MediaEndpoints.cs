@@ -30,11 +30,9 @@ public static class MediaEndpoints
 
         group.MapPut("/{id}", async (string id, MediaChanges input, MediaCatalog catalog, AtelierDatabase database, CancellationToken cancellation) =>
         {
-            string[] tags = [.. input.Tags.Select(tag => tag.Trim()).Where(tag => tag.Length > 0).Distinct()];
-            if (TextRules.Check(input.Name) is { } refusal)
+            string[] tags = CleanTags(input.Tags);
+            if (Check(input.Name, tags) is { } refusal)
                 return Results.BadRequest(refusal);
-            if (tags.Length > MaxTags || tags.Any(tag => tag.Length > TextRules.NameLength))
-                return Results.BadRequest(Texts.Say($"Trop de mots-clés."));
             if (await catalog.FindAsync(id, cancellation) is not { } media)
                 return Results.NotFound();
             if (input.Kind == MediaKind.Image != (media.Kind == MediaKind.Image))
@@ -63,6 +61,13 @@ public static class MediaEndpoints
                 : SendFile(http, folder.FullPath(path), FileConventions.ContentType(path));
         });
     }
+
+    public static string[] CleanTags(IEnumerable<string> tags) => [.. tags.Select(tag => tag.Trim()).Where(tag => tag.Length > 0).Distinct()];
+
+    /// <summary>Returns the reason for the refusal, or null when everything fits.</summary>
+    public static string? Check(string name, string[] tags) =>
+        TextRules.Check(name)
+        ?? (tags.Length > MaxTags || tags.Any(tag => tag.Length > TextRules.NameLength) ? Texts.Say($"Trop de mots-clés.") : null);
 
     private static async Task<IResult> ReceiveAsync(
         string fileName, string? type, HttpRequest request, MediaIntake intake, CancellationToken cancellation)

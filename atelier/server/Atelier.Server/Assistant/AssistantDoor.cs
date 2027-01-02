@@ -151,6 +151,10 @@ public sealed class AssistantDoor(AtelierDatabase database)
         return access;
     }
 
+    /// <summary>Whether this access was not taken back.</summary>
+    public Task<bool> IsKnownAsync(string accessId, CancellationToken cancellation) =>
+        database.AssistantAccesses.Find(access => access.Id == accessId).AnyAsync(cancellation);
+
     public Task<List<AssistantAccess>> AccessesAsync(CancellationToken cancellation) => database.AssistantAccesses
         .Find(Builders<AssistantAccess>.Filter.Empty).SortBy(access => access.CreatedAt).ToListAsync(cancellation);
 

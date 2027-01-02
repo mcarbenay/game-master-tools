@@ -45,7 +45,7 @@ public static class MapEndpoints
 
         group.MapPut("/{id}", async (string campaignId, string id, MapChanges input, AtelierDatabase database, CancellationToken cancellation) =>
         {
-            if ((TextRules.Check(input.Name) ?? CheckContent(input)) is { } refusal)
+            if (Check(input) is { } refusal)
                 return Results.BadRequest(refusal);
             UpdateDefinition<GameMap> changes = Builders<GameMap>.Update
                 .Set(map => map.Name, input.Name.Trim())
@@ -68,8 +68,11 @@ public static class MapEndpoints
         });
     }
 
-    private static string? CheckContent(MapChanges input)
+    /// <summary>Returns the reason for the refusal, or null when everything fits.</summary>
+    public static string? Check(MapChanges input)
     {
+        if (TextRules.Check(input.Name) is { } refusal)
+            return refusal;
         if (input.Columns is < 1 or > MaxCells || input.Rows is < 1 or > MaxCells)
             return Texts.Say($"Le nombre de cases est hors limites.");
         if (input.CellSize is < 0 or > MaxCellSize || input.Unit is { Length: > MaxUnitLength })

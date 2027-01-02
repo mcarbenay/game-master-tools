@@ -17,13 +17,15 @@ export interface AssistantState {
   accesses: Access[];
 }
 
-type Values = Record<string, string | boolean | string[] | null>;
+type Value = string | number | boolean | null | Value[] | { [name: string]: Value };
+type Values = Record<string, Value>;
 
 export interface Change {
   id: string;
   at: string;
   by: string;
-  kind: 'campaign' | 'lore' | 'session' | 'scene';
+  /** A media is either changed in the library, or taken from there into the campaign, which counts as created. */
+  kind: 'campaign' | 'lore' | 'session' | 'scene' | 'ambiance' | 'map' | 'item' | 'media';
   documentId: string;
   name: string;
   created: boolean;
@@ -69,6 +71,25 @@ const FIELDS: [string, string][] = [
   ['reminders', t`À ne pas oublier`],
   ['loreIds', t`Fiches utiles ici`],
   ['nextIds', t`De là, les joueurs peuvent aller à`],
+  ['kind', t`Type`],
+  ['tags', t`Mots-clés`],
+  ['coverId', t`Couverture`],
+  ['imageIds', t`Images`],
+  ['pawnId', t`Pion sur les cartes`],
+  ['imageId', t`Image`],
+  ['mapId', t`Carte`],
+  ['ambianceId', t`Ambiance`],
+  ['music', t`Musique`],
+  ['backgrounds', t`Fonds sonores`],
+  ['effectIds', t`Effets`],
+  ['light', t`Lumière`],
+  ['general', t`Ambiance générale`],
+  ['columns', t`Colonnes`],
+  ['rows', t`Lignes`],
+  ['covered', t`Cachée au départ`],
+  ['cellSize', t`Taille d’une case`],
+  ['unit', t`Unité`],
+  ['blocking', t`Bloque le passage`],
 ];
 
 /** The names of the code, as the server keeps them. */
@@ -79,15 +100,42 @@ const WORDS: Record<string, string> = {
   Secret: t`Secret`,
   Thread: t`Un fil : les scènes se suivent`,
   Map: t`Un plan : les joueurs choisissent`,
+  Image: t`Image`,
+  Music: t`Musique`,
+  Background: t`Fond sonore`,
+  Effect: t`Effet`,
+  Keep: t`Garder la musique en cours`,
+  Silence: t`Silence`,
+  Fixed: t`Fixe`,
+  Candle: t`Bougie`,
+  Flames: t`Flammes`,
+  Storm: t`Orage`,
+  Breathing: t`Respiration`,
+  Water: t`Eau`,
 };
 
 const mentions = new RegExp(MENTION, 'g');
 
-function textOf(field: string, value: Values[string] | undefined, nameOf: (id: string) => string) {
-  if (typeof value === 'boolean') return value ? t`Connu des joueurs` : t`Inconnu des joueurs`;
-  if (Array.isArray(value)) return value.map(nameOf).join(', ');
-  if (field === 'type' || field === 'shape') return WORDS[value ?? ''] ?? '';
-  return (value ?? '').replace(mentions, (_, name: string) => `@${readMentionName(name)}`);
+/** The fields that hold the ids of other documents, or of images and sounds. */
+const LINKS = ['loreIds', 'nextIds', 'coverId', 'imageIds', 'pawnId', 'imageId', 'mapId', 'ambianceId', 'effectIds'];
+
+function textOf(field: string, value: Value | undefined, nameOf: (id: string) => string): string {
+  if (value == null) return '';
+  if (Array.isArray(value)) return value.map((one) => textOf(field, one, nameOf)).join(field === 'shape' ? '\n' : ', ');
+  if (typeof value === 'object') {
+    // A sound with its volume, or the light: its colours, its movement and its power.
+    const { mode, mediaId, volume, color, color2, color3, movement, power } = value;
+    if (color) return [color, color2, color3, WORDS[String(movement)], `${power} %`].filter(Boolean).join(', ');
+    return mediaId ? t`${nameOf(String(mediaId))} (${volume} %)` : (WORDS[String(mode)] ?? '');
+  }
+  if (typeof value === 'boolean') {
+    if (field === 'knownToPlayers') return value ? t`Connu des joueurs` : t`Inconnu des joueurs`;
+    return value ? t`Oui` : t`Non`;
+  }
+  const text = String(value);
+  if (LINKS.includes(field)) return nameOf(text);
+  if (field === 'type' || field === 'shape' || field === 'kind') return WORDS[text] ?? text;
+  return text.replace(mentions, (_, name: string) => `@${readMentionName(name)}`);
 }
 
 /** What changed, field by field. A new document only shows what it holds. */

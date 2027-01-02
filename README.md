@@ -55,7 +55,9 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Minuteur et compteurs** : le MJ lance une durée, la suspend ou ajoute une minute, et compte
   ce qu'il veut (une alarme, des jours). Les joueurs ne voient que ce qu'il leur montre, sur
   l'écran partagé et leurs téléphones. Les compteurs sont gardés avec l'équipe.
-- **Yams** : un jeu de société, depuis « Autres jeux » à l'accueil. De 1 à 8 joueurs, MJ compris,
+- **Autres jeux** : les jeux de société s'ouvrent depuis l'accueil, rangés par catégorie. Chacun a sa fiche :
+  une image, un texte, le nombre de joueurs et l'âge conseillé. Les jeux ajoutés y déclarent la leur.
+- **Yams** : de 1 à 8 joueurs, MJ compris,
   chacun sur son téléphone : il lance, touche les dés à garder et choisit sa case. L'écran partagé montre
   la feuille de scores et les dés qui roulent. On peut aussi saisir de vrais dés, et le MJ peut jouer pour
   quelqu'un qui n'a pas de téléphone. La partie reprend où elle en était après un redémarrage.

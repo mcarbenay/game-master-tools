@@ -42,7 +42,7 @@ export function GameSetup({ room, remote, onClose, title, min, max, children, no
         <img className="vg-emblem" src="/emblem.svg" alt="" />
         <h1 className="vg-name">{title}</h1>
         <button type="button" className="vg-button" onClick={onClose}>
-          {t`Revenir à l'accueil`}
+          {t`Choisir un autre jeu`}
         </button>
       </header>
       <main className="settings-page">

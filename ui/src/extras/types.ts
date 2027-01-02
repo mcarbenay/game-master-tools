@@ -20,6 +20,14 @@ export interface ExtraGame {
   minPlayers: number;
   maxPlayers: number;
   note: string | null;
+  /** Addresses, for the game master only. */
+  thumbnail: string | null;
+  image: string | null;
+  /** In Markdown. */
+  description: string | null;
+  minAge: number | null;
+  category: string | null;
+  private: boolean;
   options: { id: string; name: string; start: string; choices: { value: string; name: string }[] }[];
 }
 

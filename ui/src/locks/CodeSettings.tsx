@@ -7,8 +7,7 @@ import { t } from '../i18n';
 /** The two codes of the table. Each one is optional. */
 export function CodeSettings({ locks, send }: { locks: LocksState; send: Send }) {
   return (
-    <section aria-labelledby="codes">
-      <h2 id="codes">{t`Codes`}</h2>
+    <>
       <CodeRow
         title={t`Code de la table`}
         about={t`Demandé à chaque démarrage de la table. N'importe quel appareil de la maison peut alors le donner.`}
@@ -31,7 +30,7 @@ export function CodeSettings({ locks, send }: { locks: LocksState; send: Send })
       {(locks.tableCode || locks.privateCode) && (
         <p className="vg-quiet">{t`Code oublié ? Crée sur le Pi un fichier ${'~/game-master-tools/reset-codes'}, puis redémarre-le : les deux codes sont effacés.`}</p>
       )}
-    </section>
+    </>
   );
 }
 

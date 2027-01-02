@@ -7,8 +7,8 @@ const roles: Record<LightRole, string> = { ambiance: t`Éclairage d'ambiance` };
 const NONE = '';
 const BY_SEGMENT = 'segments';
 
-/** A lamp and what it is for: as a whole, or segment by segment. */
-export function LampRow({ lamp, send }: { lamp: Lamp; send: Send }) {
+/** A lamp, lit by the colour of the scene, and what it is for: as a whole, or segment by segment. */
+export function LampRow({ lamp, glow, send }: { lamp: Lamp; glow: string | null; send: Send }) {
   const { id, name, segments, uses, reachable } = lamp;
   const [split, setSplit] = useState(false);
   const bySegment = uses.some((use) => use.segment !== null) || (split && uses.length === 0);
@@ -57,14 +57,13 @@ export function LampRow({ lamp, send }: { lamp: Lamp; send: Send }) {
 
   return (
     <li>
-      <span>
-        {name} <span className={reachable ? 'vg-ready' : 'vg-quiet'}>{reachable ? t`branchée` : t`ne répond pas`}</span>{' '}
-        <span className="vg-quiet">{lamp.address}</span>
+      <i className="bulb" style={{ '--glow': reachable && uses.length > 0 ? glow : null } as React.CSSProperties} />
+      <span className="lamp-name">
+        <strong>{name}</strong>
+        <span className="vg-quiet">
+          <span className={reachable ? 'vg-ready' : 'vg-quiet'}>{reachable ? t`branchée` : t`ne répond pas`}</span> · {lamp.address}
+        </span>
       </span>
-      {tryButton(name, null)}
-      <button type="button" className="vg-link" aria-label={t`Retirer ${name}`} onClick={() => void send('RemoveLamp', id)}>
-        {t`Retirer`}
-      </button>
       <select
         className="vg-input"
         aria-label={t`Rôle de ${name}`}
@@ -74,6 +73,10 @@ export function LampRow({ lamp, send }: { lamp: Lamp; send: Send }) {
         {options}
         {(segments.length > 1 || bySegment) && <option value={BY_SEGMENT}>{t`Un rôle par segment`}</option>}
       </select>
+      {tryButton(name, null)}
+      <button type="button" className="vg-link" aria-label={t`Retirer ${name}`} onClick={() => void send('RemoveLamp', id)}>
+        {t`Retirer`}
+      </button>
       {bySegment && (
         <ul className="people segments">
           {segments.map((segment) => {

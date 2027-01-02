@@ -39,8 +39,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
   };
 
   return (
-    <section aria-labelledby="extras">
-      <h2 id="extras">{t`Jeux ajoutés`}</h2>
+    <>
       <p className="vg-quiet">
         {t`Un fichier de jeux contient un programme, que la table fait tourner. N'installe que les tiens, ou ceux de quelqu'un de confiance.`}
       </p>
@@ -102,7 +101,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
           </div>
         </form>
       </details>
-    </section>
+    </>
   );
 }
 
@@ -113,8 +112,7 @@ function PackageRow({ one, send }: { one: ExtraPackage; send: Send }) {
     <li>
       <div>
         <strong>{name}</strong> {version && <span className="vg-quiet">{version}</span>}
-        <br />
-        <span className="vg-quiet">
+        <span className="vg-quiet package-games">
           {games.map((game) => game.name).join(', ')}
           {remote && ` ${t`(depuis l'ordinateur)`}`}
         </span>

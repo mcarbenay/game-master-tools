@@ -52,9 +52,19 @@ function Entries({ list, entries, system, actions }: { list: EntryList; entries:
               <span>
                 <strong>{entry.name}</strong>
                 {(list.fields ?? [])
-                  .filter((field) => entry.values[field.id])
+                  .filter((field) => entry.values[field.id] && field.type !== 'boxes')
                   .map((field) => (
                     <span key={field.id} className="vg-quiet">{t`${say(field.name)} : ${valueText(system, field, entry.values[field.id])}`}</span>
+                  ))}
+                {(list.fields ?? [])
+                  .filter((field) => field.type === 'boxes')
+                  .map((field) => (
+                    <LineBoxes
+                      key={field.id}
+                      field={field}
+                      entry={entry}
+                      onTick={(count) => void actions.setEntry(list.id, { ...entry, values: { ...entry.values, [field.id]: String(count) } })}
+                    />
                   ))}
               </span>
               <button type="button" className="vg-link" aria-label={t`Modifier ${entry.name}`} onClick={() => setEditing(entry.id)}>
@@ -72,6 +82,27 @@ function Entries({ list, entries, system, actions }: { list: EntryList; entries:
         )}
       </div>
     </details>
+  );
+}
+
+/** Boxes ticked on the line itself: pressing the last ticked one clears it. */
+function LineBoxes({ field, entry, onTick }: { field: EntryField; entry: SheetEntry; onTick: (count: number) => void }) {
+  const count = Number(entry.values[field.id] ?? 0);
+  const over = field.over?.reduce((sum, id) => sum + Number(entry.values[id] ?? 0), 0);
+  const name = say(field.name);
+  return (
+    <span className="line-boxes" role="group" aria-label={name}>
+      <span className="vg-quiet">{over === undefined ? name : t`${name}, plus de ${over}`}</span>
+      {Array.from({ length: field.max ?? 0 }, (_, index) => (
+        <button
+          key={index}
+          type="button"
+          aria-pressed={index < count}
+          aria-label={t`${name}, case ${index + 1}`}
+          onClick={() => onTick(index + 1 === count ? index : index + 1)}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -108,7 +139,7 @@ function EntryForm({ list, entry, system, onSave, onRemove, onCancel }: FormProp
         {say(list.name)}
         <input className="vg-input" value={name} maxLength={500} autoFocus onChange={(event) => setName(event.target.value)} />
       </label>
-      {(list.fields ?? []).map((field) => {
+      {(list.fields ?? []).filter((field) => field.type !== 'boxes').map((field) => {
         const value = values[field.id] ?? '';
         const change = (next: string) => setValues({ ...values, [field.id]: next });
         return (

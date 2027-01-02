@@ -36,6 +36,18 @@ public sealed class Thumbnails(IConfiguration configuration, LibraryFolder folde
         }
     }
 
+    /// <summary>Width over height, once upright. Null when the image cannot be read.</summary>
+    public double? RatioOf(Media image)
+    {
+        using SKCodec? codec = image.Path is { } path ? SKCodec.Create(folder.FullPath(path)) : null;
+        return codec is null ? null
+            : IsSideways(codec.EncodedOrigin) ? (double)codec.Info.Height / codec.Info.Width
+            : (double)codec.Info.Width / codec.Info.Height;
+    }
+
+    private static bool IsSideways(SKEncodedOrigin origin) =>
+        origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+
     private static bool Create(string source, string target)
     {
         using SKCodec? codec = SKCodec.Create(source);
@@ -52,8 +64,7 @@ public sealed class Thumbnails(IConfiguration configuration, LibraryFolder folde
         float scale = Math.Min(1f, (float)Side / Math.Max(size.Width, size.Height));
         int width = Math.Max(1, (int)(size.Width * scale));
         int height = Math.Max(1, (int)(size.Height * scale));
-        bool sideways = codec.EncodedOrigin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
-            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        bool sideways = IsSideways(codec.EncodedOrigin);
         using SKSurface surface = SKSurface.Create(
             new SKImageInfo(sideways ? height : width, sideways ? width : height, SKColorType.Rgba8888, SKAlphaType.Premul));
         surface.Canvas.SetMatrix(Upright(codec.EncodedOrigin, width, height));

@@ -12,6 +12,40 @@ export interface SystemPack {
   dice: Record<string, DiceMethod>;
   rolls: Roll[];
   lists?: EntryList[] | null;
+  /** What a character may be, such as an elf. Without a choice, the first one. */
+  kinds?: { name: LocalText; options: Kind[] } | null;
+  /** Points that the whole team shares. standsFor: the gauge that they may replace. */
+  teamGauges?: { id: string; name: LocalText; standsFor?: string | null }[] | null;
+  damage?: DamageType[] | null;
+  rules?: RollRule[] | null;
+}
+
+/** max: by trait, when it is not that of the group. */
+export interface Kind {
+  id: string;
+  name: LocalText;
+  max?: Record<string, number> | null;
+}
+
+/** add: the traits that resist. wounds: from the lightest, each one a gauge. */
+export interface DamageType {
+  id: string;
+  name: LocalText;
+  add: string[];
+  wounds: { gauge: string; over: number }[];
+}
+
+/** Changes the rolls that it names, by their id or by a trait that they use. Without any, it is only good to know. */
+export interface RollRule {
+  name: LocalText;
+  for?: string[] | null;
+  except?: string[] | null;
+  when?: { trait: string; atMost: number } | null;
+  hits?: number;
+  advantage?: number;
+  /** Gauges: the fewest risk dice, and the hits needed on top. */
+  minRisk?: string | null;
+  harder?: string | null;
 }
 
 /** A part of the sheet where lines are added as needed. */
@@ -24,10 +58,12 @@ export interface EntryList {
 export interface EntryField {
   id: string;
   name: LocalText;
-  type: 'text' | 'number' | 'trait';
+  type: 'text' | 'number' | 'trait' | 'boxes';
   max?: number | null;
   /** The groups where a trait is picked. */
   from?: string[] | null;
+  /** Fields of the line, added up: these boxes are ticked by any damage above. */
+  over?: string[] | null;
 }
 
 /** values: by field. A trait is its id. */
@@ -37,11 +73,13 @@ export interface SheetEntry {
   values: Record<string, string>;
 }
 
-/** Lines of a list that matter to the rolls made with a trait. trait and value: names of fields. */
+/** Lines of a list that matter to the rolls made with a trait. trait, value and only: names of fields. */
 export interface EntrySource {
   list: string;
   trait: string;
   value?: string | null;
+  /** Tells, in words, when the line applies. */
+  only?: string | null;
 }
 
 /** A kind of character: the mages, their companions… */
@@ -65,6 +103,14 @@ export interface Gauge {
   levels: { name: LocalText; penalty: number }[] | null;
   /** A ticked box puts the rolls at a disadvantage. */
   hinders?: boolean;
+  /** The same, but only until the player says that it is over. */
+  hindersAtFirst?: boolean;
+  /** null for points without a maximum. */
+  max?: number | null;
+  /** The most that a character may have as their own maximum. */
+  limit?: number | null;
+  /** The trait without which it is hidden. */
+  for?: string | null;
 }
 
 export interface DiceMethod {
@@ -110,6 +156,8 @@ export interface GaugeState {
   max: number | null;
   /** How many wounds of each level. */
   counts: number[] | null;
+  /** A box was just ticked, and still hinders. */
+  fresh?: boolean;
 }
 
 export interface CharacterSheet {
@@ -125,6 +173,7 @@ export interface CharacterSheet {
   lists: Record<string, SheetEntry[]>;
   /** What helps or hinders them, until the game master takes it away. */
   states: TokenState[];
+  kind?: string | null;
 }
 
 /** The roll that the game master waits for. */
@@ -159,6 +208,8 @@ export interface SheetState {
   voices: { muted: boolean; wait: number };
   /** Every character of this player, in every team, even when nobody plays. */
   mine: OwnMedias[];
+  /** What the team shares, by gauge. */
+  teamGauges: Record<string, number>;
 }
 
 /** A die as it fell. tone: good for a hit, bad for what may hurt. */
@@ -205,6 +256,8 @@ export interface CharactersState {
   teamMedias: Media[];
   /** The sounds of the players. cooldown: in seconds. mutedPlayers: person ids. */
   voices: { cooldown: number; muted: boolean; mutedPlayers: string[] };
+  /** What the team shares, by gauge. */
+  teamGauges: Record<string, number>;
 }
 
 /** What everyone may see of a roll. */
@@ -232,6 +285,8 @@ export interface RollRequest {
   typed: number[] | null;
   /** Throws all the dice of the last roll again, against a point. */
   again: boolean;
+  /** The gauge that pays to throw them again. */
+  price: string | null;
 }
 
 /** advantage: 1, or -1 for a disadvantage. risk: how many dice. reduction: how many complications are ignored. */

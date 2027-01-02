@@ -35,7 +35,7 @@ public static partial class AmbianceEndpoints
 
         group.MapPut("/{id}", async (string campaignId, string id, AmbianceChanges input, AtelierDatabase database, CancellationToken cancellation) =>
         {
-            if ((TextRules.Check(input.Name) ?? CheckSettings(input)) is { } refusal)
+            if (Check(input) is { } refusal)
                 return Results.BadRequest(refusal);
             UpdateDefinition<Ambiance> changes = Builders<Ambiance>.Update
                 .Set(ambiance => ambiance.Name, input.Name.Trim())
@@ -49,8 +49,11 @@ public static partial class AmbianceEndpoints
         });
     }
 
-    private static string? CheckSettings(AmbianceChanges input)
+    /// <summary>Returns the reason for the refusal, or null when everything fits.</summary>
+    public static string? Check(AmbianceChanges input)
     {
+        if (TextRules.Check(input.Name) is { } refusal)
+            return refusal;
         IEnumerable<int> levels = [input.Music.Volume, input.Light?.Power ?? 0, .. input.Backgrounds.Select(sound => sound.Volume)];
         if (levels.Any(level => level is < 0 or > 100))
             return Texts.Say($"Un volume ou une puissance est hors limites.");

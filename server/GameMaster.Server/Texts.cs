@@ -107,6 +107,7 @@ public static class Texts
         ["Avantage : succès à partir de {0}."] = "Advantage: hits from {0} up.",
         ["Désavantage : succès à partir de {0}."] = "Disadvantage: hits from {0} up.",
         ["Complications tirées : {0}, ignorées : {1}."] = "Complications rolled: {0}, ignored: {1}.",
+        ["Succès annulés : {0}."] = "Hits cancelled: {0}.",
         ["Dés relancés : les complications restent celles du premier jet."] = "Dice thrown again: the complications stay those of the first throw.",
         ["Donne un nom à cette ligne."] = "Give this line a name.",
         ["Cette liste est pleine."] = "This list is full.",

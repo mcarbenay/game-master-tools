@@ -10,13 +10,15 @@ export interface Reducer {
   name: string;
   /** What it does, in words. */
   detail: string;
+  /** When it applies, in words, or nothing. */
+  only: string;
   value: number;
 }
 
 const none: Reducer[] = [];
 
 /** What the player chooses before the throw, in the games that have advantages or risk dice. */
-export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = false, reducers = none) {
+export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = false, reducers = none, least = 0) {
   const risk = dice?.risk;
   const [advantage, setAdvantage] = useState(hindered && dice?.advantage ? -1 : 0);
   /** Ids of the lines of the sheet that help this time. */
@@ -29,8 +31,8 @@ export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = f
   /** Chosen one by one, instead of a level. */
   const [count, setCount] = useState<number | null>(null);
 
-  const diceOf = (rank: number) => Math.min(pool, risk?.levels[rank]?.dice[reduction] ?? pool);
-  const options: RiskOptions = { advantage, reduction, risk: risk ? Math.min(pool, count ?? diceOf(level)) : 0 };
+  const diceOf = (rank: number) => Math.min(pool, Math.max(least, risk?.levels[rank]?.dice[reduction] ?? pool));
+  const options: RiskOptions = { advantage, reduction, risk: risk ? Math.min(pool, Math.max(least, count ?? diceOf(level))) : 0 };
 
   const fields = (
     <>
@@ -57,6 +59,7 @@ export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = f
             />
             <span>
               {t`${one.name} (réduction ${one.value})`}
+              {one.only && <small>{t`Seulement pour : ${one.only}`}</small>}
               {one.detail && <small className="vg-quiet">{one.detail}</small>}
             </span>
           </label>
@@ -97,7 +100,7 @@ export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = f
           </div>
           <div className="gauge-line">
             <span>{t`Dés de risque`}</span>
-            <NumberSteps label={t`Dés de risque`} value={options.risk} min={0} max={pool} onChange={setCount} />
+            <NumberSteps label={t`Dés de risque`} value={options.risk} min={Math.min(pool, least)} max={pool} onChange={setCount} />
           </div>
         </>
       )}

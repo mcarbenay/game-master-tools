@@ -1,14 +1,14 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "shadowrun-anarchy",
-  "version": 1,
+  "version": 2,
   "name": "Shadowrun Anarchy 2.0",
   "traits": [
     {
       "id": "attributes",
       "name": { "fr": "Attributs", "en": "Attributes" },
       "min": 1,
-      "max": 10,
+      "max": 4,
       "start": 1,
       "traits": [
         { "id": "strength", "name": {"fr": "Force", "en": "Strength"} },
@@ -22,7 +22,7 @@
       "id": "skills",
       "name": { "fr": "Compétences", "en": "Skills" },
       "min": 0,
-      "max": 12,
+      "max": 8,
       "start": 0,
       "traits": [
         { "id": "ranged-weapons", "name": {"fr": "Armes à distance", "en": "Ranged weapons"} },
@@ -56,26 +56,139 @@
     }
   ],
   "gauges": [
+    { "id": "anarchy", "name": {"fr": "Points d’Anarchy", "en": "Anarchy points"}, "type": "points", "start": 3 },
     {
-      "id": "anarchy",
-      "name": { "fr": "Points d’Anarchy", "en": "Anarchy points" },
-      "type": "points",
-      "start": 3,
-      "max": 10
+      "id": "light",
+      "name": { "fr": "Blessures légères", "en": "Light wounds" },
+      "type": "boxes",
+      "max": 2,
+      "hindersAtFirst": true,
+      "limit": 3
     },
-    { "id": "light", "name": {"fr": "Blessures légères", "en": "Light wounds"}, "type": "boxes", "max": 2 },
     {
       "id": "severe",
       "name": { "fr": "Blessures graves", "en": "Severe wounds" },
       "type": "boxes",
       "max": 1,
-      "hinders": true
+      "hinders": true,
+      "limit": 2
     },
     {
       "id": "incapacitated",
       "name": { "fr": "Blessure incapacitante", "en": "Incapacitating wound" },
       "type": "boxes",
-      "max": 1
+      "max": 1,
+      "limit": 1
+    },
+    {
+      "id": "matrix-risk",
+      "name": { "fr": "Surveillance : dés de risque minimum", "en": "Surveillance: fewest risk dice" },
+      "type": "points",
+      "for": "hacking"
+    },
+    {
+      "id": "matrix-threshold",
+      "name": { "fr": "Surveillance : succès en plus", "en": "Surveillance: extra hits needed" },
+      "type": "points",
+      "for": "hacking"
+    }
+  ],
+  "kinds": {
+    "name": { "fr": "Métatype", "en": "Metatype" },
+    "options": [
+      { "id": "human", "name": {"fr": "Humain", "en": "Human"}, "start": {"anarchy": 4} },
+      { "id": "elf", "name": {"fr": "Elfe", "en": "Elf"}, "max": {"charisma": 5} },
+      { "id": "dwarf", "name": {"fr": "Nain", "en": "Dwarf"}, "max": {"willpower": 5} },
+      { "id": "ork", "name": "Ork", "max": {"strength": 5} },
+      { "id": "troll", "name": "Troll", "max": {"strength": 6} }
+    ]
+  },
+  "teamGauges": [{"id": "planning", "name": {"fr": "Réserve de planification", "en": "Planning pool"}, "standsFor": "anarchy"}],
+  "damage": [
+    {
+      "id": "physical",
+      "name": { "fr": "Physiques", "en": "Physical" },
+      "add": ["strength", "armor"],
+      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+    },
+    {
+      "id": "mental",
+      "name": { "fr": "Mentaux", "en": "Mental" },
+      "add": ["willpower", "mental-protection"],
+      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+    },
+    {
+      "id": "matrix",
+      "name": { "fr": "Matriciels", "en": "Matrix" },
+      "add": ["firewall"],
+      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+    }
+  ],
+  "rules": [
+    {
+      "name": { "fr": "Drain en cas de complication", "en": "Drain with a complication" },
+      "for": ["sorcery", "conjuring"],
+      "complications": [
+        {
+          "name": {
+            "fr": "Drain : désavantage en magie jusqu’à la fin de ta prochaine narration",
+            "en": "Drain: disadvantage with magic until the end of your next narration"
+          }
+        },
+        { "name": {"fr": "Drain : blessure légère", "en": "Drain: light wound"}, "gives": {"light": 1} },
+        {
+          "name": { "fr": "Drain : blessure incapacitante", "en": "Drain: incapacitating wound" },
+          "gives": { "incapacitated": 1 }
+        }
+      ]
+    },
+    {
+      "name": { "fr": "Surveillance de la Matrice en cas de complication", "en": "Matrix surveillance with a complication" },
+      "for": ["hacking"],
+      "complications": [
+        { "name": {"fr": "Surveillance de la Matrice", "en": "Matrix surveillance"}, "gives": {"matrix-risk": 2} },
+        { "name": {"fr": "Surveillance de la Matrice", "en": "Matrix surveillance"}, "gives": {"matrix-threshold": 1} },
+        { "name": {"fr": "Convergence : cyberdeck hors service", "en": "Convergence: cyberdeck out of order"} }
+      ]
+    },
+    {
+      "name": { "fr": "Surveillance de la Matrice", "en": "Matrix surveillance" },
+      "for": ["hacking"],
+      "except": ["cybercombat"],
+      "minRisk": "matrix-risk",
+      "harder": "matrix-threshold"
+    },
+    {
+      "name": { "fr": "Essence à 5 ou moins : un succès annulé", "en": "Essence 5 or less: one hit cancelled" },
+      "for": ["sorcery", "conjuring", "astral-combat"],
+      "when": { "trait": "essence", "atMost": 5 },
+      "hits": -1
+    },
+    {
+      "name": { "fr": "Essence à 3 ou moins : un autre succès annulé", "en": "Essence 3 or less: another hit cancelled" },
+      "for": ["sorcery", "conjuring", "astral-combat"],
+      "when": { "trait": "essence", "atMost": 3 },
+      "hits": -1
+    },
+    {
+      "name": { "fr": "Essence à 1 ou moins : désavantage social", "en": "Essence 1 or less: social disadvantage" },
+      "for": ["influence", "networking"],
+      "when": { "trait": "essence", "atMost": 1 },
+      "advantage": -1
+    },
+    {
+      "name": {
+        "fr": "Essence à 4 ou moins : un succès annulé pour qui te soigne",
+        "en": "Essence 4 or less: one hit cancelled for whoever heals you"
+      },
+      "when": { "trait": "essence", "atMost": 4 }
+    },
+    {
+      "name": {
+        "fr": "Essence à 2 ou moins : un autre succès annulé pour qui te soigne",
+        "en": "Essence 2 or less: another hit cancelled for whoever heals you"
+      },
+      "when": { "trait": "essence", "atMost": 2 }
     }
   ],
   "dice": {
@@ -90,7 +203,7 @@
         "hits": 2,
         "complicationOn": 1,
         "maxReduction": 3,
-        "reductionFrom": { "list": "assets", "trait": "applies", "value": "reduction" },
+        "reductionFrom": { "list": "assets", "trait": "applies", "value": "reduction", "only": "only" },
         "start": 1,
         "levels": [
           { "name": {"fr": "Faible", "en": "Low"}, "dice": [1, 3, 5, 8] },
@@ -100,8 +213,8 @@
         ],
         "complications": [
           { "name": {"fr": "Complication mineure", "en": "Minor complication"} },
-          { "name": {"fr": "Complication critique", "en": "Critical complication"} },
-          { "name": {"fr": "Désastre", "en": "Disaster"}, "fails": true }
+          { "name": {"fr": "Complication critique", "en": "Critical complication"}, "gives": {"anarchy": 1} },
+          { "name": {"fr": "Désastre", "en": "Disaster"}, "fails": true, "gives": {"anarchy": 2} }
         ]
       }
     }
@@ -125,6 +238,7 @@
           "type": "trait",
           "from": ["skills", "attributes"]
         },
+        { "id": "only", "name": {"fr": "Seulement pour la spécialisation", "en": "Only for the specialization"} },
         { "id": "level", "name": {"fr": "Niveau", "en": "Level"}, "type": "number", "max": 99 }
       ]
     },
@@ -135,6 +249,39 @@
         { "id": "damage", "name": {"fr": "VD", "en": "DV"} },
         { "id": "ranges", "name": {"fr": "Portées", "en": "Ranges"} },
         { "id": "notes", "name": "Notes" }
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": { "fr": "Véhicules et drones", "en": "Vehicles and drones" },
+      "fields": [
+        { "id": "autopilot", "name": {"fr": "Autopilote", "en": "Autopilot"}, "type": "number", "max": 12 },
+        { "id": "structure", "name": "Structure", "type": "number", "max": 99 },
+        { "id": "plating", "name": {"fr": "Blindage", "en": "Armor"}, "type": "number", "max": 99 },
+        { "id": "handling", "name": {"fr": "Maniabilité", "en": "Handling"}, "type": "number", "max": 99 },
+        { "id": "speed", "name": {"fr": "Vitesse", "en": "Speed"}, "type": "number", "max": 99 },
+        { "id": "fittings", "name": {"fr": "Armes et options", "en": "Weapons and options"} },
+        {
+          "id": "light-damage",
+          "name": { "fr": "Dommages légers", "en": "Light damage" },
+          "type": "boxes",
+          "max": 2,
+          "over": ["structure", "plating"]
+        },
+        {
+          "id": "severe-damage",
+          "name": { "fr": "Dommages graves", "en": "Severe damage" },
+          "type": "boxes",
+          "max": 1,
+          "over": ["structure", "structure", "plating"]
+        },
+        {
+          "id": "wrecked",
+          "name": { "fr": "Dommage incapacitant", "en": "Incapacitating damage" },
+          "type": "boxes",
+          "max": 1,
+          "over": ["structure", "structure", "structure", "plating"]
+        }
       ]
     },
     { "id": "gear", "name": {"fr": "Équipement", "en": "Gear"} },
@@ -153,6 +300,18 @@
         "value": 2,
         "from": { "list": "specializations", "trait": "skill" }
       }
+    },
+    {
+      "id": "planning-test",
+      "name": { "fr": "Test de planification", "en": "Planning test" },
+      "dice": "pool",
+      "add": ["attributes", "skills"],
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      },
+      "gives": "planning"
     },
     {
       "id": "ranged-weapons-test",

@@ -6,9 +6,11 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Web;
+using Atelier.Server.Library;
 using ModelContextProtocol.Authentication;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SkiaSharp;
 
 namespace Atelier.Server.Tests;
 
@@ -327,12 +329,192 @@ public sealed class AssistantTests(AtelierFixture atelier) : IAsyncLifetime
         IList<McpClientTool> tools = await assistant.ListToolsAsync(cancellationToken: Cancellation);
         Assert.Equal(
             [
-                "create_lore_entry", "create_scene", "create_session", "list_campaigns", "read_campaign", "read_documents", "read_game_system",
-                "read_play_journal", "search_campaign", "update_campaign", "update_lore_entry", "update_scene", "update_session",
+                "add_media_from_link", "add_media_to_campaign", "create_ambiance", "create_lore_entry", "create_map", "create_map_item", "create_scene",
+                "create_session", "list_campaigns", "open_upload_link", "read_campaign", "read_documents", "read_game_system",
+                "read_play_journal", "read_upload_link", "replace_media", "search_campaign", "search_media", "update_ambiance", "update_campaign",
+                "update_lore_entry", "update_map", "update_map_item", "update_media", "update_scene", "update_session", "view_images",
             ],
             tools.Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        Assert.All(tools, tool => Assert.Equal(!Regex.IsMatch(tool.Name, "^(create|update)_"), tool.ProtocolTool.Annotations?.ReadOnlyHint ?? false));
+        Assert.All(tools, tool => Assert.Equal(!Regex.IsMatch(tool.Name, "^(create|update|add|replace|open)_"), tool.ProtocolTool.Annotations?.ReadOnlyHint ?? false));
     }
+
+    [Fact]
+    public async Task An_assistant_illustrates_a_campaign_from_links()
+    {
+        string campaign = await NewCampaignAsync();
+        atelier.Internet.Files["/portrait.html"] = Picture(40, 30);
+        atelier.Internet.Files["/page.png"] = "<html>Une page autour de l’image</html>"u8.ToArray();
+        await using McpClient assistant = await ConnectAsync();
+
+        await CallAsync(assistant, "add_media_from_link", fails: true, ("campaignId", campaign), ("link", "https://files.example.org/page.png"));
+        await CallAsync(assistant, "add_media_from_link", fails: true, ("campaignId", campaign), ("link", "http://files.example.org/portrait.html"));
+        await CallAsync(assistant, "add_media_from_link", fails: true, ("campaignId", campaign), ("link", "https://files.example.org/absent.png"));
+        // The workshop, and whatever else the home holds.
+        Assert.Contains("publique", await CallAsync(
+            assistant, "add_media_from_link", fails: true, ("campaignId", campaign), ("link", atelier.AssistantUrl.Replace("http://", "https://"))));
+        Assert.Empty(await ListAsync(campaign, "media"));
+
+        string added = await CallAsync(
+            assistant, "add_media_from_link", ("campaignId", campaign), ("link", "https://files.example.org/portrait.html"), ("name", "Curé v1.2"));
+        string id = ShortId(added);
+        JsonNode media = Assert.Single(await ListAsync(campaign, "media"))!;
+        Assert.Equal("image", (string?)media["kind"]);
+        Assert.Equal("images/Curé v1.2.png", (string?)media["path"]);
+
+        string entry = Id(await CallAsync(
+            assistant, "create_lore_entry", ("campaignId", campaign), ("type", "pnj"), ("name", "Anselme"), ("imageIds", new[] { id }), ("pawnId", id)));
+        JsonNode saved = Assert.Single(await ListAsync(campaign, "lore"))!;
+        Assert.Equal((string?)media["id"], (string?)saved["imageIds"]![0]);
+        Assert.Equal((string?)media["id"], (string?)saved["pawnId"]);
+        Assert.Contains($"pawnId=\"{id}\"", await CallAsync(assistant, "read_documents", ("campaignId", campaign), ("ids", new[] { entry })));
+
+        // Without its picture, no token either.
+        await CallAsync(assistant, "update_lore_entry", ("entryId", entry), ("version", 1), ("imageIds", Array.Empty<string>()));
+        Assert.Null(Assert.Single(await ListAsync(campaign, "lore"))!["pawnId"]);
+
+        CallToolResult viewed = await assistant.CallToolAsync(
+            "view_images", new Dictionary<string, object?> { ["imageIds"] = new[] { id } }, cancellationToken: Cancellation);
+        Assert.Equal("image/webp", Assert.Single(viewed.Content.OfType<ImageContentBlock>()).MimeType);
+
+        // A map takes the proportions of its picture.
+        string map = Id(await CallAsync(assistant, "create_map", ("campaignId", campaign), ("name", "La crypte"), ("imageId", id), ("columns", 20)));
+        Assert.Equal(15, (int)Assert.Single(await ListAsync(campaign, "maps"))!["rows"]!);
+        string item = Id(await CallAsync(assistant, "create_map_item", ("campaignId", campaign), ("name", "Autel"), ("shape", new[] { "##" }), ("imageId", id)));
+        await CallAsync(assistant, "update_map_item", fails: true, ("itemId", item), ("version", 1), ("shape", new[] { "#", "##" }));
+        string scene = Id(await CallAsync(assistant, "create_scene", ("campaignId", campaign), ("name", "En bas"), ("mapId", map), ("imageId", id)));
+        await CallAsync(assistant, "update_scene", ("sceneId", scene), ("version", 1), ("imageId", ""));
+        saved = Assert.Single(await ListAsync(campaign, "scenes"))!;
+        Assert.Null(saved["imageId"]);
+        Assert.Equal(map, (string?)saved["mapId"]);
+        await CallAsync(assistant, "update_campaign", ("campaignId", campaign), ("version", 1), ("coverId", id));
+
+        foreach (JsonNode? change in await ListAsync(campaign, "assistant-changes"))
+            Assert.Equal(HttpStatusCode.NoContent, await UndoAsync(campaign, change!));
+        foreach (string kind in new[] { "media", "lore", "maps", "map-items", "scenes" })
+            Assert.Empty(await ListAsync(campaign, kind));
+        Assert.Contains(id, await CallAsync(assistant, "search_media", ("words", "cure v1.2")));
+    }
+
+    [Fact]
+    public async Task An_assistant_builds_an_ambiance_and_changes_its_sounds()
+    {
+        string campaign = await NewCampaignAsync();
+        foreach (string name in new[] { "complainte", "bise", "grelot", "glas" })
+            atelier.Internet.Files[$"/{name}.ogg"] = [.. "OggS"u8, .. Encoding.UTF8.GetBytes($"un son de {name}")];
+        await using McpClient assistant = await ConnectAsync();
+        async Task<string> AddAsync(string name, string kind) => ShortId(await CallAsync(
+            assistant, "add_media_from_link", ("campaignId", campaign), ("link", $"https://files.example.org/{name}.ogg"), ("sound", kind)));
+        string theme = await AddAsync("complainte", "musique");
+        string wind = await AddAsync("bise", "fond");
+        string bell = await AddAsync("grelot", "effet");
+        string knell = await AddAsync("glas", "musique");
+
+        string ambiance = Id(await CallAsync(
+            assistant, "create_ambiance", ("campaignId", campaign), ("name", "Nuit"),
+            ("music", new { mode = "jouer", mediaId = theme, volume = 40 }),
+            ("backgrounds", new[] { new { mediaId = wind, volume = 20 } }),
+            ("effectIds", new[] { bell }),
+            ("light", new { color = "#ff8800", power = 50, movement = "bougie" })));
+        JsonNode saved = Assert.Single(await ListAsync(campaign, "ambiances"))!;
+        Assert.StartsWith(theme, (string?)saved["music"]!["mediaId"]);
+        Assert.StartsWith(wind, (string?)saved["backgrounds"]![0]!["mediaId"]);
+        Assert.Equal("bougie", (string?)saved["light"]!["movement"]);
+        Assert.Contains($"\"mediaId\":\"{wind}\",\"volume\":20", await CallAsync(assistant, "read_campaign", ("campaignId", campaign)));
+
+        await CallAsync(assistant, "update_ambiance", fails: true, ("ambianceId", ambiance), ("version", 1), ("light", new { color = "orange", power = 50 }));
+        await CallAsync(assistant, "update_ambiance", ("ambianceId", ambiance), ("version", 1), ("withoutLight", true), ("general", true));
+
+        // A bell is not a piece of music, until someone says so.
+        Assert.Contains("effet", await CallAsync(assistant, "replace_media", fails: true, ("campaignId", campaign), ("formerId", bell), ("newId", knell)));
+        string report = await CallAsync(assistant, "update_media", ("campaignId", campaign), ("edits", new object[]
+        {
+            new { id = knell, version = 1, kind = "effet", name = "Le glas", tags = new[] { "mort", " église " } },
+            new { id = bell, version = 1, kind = "image" },
+        }));
+        Assert.Contains("Le glas", report);
+        Assert.Contains("cannot become", report);
+        Assert.Contains(knell, await CallAsync(assistant, "search_media", ("words", "eglise glas"), ("campaignId", campaign)));
+        Assert.DoesNotContain(knell, await CallAsync(assistant, "search_media", ("campaignId", campaign), ("withoutTags", true)));
+
+        await CallAsync(assistant, "replace_media", ("campaignId", campaign), ("formerId", bell), ("newId", knell));
+        saved = Assert.Single(await ListAsync(campaign, "ambiances"))!;
+        Assert.StartsWith(knell, (string?)Assert.Single(saved["effectIds"]!.AsArray()));
+        Assert.StartsWith(theme, (string?)saved["music"]!["mediaId"]);
+
+        JsonArray changes = await ListAsync(campaign, "assistant-changes");
+        Assert.Equal(["ambiance", "media", "ambiance", "ambiance", "media", "media", "media", "media"], changes.Select(change => (string?)change!["kind"]));
+        foreach (JsonNode? change in changes.Take(3))
+            Assert.Equal(HttpStatusCode.NoContent, await UndoAsync(campaign, change!));
+        saved = Assert.Single(await ListAsync(campaign, "ambiances"))!;
+        Assert.StartsWith(bell, (string?)saved["effectIds"]![0]);
+        Assert.Equal("#ff8800", (string?)saved["light"]!["color"]);
+        Assert.Equal("Nothing found.", await CallAsync(assistant, "search_media", ("words", "eglise glas"), ("campaignId", campaign)));
+        Assert.Contains("name=\"Glas\"", await CallAsync(assistant, "search_media", ("words", "glas"), ("campaignId", campaign)));
+    }
+
+    [Fact]
+    public async Task Files_arrive_through_an_upload_link()
+    {
+        string campaign = await NewCampaignAsync();
+        McpClient assistant = await ConnectAsync();
+        string answer = await CallAsync(assistant, "open_upload_link", ("campaignId", campaign), ("sound", "effet"));
+        string link = answer.Split('\n')[0].Trim();
+        Assert.StartsWith($"{atelier.AssistantUrl}/upload/", link);
+        Assert.StartsWith("Nothing", await CallAsync(assistant, "read_upload_link", ("link", link)));
+
+        HttpResponseMessage page = await _outside.GetAsync(link, Cancellation);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("script-src 'nonce-", page.Headers.GetValues("Content-Security-Policy").Single());
+
+        // More than any other call may carry.
+        byte[] sound = [.. "fLaC"u8, .. new byte[3_000_000]];
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync($"{link}/porte%20qui%20claque.flac", sound)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync($"{link}/..%2F..%2Fcure.jpg", Picture(7, 5))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync($"{link}/programme.png", "MZ un programme"u8.ToArray())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync($"{atelier.AssistantUrl}/upload/made-up/cure.png", Picture(7, 5))).StatusCode);
+
+        string received = await CallAsync(assistant, "read_upload_link", ("link", link));
+        Assert.Contains("effets/porte qui claque.flac", received);
+        Assert.Contains("images/cure.png", received);
+        Assert.Equal(2, (await ListAsync(campaign, "media")).Count);
+        await assistant.DisposeAsync();
+
+        // Taking back the access closes what it had opened.
+        JsonNode access = Assert.Single((await _workshop.GetFromJsonAsync<JsonNode>("/api/assistant", Cancellation))!["accesses"]!.AsArray())!;
+        await _workshop.DeleteAsync($"/api/assistant/accesses/{access["id"]}", Cancellation);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync($"{link}/encore.png", Picture(8, 5))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _outside.GetAsync(link, Cancellation)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("8.8.8.8", true)]
+    [InlineData("172.32.0.1", true)]
+    [InlineData("127.0.0.1", false)]
+    [InlineData("10.1.2.3", false)]
+    [InlineData("172.31.0.1", false)]
+    [InlineData("192.168.1.1", false)]
+    [InlineData("169.254.169.254", false)]
+    [InlineData("100.64.0.1", false)]
+    [InlineData("0.0.0.0", false)]
+    [InlineData("255.255.255.255", false)]
+    [InlineData("::1", false)]
+    [InlineData("::ffff:192.168.1.1", false)]
+    public void Only_public_addresses_are_fetched(string address, bool isPublic) =>
+        Assert.Equal(isPublic, MediaDownloader.IsPublic(IPAddress.Parse(address)));
+
+    private static byte[] Picture(int width, int height)
+    {
+        using SKBitmap bitmap = new(width, height);
+        bitmap.Erase(new SKColor((uint)Random.Shared.Next() | 0xFF000000));
+        using SKData data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private Task<HttpResponseMessage> SendAsync(string address, byte[] file) => _outside.PutAsync(address, new ByteArrayContent(file), Cancellation);
+
+    private static string ShortId(string answer) => Regex.Match(answer, "<media id=\"([0-9a-f]{12})\"").Groups[1].Value;
+
+    private static string Id(string answer) => Regex.Match(answer, @"\(id ([\w-]+)\)").Groups[1].Value;
 
     /// <summary>Comes in as Claude does: registration, page with the code, tokens.</summary>
     private Task<McpClient> ConnectAsync() => McpClient.CreateAsync(

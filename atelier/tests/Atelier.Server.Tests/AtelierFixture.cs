@@ -1,7 +1,11 @@
+using System.Collections.Concurrent;
+using System.Net;
 using Atelier.Server.Assistant;
+using Atelier.Server.Library;
 using Atelier.Server.Tests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MongoDb;
 
@@ -22,6 +26,8 @@ public sealed class AtelierFixture : IAsyncLifetime
     /// <summary>The port of the assistants, a real one.</summary>
     public string AssistantUrl { get; private set; } = null!;
 
+    public FakeInternet Internet { get; } = new();
+
     public HttpClient Client { get; private set; } = null!;
 
     public async ValueTask InitializeAsync()
@@ -32,7 +38,8 @@ public sealed class AtelierFixture : IAsyncLifetime
             host.UseSetting("Mongo:Connection", _mongo.GetConnectionString())
                 .UseSetting("Library:Directory", LibraryRoot)
                 .UseSetting("Library:Thumbnails", Path.Combine(_data.FullName, "vignettes"))
-                .UseSetting("Assistant:Urls", "http://127.0.0.1:0"));
+                .UseSetting("Assistant:Urls", "http://127.0.0.1:0")
+                .ConfigureTestServices(services => services.AddSingleton<HttpMessageHandler>(Internet)));
         Client = _application.CreateClient();
         AssistantUrl = _application.Services.GetRequiredService<AssistantSite>().Urls.Single();
     }
@@ -44,4 +51,16 @@ public sealed class AtelierFixture : IAsyncLifetime
         await _mongo.DisposeAsync();
         _data.Delete(recursive: true);
     }
+}
+
+/// <summary>Serves some files under made-up names. Any other address goes through the real checks.</summary>
+public sealed class FakeInternet() : DelegatingHandler(MediaDownloader.PublicOnly())
+{
+    public ConcurrentDictionary<string, byte[]> Files { get; } = new();
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) =>
+        request.RequestUri!.Host != "files.example.org" ? base.SendAsync(request, cancellation)
+        : Task.FromResult(Files.TryGetValue(request.RequestUri.AbsolutePath, out byte[]? file)
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(file) }
+            : new HttpResponseMessage(HttpStatusCode.NotFound));
 }

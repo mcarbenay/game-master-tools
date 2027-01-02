@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Icon } from '../ambiance/Icon';
+import { Damage } from '../characters/Damage';
 import { GaugeTile } from '../characters/GaugeTile';
 import { RollPanel } from '../characters/RollPanel';
 import { RollResult } from '../characters/RollResult';
 import { StatesCarried } from '../characters/States';
 import { SheetEditor, type SheetActions } from '../characters/SheetEditor';
+import { TeamGauges } from '../characters/TeamGauges';
 import type { RollAnswer, SheetState } from '../characters/types';
-import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
+import { choicesOf, gaugesOf, say, signed, useSystem } from '../characters/useSystem';
 import { JournalView } from '../teams/JournalView';
 import { NoteForm } from '../teams/NoteForm';
 import { addOwnMedia } from '../teams/api';
@@ -32,7 +34,7 @@ interface Props {
 const MAX_ROLLS = 5;
 
 /** The phone of a player: the state of the character, the rolls, and what happens at the table. */
-export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal, teamMedias, voices, mine }, ask, problem, onLeft }: Props) {
+export function PlayerScreen({ me, room, sheet: { system: address, sheet, characters, team, journal, teamMedias, voices, mine, teamGauges }, ask, problem, onLeft }: Props) {
   const [tab, setTab] = useState<'rolls' | 'sheet' | 'sounds' | 'journal' | 'table'>('rolls');
   const [preparing, setPreparing] = useState(false);
   const firstMedias = useFirstMedias();
@@ -56,6 +58,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
     rename: (name) => void ask('RenameCharacter', name),
     setTrait: (id, value) => void ask('SetTrait', id, value),
     setGauge: (id, state) => void ask('SetGauge', id, state),
+    setKind: (id) => void ask('SetKind', id),
     setEntry: (list, entry) => done(ask('SetEntry', list, entry)),
     removeEntry: (list, id) => void ask('RemoveEntry', list, id),
   };
@@ -170,6 +173,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             key={roll.id}
             system={system}
             sheet={sheet}
+            teamGauges={teamGauges}
             roll={roll}
             throwDice={(request) => ask<RollAnswer>('Roll', request)}
             onClose={() => setRollId(null)}
@@ -221,7 +225,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             )}
             {sheet.states.length > 0 && <StatesCarried states={sheet.states} />}
             <div className="gauges">
-              {system.gauges.map((gauge) => (
+              {gaugesOf(system, sheet).map((gauge) => (
                 <GaugeTile
                   key={gauge.id}
                   gauge={gauge}
@@ -230,6 +234,8 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                 />
               ))}
             </div>
+            <TeamGauges system={system} values={teamGauges} onChange={(id, change) => void ask('ChangeTeamGauge', id, change)} />
+            <Damage system={system} sheet={sheet} onTake={(id, value) => void ask('TakeDamage', id, value)} />
             <div className="vg-segments" role="group" aria-label={t`Rubriques de la fiche`}>
               <button type="button" className="vg-button" aria-pressed={tab === 'rolls'} onClick={() => setTab('rolls')}>
                 {t`Jets`}

@@ -13,7 +13,7 @@ export function gaugeText(gauge: Gauge, { value, max, counts }: GaugeState) {
   const levels = gauge.levels ?? [];
   const current = levels[value];
   if (gauge.type === 'levels') return current ? `${say(current.name)}${current.penalty ? ` ${signed(current.penalty)}` : ''}` : '';
-  if (gauge.type !== 'wounds') return `${value} / ${max}`;
+  if (gauge.type !== 'wounds') return max ? `${value} / ${max}` : `${value}`;
   const wounded = levels.some((_, index) => counts?.[index]);
   const penalty = levels.reduce((sum, level, index) => sum + level.penalty * (counts?.[index] ?? 0), 0);
   return penalty ? signed(penalty) : wounded ? t`Blessé` : t`Aucune`;
@@ -103,10 +103,18 @@ export function GaugeTile({ gauge, state, onChange }: Props) {
             type="button"
             className="vg-step"
             aria-label={t`${name}, plus`}
-            disabled={value >= (max ?? 0)}
+            disabled={value >= (max ?? Infinity)}
             onClick={() => onChange({ ...state, value: value + 1 })}
           >
             +
+          </button>
+        </div>
+      )}
+      {state.fresh && (
+        <div className="gauge-line">
+          <span className="vg-quiet">{t`Désavantage jusqu'à la fin de ta prochaine narration`}</span>
+          <button type="button" className="vg-button" onClick={() => onChange({ ...state, fresh: false })}>
+            {t`C'est fini`}
           </button>
         </div>
       )}

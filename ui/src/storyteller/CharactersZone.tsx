@@ -3,11 +3,13 @@ import { simplify } from '../ambiance/search';
 import { Slider } from '../ambiance/Slider';
 import type { AppState } from '../ambiance/types';
 import type { Ask, Send } from '../ambiance/useRemote';
+import { Damage } from '../characters/Damage';
 import { GaugeTile, gaugeText } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
 import { StatesCarried, StatesEditor } from '../characters/States';
+import { TeamGauges } from '../characters/TeamGauges';
 import type { CharacterSheet, CharactersState, GaugeState, SystemPack } from '../characters/types';
-import { say } from '../characters/useSystem';
+import { gaugesOf, say } from '../characters/useSystem';
 import type { Person, RoomState, TokenState } from '../people/types';
 import { AddCharacter } from '../teams/AddCharacter';
 import { Cast, CastName } from '../teams/Cast';
@@ -73,6 +75,9 @@ export function CharactersZone({ characters, states, team, system, people, send,
         )}
       </div>
       {!characters.system && <NoSystem />}
+      {system && team && (
+        <TeamGauges system={system} values={characters.teamGauges} onChange={(id, change) => void send('ChangeTeamGauge', id, change)} />
+      )}
       {system && team?.characters.length === 0 && (
         <p>{t`L'équipe n'a pas encore de personnage. Chaque joueur crée le sien sur son téléphone, ou tu l'ajoutes ici.`}</p>
       )}
@@ -168,10 +173,11 @@ function InPlay({ sheet, system, states, people, players, mutedPlayers, open, on
       {open && (
         <div className="character-body">
           <div className="gauges">
-            {system.gauges.map((gauge) => (
+            {gaugesOf(system, sheet).map((gauge) => (
               <GaugeTile key={gauge.id} gauge={gauge} state={sheet.gauges[gauge.id]} onChange={(next) => setGauge(gauge.id, next)} />
             ))}
           </div>
+          <Damage system={system} sheet={sheet} onTake={(damage, value) => void send('TakeDamage', id, damage, value)} />
           <StatesEditor characterId={id} carried={sheet.states} states={states} send={send} />
           <div className="actions">
             <button type="button" className="vg-button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
@@ -197,6 +203,7 @@ function InPlay({ sheet, system, states, people, players, mutedPlayers, open, on
                   rename: (next) => void send('RenameCharacter', id, next),
                   setTrait: (trait, value) => void send('SetTrait', id, trait, value),
                   setGauge,
+                  setKind: (kind) => void send('SetKind', id, kind),
                   setEntry: (list, entry) => send('SetEntry', id, list, entry),
                   removeEntry: (list, entry) => void send('RemoveEntry', id, list, entry),
                 }}

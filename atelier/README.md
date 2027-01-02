@@ -86,13 +86,14 @@ par Internet, en HTTPS.
        proxy_http_version 1.1;
        proxy_buffering off;
        proxy_read_timeout 300s;
-       client_max_body_size 2m;
+       # Les images et les sons envoyés par un lien d'envoi
+       client_max_body_size 200m;
      }
    }
    ```
 
-   Pour n'accepter que Claude, autoriser seulement `160.79.104.0/21`, sauf pour `/authorize`, que ton navigateur
-   ouvre lui-même.
+   Pour n'accepter que Claude, autoriser seulement `160.79.104.0/21`, sauf pour `/authorize` et `/upload`, que ton
+   navigateur ouvre lui-même.
 3. Dans l'atelier, « Configuration », « Aide d'une IA » : enregistrer `https://mcp.exemple.fr`.
 4. Dans Claude, [Connecteurs](https://claude.ai/customize/connectors), ajouter un connecteur personnalisé avec l'adresse
    affichée, puis « Connecter ».
@@ -100,8 +101,17 @@ par Internet, en HTTPS.
    seule fois, pendant dix minutes.
 
 L'IA lit toutes les campagnes, secrets compris, ainsi que le journal des équipes. Elle peut ajouter et
-modifier fiches, sessions, scènes et présentation, mais rien supprimer, ni toucher aux cartes,
-aux images et aux sons. Un accès se retire dans « Configuration ». Effacer l'adresse ferme le port.
+modifier fiches, sessions, scènes, ambiances, cartes et présentation, mais rien supprimer. Un accès se retire dans « Configuration ». Effacer l'adresse ferme le port.
+
+Elle voit les images de la bibliothèque, les renomme et les classe, comme les sons, et les associe aux
+fiches, scènes, ambiances et cartes. Une IA ne peut pas mettre un fichier dans sa demande. Il arrive donc :
+
+- par un lien public en https, que l'atelier télécharge ;
+- par un lien d'envoi, valable trente minutes : l'IA y envoie le fichier, ou te donne le lien pour que
+  tu choisisses les fichiers, sur ton téléphone ou ton ordinateur.
+
+Un fichier pèse au plus 200 Mo. Ce qui arrive va dans la bibliothèque et dans la campagne. « Annuler » le
+retire de la campagne, mais le fichier reste dans la bibliothèque.
 
 Avec Claude Code : `claude mcp add --transport http viginti https://mcp.exemple.fr/mcp`.
 
@@ -173,4 +183,7 @@ Tests : `dotnet test` (démarre son propre MongoDB) et `npm --prefix ui test`.
   seulement un code à usage unique que l'atelier donne, et l'atelier ne se voit que de la maison.
   Après l'accord, on ne peut revenir que vers Claude ou vers l'ordinateur lui-même. Les jetons ne sont gardés que hachés.
 - Annuler un changement de l'IA ne touche que les champs qu'elle a changés, et refuse si quelqu'un a réécrit dessus.
+- Un lien donné par l'IA n'est suivi que vers une adresse publique, vérifiée au moment de se connecter et à
+  chaque redirection : il ne doit pas mener à la box, au NAS ou à l'atelier. Le contenu décide du type de fichier,
+  pas son nom.
 - Une suppression garde le document dans la base, avec une date de suppression.

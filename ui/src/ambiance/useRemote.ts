@@ -29,6 +29,7 @@ export function useRemote() {
     teamId: null,
     playedScenes: [],
     journalVersion: 0,
+    teamGauges: {},
     teamMedias: [],
     voices: { cooldown: 0, muted: false, mutedPlayers: [] },
   });

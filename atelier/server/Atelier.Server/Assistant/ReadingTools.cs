@@ -28,7 +28,7 @@ public sealed class ReadingTools(AtelierDatabase database, SystemCatalog systems
     }
 
     [McpServerTool(Name = "read_campaign", ReadOnly = true, OpenWorld = false)]
-    [Description("Reads a whole campaign, secrets included: presentation, lore entries, sessions with their scenes, generic steps. Long campaigns come in pages.")]
+    [Description("Reads a whole campaign, secrets included: presentation, lore entries, sessions with their scenes, generic steps, ambiances, maps and their items. Long campaigns come in pages.")]
     public async Task<string> ReadCampaignAsync(string campaignId, [Description("From 1.")] int page = 1, CancellationToken cancellation = default) =>
         DocumentText.Page((await ContentAsync(campaignId, cancellation)).Blocks().Select(one => one.Block), page);
 
@@ -57,7 +57,7 @@ public sealed class ReadingTools(AtelierDatabase database, SystemCatalog systems
     }
 
     [McpServerTool(Name = "read_documents", ReadOnly = true, OpenWorld = false)]
-    [Description("Reads some documents of a campaign in full: lore entries, sessions or scenes, by id.")]
+    [Description("Reads some documents of a campaign in full: lore entries, sessions, scenes, ambiances, maps or items, by id.")]
     public async Task<string> ReadDocumentsAsync(string campaignId, string[] ids, CancellationToken cancellation)
     {
         Dictionary<string, string> blocks = (await ContentAsync(campaignId, cancellation)).Blocks().ToDictionary(one => one.Id, one => one.Block);

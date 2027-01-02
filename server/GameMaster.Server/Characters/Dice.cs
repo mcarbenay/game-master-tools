@@ -27,6 +27,10 @@ public sealed record Reading(
     [JsonIgnore]
     public int Complications { get; init; }
 
+    /// <summary>Those that count in the end: none when the roll fails whatever they are.</summary>
+    [JsonIgnore]
+    public int Hits { get; init; }
+
     public Reading ForPlayers() => ExpectedHidden ? this with { Expected = null } : this;
 }
 
@@ -63,10 +67,11 @@ public static class Dice
     /// <param name="required">The difficulty, the degree of success or the number of hits asked for. Null when nothing was asked.</param>
     /// <param name="typed">What was read on real dice so far, or null to throw the dice here.</param>
     /// <param name="complications">Those of the first throw, when the dice are thrown again.</param>
+    /// <param name="bonusHits">Added to the hits of a pool, or taken away.</param>
     /// <returns>The result, or the next real die to throw.</returns>
     public static (Reading? Result, NeededDie? Next) Throw(
         DiceMethod dice, int score, int divide, int? limit, int? required, RollOptions options, IReadOnlyList<int>? typed,
-        int? complications = null)
+        int? complications = null, int bonusHits = 0)
     {
         Source source = new(typed);
         try
@@ -74,7 +79,7 @@ public static class Dice
             Reading reading = dice.Method switch
             {
                 ReadingMethod.Under => Under(dice, score + options.Bonus, required, options, source),
-                ReadingMethod.Pool => Pool(dice, score + options.Bonus, options.AllOut ? null : limit, required, options, source, complications),
+                ReadingMethod.Pool => Pool(dice, score + options.Bonus, options.AllOut ? null : limit, required, options, source, complications, bonusHits),
                 _ => Sum(dice, score + options.Bonus, divide, required, options, source),
             };
             return (required is null ? reading : reading with { Note = $"{reading.Note} {Texts.Say($"Jet demandé par le MJ.")}".Trim() }, null);
@@ -179,7 +184,7 @@ public static class Dice
         })];
     }
 
-    private static Reading Pool(DiceMethod dice, int score, int? limit, int? required, RollOptions options, Source source, int? complicationsBefore)
+    private static Reading Pool(DiceMethod dice, int score, int? limit, int? required, RollOptions options, Source source, int? complicationsBefore, int bonusHits)
     {
         string? expected = required is null ? null : Texts.Say($"Il fallait {required} succès.");
         int hitOn = dice.HitOn!.Value - Math.Clamp(options.Advantage, -1, 1) * dice.Advantage;
@@ -248,6 +253,10 @@ public static class Dice
             : count == 1 ? Texts.Say($"Un dé.") : Texts.Say($"{count} dés.");
         if (options.Advantage != 0 && dice.Advantage > 0)
             note += " " + (options.Advantage > 0 ? Texts.Say($"Avantage : succès à partir de {hitOn}.") : Texts.Say($"Désavantage : succès à partir de {hitOn}."));
+        int thrownHits = kept;
+        kept = Math.Max(0, kept + bonusHits);
+        if (kept < thrownHits)
+            note += " " + Texts.Say($"Succès annulés : {thrownHits - kept}.");
         int ignored = Math.Min(trouble, Math.Clamp(options.Reduction, 0, dice.Risk?.MaxReduction ?? 0));
         if (ignored > 0)
             note += " " + Texts.Say($"Complications tirées : {trouble}, ignorées : {ignored}.");
@@ -265,13 +274,15 @@ public static class Dice
         RollTone tone = success ? RollTone.Good : RollTone.Bad;
         if (complication)
             verdict = Texts.Say($"{verdict}, avec une complication");
+        bool fails = false;
         if (complications > 0 && dice.Risk is { Complications: var known })
         {
             Complication worst = known[Math.Min(complications, known.Count) - 1];
             verdict = worst.Fails ? $"{worst.Name}" : $"{verdict}. {worst.Name}";
             tone = worst.Fails ? RollTone.Disaster : tone;
+            fails = worst.Fails;
         }
-        return new Reading($"{kept}", verdict, tone, note, source.Faces, drawn, expected, Thrown: thrown) { Complications = complications };
+        return new Reading($"{kept}", verdict, tone, note, source.Faces, drawn, expected, Thrown: thrown) { Complications = complications, Hits = fails ? 0 : kept };
     }
 
     /// <summary>The faces, from the generator or from the table.</summary>

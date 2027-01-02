@@ -20,7 +20,7 @@ export function useRoom() {
   const [room, setRoom] = useState<RoomState | null>(null);
   /** undefined until the server has said who holds this device. */
   const [me, setMe] = useState<Person | null | undefined>(undefined);
-  const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0, teamMedias: [], voices: { muted: false, wait: 0 }, mine: [] });
+  const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0, teamMedias: [], voices: { muted: false, wait: 0 }, mine: [], teamGauges: {} });
   const [cards, setCards] = useState<OwnCards | null>(null);
   const [hand, setHand] = useState<OwnHand | null>(null);
   const [marks, setMarks] = useState<MapMarks>({ measure: null, pointer: null });

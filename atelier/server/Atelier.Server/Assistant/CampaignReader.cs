@@ -3,15 +3,19 @@ using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
+using Atelier.Server.Library;
 using Atelier.Server.Lore;
+using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 
 namespace Atelier.Server.Assistant;
 
 /// <summary>A campaign with its contents, in the order of the workshop.</summary>
-public sealed class CampaignContent(Campaign campaign, List<LoreEntry> lore, List<Session> sessions, List<Scene> scenes)
+public sealed class CampaignContent(
+    Campaign campaign, List<LoreEntry> lore, List<Session> sessions, List<Scene> scenes, List<Ambiance> ambiances, List<GameMap> maps, List<MapItem> items)
 {
     public Campaign Campaign => campaign;
 
@@ -28,10 +32,13 @@ public sealed class CampaignContent(Campaign campaign, List<LoreEntry> lore, Lis
         Task<List<LoreEntry>> lore = database.Lore.ListAsync(CampaignCollection.In<LoreEntry>(id), cancellation);
         Task<List<Session>> sessions = database.Sessions.ListAsync(CampaignCollection.In<Session>(id), cancellation);
         Task<List<Scene>> scenes = database.Scenes.ListAsync(CampaignCollection.In<Scene>(id), cancellation);
-        return new CampaignContent(campaign, await lore, await sessions, await scenes);
+        Task<List<Ambiance>> ambiances = database.Ambiances.ListAsync(CampaignCollection.In<Ambiance>(id), cancellation);
+        Task<List<GameMap>> maps = database.Maps.ListAsync(CampaignCollection.In<GameMap>(id), cancellation);
+        Task<List<MapItem>> items = database.MapItems.ListAsync(CampaignCollection.In<MapItem>(id), cancellation);
+        return new CampaignContent(campaign, await lore, await sessions, await scenes, await ambiances, await maps, await items);
     }
 
-    /// <summary>One block per document: the campaign, its lore, each session followed by its scenes, then the generic steps.</summary>
+    /// <summary>One block per document: the campaign, its lore, each session followed by its scenes, the generic steps, then what stages them.</summary>
     public IEnumerable<(string Id, string Name, string Block)> Blocks()
     {
         yield return (campaign.Id, campaign.Name, DocumentText.Of(campaign));
@@ -45,6 +52,12 @@ public sealed class CampaignContent(Campaign campaign, List<LoreEntry> lore, Lis
         }
         foreach (Scene scene in Scenes.Where(scene => Sessions.All(session => session.Id != scene.SessionId)))
             yield return (scene.Id, scene.Name, DocumentText.Of(scene));
+        foreach (Ambiance ambiance in ambiances.OrderBy(one => one.Name, StringComparer.Ordinal))
+            yield return (ambiance.Id, ambiance.Name, DocumentText.Of(ambiance));
+        foreach (GameMap map in maps.OrderBy(one => one.Name, StringComparer.Ordinal))
+            yield return (map.Id, map.Name, DocumentText.Of(map));
+        foreach (MapItem item in items.OrderBy(one => one.Name, StringComparer.Ordinal))
+            yield return (item.Id, item.Name, DocumentText.Of(item));
     }
 }
 
@@ -52,11 +65,16 @@ public sealed class CampaignContent(Campaign campaign, List<LoreEntry> lore, Lis
 public static partial class DocumentText
 {
     public static string Of(Campaign campaign) => Block(
-        "campaign", campaign, campaign.Name, [("game", campaign.Game)], [("text", campaign.Text)]);
+        "campaign", campaign, campaign.Name, [("game", campaign.Game), ("coverId", MediaText.ShortId(campaign.CoverId))], [("text", campaign.Text)]);
 
     public static string Of(LoreEntry entry) => Block(
         "entry", entry, entry.Name,
-        [("type", JsonSerializer.Serialize(entry.Type).Trim('"')), ("knownToPlayers", entry.KnownToPlayers ? "true" : "false")],
+        [
+            ("type", JsonSerializer.Serialize(entry.Type).Trim('"')),
+            ("knownToPlayers", entry.KnownToPlayers ? "true" : "false"),
+            ("imageIds", entry.ImageIds.Count > 0 ? MediaText.ShortIds(entry.ImageIds) : null),
+            ("pawnId", MediaText.ShortId(entry.PawnId)),
+        ],
         entry.Type == LoreType.Npc
             ? [("text", entry.Text), ("acting", entry.Acting), ("rolls", entry.Rolls)]
             : [("text", entry.Text)]);
@@ -73,10 +91,46 @@ public static partial class DocumentText
             ("genericStep", scene.SessionId is null ? "true" : null),
             ("loreIds", scene.LoreIds.Count > 0 ? string.Join(' ', scene.LoreIds) : null),
             ("nextSceneIds", scene.NextIds.Count > 0 ? string.Join(' ', scene.NextIds) : null),
-            ("hasAmbiance", scene.AmbianceId is null ? "false" : "true"),
-            ("hasPictureOrMap", scene.ImageId is null && scene.MapId is null ? "false" : "true"),
+            ("imageId", MediaText.ShortId(scene.ImageId)),
+            ("mapId", scene.MapId),
+            ("ambianceId", scene.AmbianceId),
         ],
         [("text", scene.Text), ("reminders", scene.Reminders)]);
+
+    public static string Of(Ambiance ambiance) => Block(
+        "ambiance", ambiance, ambiance.Name,
+        [("general", ambiance.General ? "true" : "false")],
+        [
+            ("music", JsonSerializer.Serialize(ambiance.Music with { MediaId = MediaText.ShortId(ambiance.Music.MediaId) }, Json)),
+            ("backgrounds", ambiance.Backgrounds.Count == 0 ? "" : JsonSerializer.Serialize(
+                ambiance.Backgrounds.Select(sound => sound with { MediaId = MediaText.ShortId(sound.MediaId) }), Json)),
+            ("effectIds", MediaText.ShortIds(ambiance.EffectIds)),
+            ("light", ambiance.Light is null ? "" : JsonSerializer.Serialize(ambiance.Light, Json)),
+        ]);
+
+    public static string Of(GameMap map) => Block(
+        "map", map, map.Name,
+        [
+            ("imageId", MediaText.ShortId(map.ImageId)),
+            ("columns", map.Columns.ToString(CultureInfo.InvariantCulture)),
+            ("rows", map.Rows.ToString(CultureInfo.InvariantCulture)),
+            ("cellSize", map.CellSize > 0 ? $"{map.CellSize.ToString(CultureInfo.InvariantCulture)} {map.Unit}".Trim() : null),
+            ("covered", map.Covered ? "true" : null),
+        ],
+        [
+            ("rooms", string.Join(", ", map.Rooms.Select(room => room.Name))),
+            ("tokens", string.Join(", ", map.Tokens.Select(token => token.Name))),
+        ]);
+
+    public static string Of(MapItem item) => Block(
+        "item", item, item.Name,
+        [("imageId", MediaText.ShortId(item.ImageId)), ("shape", string.Join(' ', item.Shape)), ("blocking", item.Blocking ? "true" : "false")],
+        []);
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 
     /// <summary>Lower case and without accents, with the names of the linked entries rather than their ids.</summary>
     public static string Searchable(string text) => Plain(Link().Replace(text, "$1"));

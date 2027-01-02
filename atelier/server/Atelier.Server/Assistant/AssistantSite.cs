@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Atelier.Server.Data;
+using Atelier.Server.Library;
 using Atelier.Server.Systems;
 using Microsoft.AspNetCore.Authorization;
 
@@ -31,6 +32,12 @@ public sealed class AssistantSite(IServiceProvider workshop, IConfiguration conf
         builder.Services.AddSingleton(workshop.GetRequiredService<SystemCatalog>());
         builder.Services.AddSingleton(workshop.GetRequiredService<AssistantDoor>());
         builder.Services.AddSingleton(workshop.GetRequiredService<AssistantHistory>());
+        builder.Services.AddSingleton(workshop.GetRequiredService<MediaCatalog>());
+        builder.Services.AddSingleton(workshop.GetRequiredService<MediaIntake>());
+        builder.Services.AddSingleton(workshop.GetRequiredService<MediaDownloader>());
+        builder.Services.AddSingleton(workshop.GetRequiredService<Thumbnails>());
+        builder.Services.AddSingleton<UploadLinks>();
+        builder.Services.AddScoped<AssistantWriter>();
         builder.Services.AddHttpContextAccessor();
         builder.Services
             .AddMcpServer(options =>
@@ -40,12 +47,15 @@ public sealed class AssistantSite(IServiceProvider workshop, IConfiguration conf
             })
             .WithHttpTransport(options => options.Stateless = true)
             .WithTools<ReadingTools>()
-            .WithTools<WritingTools>();
+            .WithTools<WritingTools>()
+            .WithTools<MediaTools>()
+            .WithTools<StagingTools>();
 
         _site = builder.Build();
         _site.UseRequestLocalization(Texts.Languages);
         _site.Use(CheckAsync);
         _site.MapOAuth();
+        _site.MapUploads();
         _site.MapMcp(OAuthEndpoints.McpPath);
         await _site.StartAsync(cancellation);
     }
@@ -84,7 +94,8 @@ public sealed class AssistantSite(IServiceProvider workshop, IConfiguration conf
                     $"Bearer {error}resource_metadata=\"{OAuthEndpoints.MetadataAddress(settings.Address)}\"";
                 return;
             }
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, access.Name)], "Bearer"));
+            http.User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.Name, access.Name), new Claim(ClaimTypes.NameIdentifier, access.Id)], "Bearer"));
         }
         await next(http);
     }

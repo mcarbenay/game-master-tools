@@ -113,10 +113,146 @@ public sealed class CharacterTests : IAsyncDisposable
 
         Assert.Equal("Raté (0 succès). Complication critique", Characters.Roll(bob, request).Entry!.Reading.Verdict);
         Assert.NotNull(Characters.Roll(bob, again with { Typed = [3] }).Next);
-        Assert.Equal(1, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value); // not finished yet
+        Assert.Equal(2, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value); // one more for the complication, and not finished yet
         Assert.Equal("Réussi (5 succès). Complication critique", Characters.Roll(bob, again).Entry!.Reading.Verdict);
-        Assert.Equal(0, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value);
+        Assert.Equal(1, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value);
+        Characters.Roll(bob, again);
         Assert.Throws<CampaignException>(() => Characters.Roll(bob, again));
+    }
+
+    [Fact]
+    public async Task What_a_character_is_changes_its_limits_and_its_start()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "strength", 6);
+        Characters.SetTrait(id, "stealth", 9);
+        CharacterSheet sheet = Characters.SheetFor(bob).Sheet!;
+        Assert.Equal(("human", 4, 8), (sheet.Kind, sheet.Traits["strength"], sheet.Traits["stealth"]));
+        Assert.Equal(new GaugeState(4), sheet.Gauges["anarchy"]);
+
+        Characters.SetKind(id, "troll");
+        Characters.SetTrait(id, "strength", 7);
+        sheet = Characters.SheetFor(bob).Sheet!;
+        Assert.Equal((6, 3), (sheet.Traits["strength"], sheet.Gauges["anarchy"].Value));
+        Assert.Throws<CampaignException>(() => Characters.SetKind(id, "dragon"));
+        Characters.SetGauge(id, "anarchy", new GaugeState(14, 10)); // the version before had a maximum
+        Assert.Equal(new GaugeState(14), Characters.SheetFor(bob).Sheet!.Gauges["anarchy"]);
+        Characters.SetGauge(id, "light", new GaugeState(0, 9));
+        Assert.Equal(3, Characters.SheetFor(bob).Sheet!.Gauges["light"].Max);
+    }
+
+    [Theory]
+    [InlineData(5, 0, 0, 0)]
+    [InlineData(6, 1, 0, 0)]
+    [InlineData(8, 1, 0, 0)]
+    [InlineData(9, 0, 1, 0)]
+    [InlineData(11, 0, 1, 0)]
+    [InlineData(12, 0, 0, 1)]
+    public async Task A_blow_ticks_the_wound_that_it_causes(int damage, int light, int severe, int incapacitated)
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "strength", 3);
+        Characters.SetTrait(id, "armor", 2);
+        Characters.TakeDamage(id, "physical", damage);
+        Assert.Equal((light, severe, incapacitated), Wounds(bob));
+    }
+
+    [Fact]
+    public async Task A_wound_that_no_longer_fits_is_worse_and_the_last_one_hinders_for_a_while()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        for (int i = 0; i < 5; i++)
+            Characters.TakeDamage(id, "matrix", 1);
+        Assert.Equal((2, 1, 1), Wounds(bob));
+
+        GaugeState wounds = Characters.SheetFor(bob).Sheet!.Gauges["light"];
+        Assert.True(wounds.Fresh);
+        Characters.SetGauge(id, "light", wounds with { Fresh = false });
+        Assert.Equal(new GaugeState(2, 2), Characters.SheetFor(bob).Sheet!.Gauges["light"]);
+        Assert.False(Characters.SheetFor(bob).Sheet!.Gauges["severe"].Fresh);
+    }
+
+    [Theory]
+    [InlineData("sorcery-test", "willpower", "sorcery", 1, "Drain : désavantage en magie jusqu’à la fin de ta prochaine narration.", 0, 0, 4)]
+    [InlineData("sorcery-test", "willpower", "sorcery", 2, "Drain : blessure légère.", 1, 0, 5)]
+    [InlineData("skill", "willpower", "sorcery", 3, "Drain : blessure incapacitante.", 0, 1, 6)]
+    [InlineData("stealth-test", "agility", "stealth", 2, "Points d’Anarchy +1.", 0, 0, 5)]
+    public async Task A_complication_has_its_consequences(
+        string roll, string attribute, string skill, int ones, string told, int light, int incapacitated, int anarchy)
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        Characters.SetTrait(Characters.CharacterOf(bob), skill, 8);
+        Reading reading = Characters.Roll(bob, new RollRequest(roll, [attribute, skill], null, new RollOptions(Risk: 4), [3, 0, ones])).Entry!.Reading;
+        Assert.Contains(told, reading.Note);
+        Assert.Equal((light, 0, incapacitated), Wounds(bob));
+        Assert.Equal(anarchy, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value);
+    }
+
+    [Fact]
+    public async Task The_matrix_watches_a_hacker_more_and_more()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "hacking", 8);
+        RollRequest request = new("hacking-test", ["logic", "hacking"], null, new RollOptions(Risk: 2), [2, 0, 1]);
+        Characters.Roll(bob, request);
+        Characters.Roll(bob, request);
+        Characters.Roll(bob, request with { Options = new RollOptions(Risk: 4), Typed = [2, 0, 2] });
+        IReadOnlyDictionary<string, GaugeState> gauges = Characters.SheetFor(bob).Sheet!.Gauges;
+        Assert.Equal((4, 1), (gauges["matrix-risk"].Value, gauges["matrix-threshold"].Value));
+
+        Characters.Ask([id], "hacking-test", 2, hidden: false);
+        Reading reading = Characters.Roll(bob, request with { Options = new RollOptions(), Typed = [2, 0, 0] }).Entry!.Reading;
+        Assert.Equal("Il fallait 3 succès.", reading.Expected);
+        Assert.Contains("9 dés, dont 4 de risque.", reading.Note);
+        // Fighting there is not held back.
+        Assert.Contains("9 dés.", Characters.Roll(bob, new RollRequest("cybercombat", ["willpower", "hacking"], null, new RollOptions(), [2])).Entry!.Reading.Note);
+    }
+
+    [Theory]
+    [InlineData(6, "sorcery-test", "sorcery", "4")]
+    [InlineData(5, "sorcery-test", "sorcery", "3")]
+    [InlineData(3, "sorcery-test", "sorcery", "2")]
+    [InlineData(3, "composure", "survival", "4")]
+    [InlineData(5, "astral-combat", "close-combat", "3")]
+    public async Task Implants_weaken_the_magic(int essence, string roll, string skill, string hits)
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        Characters.SetTrait(Characters.CharacterOf(bob), "essence", essence);
+        Characters.SetTrait(Characters.CharacterOf(bob), skill, 8);
+        Assert.Equal(hits, Characters.Roll(bob, new RollRequest(roll, ["willpower", skill], null, new RollOptions(), [4])).Entry!.Reading.Total);
+    }
+
+    [Fact]
+    public async Task A_plan_gives_points_that_the_team_spends()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "perception", 8);
+        int Shared() => Characters.SheetFor(bob).TeamGauges.GetValueOrDefault("planning");
+        RollRequest plan = new("planning-test", ["logic", "perception"], null, new RollOptions(), [3]);
+        Characters.Roll(bob, plan);
+        Assert.Equal(3, Shared());
+        Characters.Roll(bob, plan with { Typed = [5], Again = true, Price = "planning" });
+        Assert.Equal(3 - 1 + 2, Shared());
+        Assert.Equal(4, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value); // untouched
+        Characters.Roll(bob, plan with { Options = new RollOptions(Risk: 4), Typed = [5, 0, 3] }); // a disaster
+        Assert.Equal(4, Shared());
+
+        Characters.ChangeTeamGauge("planning", -9);
+        Assert.Equal(0, Shared());
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, plan with { Typed = [5], Again = true, Price = "planning" }));
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, plan with { Typed = [5], Again = true, Price = "light" }));
+        Assert.Throws<CampaignException>(() => Characters.ChangeTeamGauge("anarchy", 1));
+    }
+
+    private (int Light, int Severe, int Incapacitated) Wounds(Person person)
+    {
+        IReadOnlyDictionary<string, GaugeState> gauges = Characters.SheetFor(person).Sheet!.Gauges;
+        return (gauges["light"].Value, gauges["severe"].Value, gauges["incapacitated"].Value);
     }
 
     [Fact]

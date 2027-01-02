@@ -21,8 +21,12 @@ interface Props {
 export function AssistantChanges({ campaignId, root, content, reading: { value: changes, loading, reload } }: Props) {
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<Record<string, string>>({});
-  const { lore, sessions, scenes } = content;
-  const nameOf = (id: string) => [...lore.documents, ...scenes.documents].find((one) => one.id === id)?.name ?? '?';
+  const { lore, sessions, scenes, ambiances, maps, medias } = content;
+  const named = [
+    ...[lore, scenes, ambiances, maps].flatMap((kind) => kind.documents as { id: string; name: string }[]),
+    ...medias.entries.map((entry) => entry.document),
+  ];
+  const nameOf = (id: string) => named.find((one) => one.id === id)?.name ?? '?';
 
   /** One after the other, the latest first: an older text only comes back once the newer one is gone. */
   const undo = async (list: Change[]) => {
@@ -35,7 +39,7 @@ export function AssistantChanges({ campaignId, root, content, reading: { value: 
         const status = error instanceof HttpError ? error.status : 0;
         found[id] =
           status === 409
-            ? t`Ce texte a encore changé depuis : rien n’a été touché. L’ancien est ci-dessous, à recopier au besoin.`
+            ? t`Cela a encore changé depuis : rien n’a été touché. L’ancienne version est ci-dessous, à reprendre au besoin.`
             : status === 404
               ? t`Cette page a été supprimée depuis.`
               : t`Le serveur ne répond pas. Réessaie.`;
@@ -43,6 +47,7 @@ export function AssistantChanges({ campaignId, root, content, reading: { value: 
     }
     setProblems(found);
     refreshAll();
+    void medias.refresh();
     reload();
     setBusy(false);
   };
@@ -51,6 +56,10 @@ export function AssistantChanges({ campaignId, root, content, reading: { value: 
     if (kind === 'campaign') return `${root}/overview`;
     if (kind === 'lore') return lore.documents.some((one) => one.id === documentId) && `${root}/lore?entry=${documentId}`;
     if (kind === 'session') return sessions.documents.some((one) => one.id === documentId) && `${root}/session?session=${documentId}`;
+    if (kind === 'ambiance') return ambiances.documents.some((one) => one.id === documentId) && `${root}/ambiances?ambiance=${documentId}`;
+    if (kind === 'map') return maps.documents.some((one) => one.id === documentId) && `${root}/maps?map=${documentId}`;
+    if (kind === 'item') return `${root}/maps`;
+    if (kind === 'media') return `${root}/media`;
     const scene = scenes.documents.find((one) => one.id === documentId);
     return scene && sceneAddress(root, scene);
   };
@@ -80,7 +89,7 @@ export function AssistantChanges({ campaignId, root, content, reading: { value: 
                   <summary>
                     <strong>{change.name}</strong>{' '}
                     <span className="quiet">
-                      {change.undoneAt ? t`annulé` : change.created ? t`nouveau` : fieldsOf(change, nameOf).map((one) => one.label).join(', ')}
+                      {change.undoneAt ? t`annulé` : change.created ? (change.kind === 'media' ? t`ajouté à la campagne` : t`nouveau`) : fieldsOf(change, nameOf).map((one) => one.label).join(', ')}
                     </span>
                   </summary>
                   {problems[change.id] && <p role="alert">{problems[change.id]}</p>}
@@ -104,7 +113,7 @@ export function AssistantChanges({ campaignId, root, content, reading: { value: 
                   <div className="row">
                     {!change.undoneAt && (
                       <button disabled={busy} aria-label={t`Annuler le changement de ${change.name}`} onClick={() => void undo([change])}>
-                        {change.created ? t`Retirer` : t`Revenir à l’ancien texte`}
+                        {change.created ? t`Retirer` : t`Revenir en arrière`}
                       </button>
                     )}
                     {address && <Link href={address}>{t`Ouvrir`}</Link>}

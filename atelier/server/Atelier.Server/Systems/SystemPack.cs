@@ -12,6 +12,10 @@ namespace Atelier.Server.Systems;
 /// <param name="Initiative">The roll, or the trait, that tells who acts first in a fight. Null for the roll called "initiative".</param>
 /// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
 /// <param name="Lists">What is written on the sheet in words, such as weapons. Null for nothing.</param>
+/// <param name="Kinds">What a character may be, such as an elf, when it changes the numbers of the sheet.</param>
+/// <param name="TeamGauges">Points that the whole team shares.</param>
+/// <param name="Damage">What a blow does, by kind of damage.</param>
+/// <param name="Rules">What changes some of the rolls.</param>
 public sealed record SystemPack(
     int Format,
     string Id,
@@ -23,10 +27,14 @@ public sealed record SystemPack(
     List<Roll> Rolls,
     List<CharacterGroup>? Groups = null,
     string? Initiative = null,
-    List<EntryList>? Lists = null)
+    List<EntryList>? Lists = null,
+    KindChoice? Kinds = null,
+    List<TeamGauge>? TeamGauges = null,
+    List<DamageType>? Damage = null,
+    List<RollRule>? Rules = null)
 {
     /// <summary>To raise when an older application would misread the pack.</summary>
-    public const int CurrentFormat = 2;
+    public const int CurrentFormat = 3;
 }
 
 /// <summary>Written as a text, or as one text by language: <c>{ "fr": "Force", "en": "Strength" }</c>.</summary>
@@ -35,12 +43,50 @@ public sealed record LocalText(string Fr, string En);
 
 public sealed record CharacterGroup(string Id, LocalText Name);
 
+/// <summary>One of these for each character. Without a choice, the first one.</summary>
+public sealed record KindChoice(LocalText Name, List<Kind> Options);
+
+/// <param name="Max">By trait id, when it is not that of the group.</param>
+/// <param name="Start">By gauge id, when it is not that of the gauge.</param>
+public sealed record Kind(string Id, LocalText Name, Dictionary<string, int>? Max = null, Dictionary<string, int>? Start = null);
+
+/// <param name="StandsFor">Id of a gauge of points: these may be spent in their place.</param>
+public sealed record TeamGauge(string Id, LocalText Name, string? StandsFor = null);
+
+/// <param name="Add">The traits that resist.</param>
+/// <param name="Wounds">From the lightest.</param>
+public sealed record DamageType(string Id, LocalText Name, List<string> Add, List<DamageWound> Wounds);
+
+/// <param name="Gauge">Boxes. Once they are all ticked, the next wound takes over.</param>
+/// <param name="Over">The damage must be more than what resists plus this.</param>
+public sealed record DamageWound(string Gauge, int Over);
+
+/// <summary>Applies to some rolls. Without any, it only tells its name on the sheet.</summary>
+/// <param name="Name">What to tell the player.</param>
+/// <param name="For">Ids of rolls, or of traits that they use.</param>
+/// <param name="Except">Ids of rolls left out.</param>
+/// <param name="When">Null for always.</param>
+/// <param name="Hits">Added to those of the roll, so usually negative.</param>
+/// <param name="Advantage">-1 to offer the disadvantage at first, 1 for the advantage.</param>
+/// <param name="MinRisk">The gauge that tells how many risk dice must be taken at least.</param>
+/// <param name="Harder">The gauge that is added to the hits needed.</param>
+/// <param name="Complications">What each complication brings besides its usual effect.</param>
+public sealed record RollRule(
+    LocalText Name, List<string>? For = null, List<string>? Except = null, RuleCondition? When = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Hits = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int Advantage = 0,
+    string? MinRisk = null, string? Harder = null, List<Complication>? Complications = null);
+
+public sealed record RuleCondition(string Trait, int AtMost);
+
 /// <summary>A part of the sheet where the player adds as many lines as needed. Each has a name, and these fields.</summary>
 public sealed record EntryList(string Id, LocalText Name, List<EntryField>? Fields = null);
 
-/// <param name="Max">Of a number.</param>
+/// <param name="Max">Of a number, or how many boxes.</param>
 /// <param name="From">The groups where a trait is picked.</param>
-public sealed record EntryField(string Id, LocalText Name, EntryFieldType Type = EntryFieldType.Text, int? Max = null, List<string>? From = null);
+/// <param name="Over">Fields of the line, added up: these boxes are ticked by any damage above. A field may be there twice.</param>
+public sealed record EntryField(string Id, LocalText Name, EntryFieldType Type = EntryFieldType.Text, int? Max = null, List<string>? From = null,
+    List<string>? Over = null);
 
 [JsonConverter(typeof(JsonStringEnumConverter<EntryFieldType>))]
 public enum EntryFieldType
@@ -54,12 +100,17 @@ public enum EntryFieldType
     /// <summary>One of the traits of the sheet, or none.</summary>
     [JsonStringEnumMemberName("trait")]
     Trait,
+
+    /// <summary>Boxes to tick, one after the other.</summary>
+    [JsonStringEnumMemberName("boxes")]
+    Boxes,
 }
 
 /// <summary>Lines of a list that matter to the rolls made with a trait.</summary>
 /// <param name="Trait">The field that names this trait.</param>
 /// <param name="Value">The field that holds the number, or null when there is none.</param>
-public sealed record EntrySource(string List, string Trait, string? Value = null);
+/// <param name="Only">The field that tells, in words, when the line applies.</param>
+public sealed record EntrySource(string List, string Trait, string? Value = null, string? Only = null);
 
 public sealed record TraitGroup(string Id, LocalText Name, List<Trait> Traits, int Min = 0, int Max = 100, int Start = 0);
 
@@ -86,12 +137,16 @@ public enum GaugeType
     Boxes,
 }
 
-/// <param name="Max">Of points and boxes. Each character may have its own.</param>
+/// <param name="Max">Of points and boxes. Each character may have its own. Null for points without any.</param>
 /// <param name="PenaltyEvery">One less to every roll each time that many boxes are ticked.</param>
 /// <param name="Hinders">A ticked box puts the rolls at a disadvantage, until the player says otherwise.</param>
+/// <param name="HindersAtFirst">The same, but only until the player says that it is over.</param>
+/// <param name="Limit">The most that a character may have as their own maximum.</param>
+/// <param name="For">The trait without which this gauge is of no use, and hidden.</param>
 public sealed record Gauge(
     string Id, LocalText Name, GaugeType Type, int Start = 0, int? Max = null, int? PenaltyEvery = null, List<GaugeLevel>? Levels = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hinders = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Hinders = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HindersAtFirst = false, int? Limit = null, string? For = null);
 
 /// <param name="Penalty">Added to the rolls, so usually negative.</param>
 public sealed record GaugeLevel(LocalText Name, int Penalty = 0);
@@ -158,7 +213,8 @@ public sealed record RiskDice(
 public sealed record RiskLevel(LocalText Name, List<int> Dice);
 
 /// <param name="Fails">The roll fails, whatever the hits.</param>
-public sealed record Complication(LocalText Name, bool Fails = false);
+/// <param name="Gives">What it adds, by gauge id. A wound that no longer fits ticks the next one.</param>
+public sealed record Complication(LocalText Name, bool Fails = false, Dictionary<string, int>? Gives = null);
 
 /// <param name="Divide">What the score is divided by.</param>
 public sealed record SuccessLevel(LocalText Name, int Divide);
@@ -171,8 +227,10 @@ public sealed record Fumble(int From, int? Below = null);
 /// <param name="Limit">The most hits that count: a trait, or a group to pick from.</param>
 /// <param name="Divide">What the total is divided by.</param>
 /// <param name="Bonus">A bonus that the player claims or not. It replaces the free one.</param>
+/// <param name="Gives">The gauge of the team that receives the hits.</param>
 public sealed record Roll(
-    string Id, LocalText Name, string Dice, List<RollPart> Add, string? Limit = null, int Divide = 1, RollBonus? Bonus = null);
+    string Id, LocalText Name, string Dice, List<RollPart> Add, string? Limit = null, int Divide = 1, RollBonus? Bonus = null,
+    string? Gives = null);
 
 /// <param name="From">Lines of the sheet that remind the player of this bonus.</param>
 public sealed record RollBonus(LocalText Name, int Value, EntrySource? From = null);

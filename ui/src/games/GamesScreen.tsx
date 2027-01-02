@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { simplify } from '../ambiance/search';
 import type { Remote } from '../ambiance/useRemote';
 import { ExtraSetup } from '../extras/ExtraSetup';
 import { t } from '../i18n';
@@ -17,12 +18,15 @@ const noLore = new Map<string, never>();
 
 /** The games that are not role-playing: the list, and what presents the chosen one. */
 export function GamesScreen({ room, remote, onClose }: Props) {
-  const groups = byCategory(allGames(remote.extras));
-  const games = groups.flatMap((group) => group.games);
+  const [search, setSearch] = useState('');
+  const games = allGames(remote.extras);
+  const groups = byCategory(games.filter((game) => simplify(`${game.name} ${categoryName(game)}`).includes(simplify(search.trim()))));
+  const found = groups.flatMap((group) => group.games);
   const [key, setKey] = useState<string | null>(null);
+  const list = useRef<HTMLElement>(null);
   const [preparing, setPreparing] = useState(false);
   const chosen = games.find((game) => game.key === key); // It may have been removed since.
-  const shown = chosen ?? games[0];
+  const shown = chosen && found.includes(chosen) ? chosen : (found[0] ?? chosen ?? games[0]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [key, preparing]);
@@ -51,7 +55,22 @@ export function GamesScreen({ room, remote, onClose }: Props) {
           {t`Revenir à l'accueil`}
         </button>
       </header>
-      <nav className="games-list" aria-label={t`Autres jeux`}>
+      <nav ref={list} className="games-list" aria-label={t`Autres jeux`}>
+        <div className="games-search">
+          <input
+            type="search"
+            className="vg-input"
+            aria-label={t`Chercher un jeu`}
+            placeholder={t`Chercher un jeu`}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              list.current?.scrollTo(0, 0);
+              window.scrollTo(0, 0);
+            }}
+          />
+        </div>
+        {found.length === 0 && <p className="vg-quiet">{t`Aucun jeu ne correspond à la recherche.`}</p>}
         {groups.map((group) => (
           <section key={group.name}>
             <h2>{group.name}</h2>

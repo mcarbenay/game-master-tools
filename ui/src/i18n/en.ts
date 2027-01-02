@@ -714,6 +714,8 @@ export const en: Record<string, string> = {
   "Choisir un jeu": "Choose a game",
   "Cartes, dés, plateau : {0} jeux sur la table.": "Cards, dice, board: {0} games on the table.",
   "Tous les jeux": "All the games",
+  "Chercher un jeu": "Find a game",
+  "Aucun jeu ne correspond à la recherche.": "No game matches the search.",
   "Cartes": "Cards",
   "Plateau": "Board",
   "Jeux d'ambiance": "Party games",

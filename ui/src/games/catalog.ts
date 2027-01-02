@@ -3,7 +3,7 @@ import type { Remote } from '../ambiance/useRemote';
 import { BeloteSetup } from '../belote/BeloteSetup';
 import type { ExtraGame, ExtrasState } from '../extras/types';
 import { HorseSetup } from '../horses/HorseSetup';
-import { language, t } from '../i18n';
+import { language, locale, t } from '../i18n';
 import type { RoomState } from '../people/types';
 import { PokerSetup } from '../poker/PokerSetup';
 import { TarotSetup } from '../tarot/TarotSetup';
@@ -87,8 +87,8 @@ export const allGames = (extras: ExtrasState): GameSheet[] => [
   ),
 ];
 
-/** By category, in the order above. Those of unknown categories come last. */
+/** By category, in the order above, then by name. Those of unknown categories come last. */
 export const byCategory = (games: GameSheet[]) =>
   [...Object.values(categories), t`Autre`]
-    .map((name) => ({ name, games: games.filter((game) => categoryName(game) === name) }))
+    .map((name) => ({ name, games: games.filter((game) => categoryName(game) === name).sort((a, b) => a.name.localeCompare(b.name, locale)) }))
     .filter((group) => group.games.length > 0);

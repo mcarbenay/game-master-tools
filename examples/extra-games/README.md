@@ -10,11 +10,11 @@ avec un petit jeu de cartes : copie-le pour commencer le tien.
 | `server/games.json` | Les jeux, leurs noms, leurs options |
 | `server/` | Les règles, en C#. Un autre langage convient s'il suit les échanges ci-dessous |
 | `ui/` | La page du jeu, en React : la même pour les téléphones et pour l'écran partagé |
-| `build.sh` | Fabrique le fichier `.jeux` |
+| `build.sh` | Fabrique le fichier `.vgames` |
 
 ## Installer
 
-`./build.sh mes-jeux` fabrique `publication/mes-jeux.jeux` pour le Raspberry Pi. Il faut .NET 10,
+`./build.sh my-games` fabrique `publication/my-games.vgames` pour le Raspberry Pi. Il faut .NET 10,
 Node 22 et `zip`. Sur la table : Réglages, « Jeux ajoutés », « Installer un fichier de jeux ».
 Les jeux apparaissent à l'accueil, dans « Autres jeux ».
 

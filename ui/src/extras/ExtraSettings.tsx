@@ -52,7 +52,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
           {installing ? t`Installation…` : t`Installer un fichier de jeux`}
         </button>
       </div>
-      {/* No "accept": tablets do not know .jeux and would grey the file out. */}
+      {/* No "accept": tablets do not know .vgames and would grey the file out. */}
       <input
         ref={picker}
         type="file"

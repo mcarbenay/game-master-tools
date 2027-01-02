@@ -66,6 +66,9 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   montre le tapis, les mises et les cartes communes. La table distribue, compte les pots, même quand
   plusieurs joueurs sont à tapis, et fait monter les blindes. Le MJ peut passer le tour d'un téléphone
   qui ne répond pas, sans voir ses cartes.
+- **Jeux ajoutés** : d'autres applications peuvent fournir leurs propres jeux, installés depuis un fichier
+  dans les réglages. La table garde les joueurs, les écrans et la partie en cours.
+  [Comment en écrire un](examples/extra-games/README.md).
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance

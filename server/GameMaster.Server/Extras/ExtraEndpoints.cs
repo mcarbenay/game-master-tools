@@ -1,0 +1,48 @@
+using GameMaster.Server.Table;
+using Microsoft.AspNetCore.Mvc;
+
+namespace GameMaster.Server.Extras;
+
+public static class ExtraEndpoints
+{
+    public const string PagesPath = "/extras/pages";
+
+    /// <summary>What the pages of the games may use: the link with the table and its look.</summary>
+    public const string KitPath = "/kit";
+
+    public static void MapExtras(this WebApplication app)
+    {
+        // Under this path, only the game master gets an answer. The file is the raw body.
+        app.MapPost(TableEndpoints.Path + "/extras", (HttpRequest request, ExtraLibrary library, CancellationToken cancellation) =>
+            TableEndpoints.ExplainAsync(async () => new { Name = await library.InstallAsync(request.Body, cancellation) }))
+            .WithMetadata(new DisableRequestSizeLimitAttribute());
+
+        // The pages hold no secret: those of a match come through the live link.
+        app.MapGet(PagesPath + "/{match}/{**path}", async (string match, string path, HttpContext context, ExtraTable extra) =>
+        {
+            HttpResponseMessage? file;
+            try
+            {
+                file = await extra.PageAsync(match, path, context.RequestAborted);
+            }
+            catch (Exception exception) when (exception is CampaignException or HttpRequestException or OperationCanceledException)
+            {
+                return Results.StatusCode(StatusCodes.Status502BadGateway);
+            }
+            using (file)
+            {
+                if (file is not { IsSuccessStatusCode: true })
+                    return Results.NotFound();
+                IHeaderDictionary headers = context.Response.Headers;
+                // Code from elsewhere: even opened on its own, it is a stranger to the table and to its accounts.
+                headers.ContentSecurityPolicy = "sandbox allow-scripts allow-forms";
+                headers.AccessControlAllowOrigin = "*"; // Without which a stranger cannot load its own modules.
+                headers.XContentTypeOptions = "nosniff";
+                headers.CacheControl = "private, max-age=86400"; // Another match has another address.
+                return Results.Bytes(
+                    await file.Content.ReadAsByteArrayAsync(context.RequestAborted),
+                    file.Content.Headers.ContentType?.ToString() ?? "application/octet-stream");
+            }
+        });
+    }
+}

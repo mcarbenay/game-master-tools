@@ -2836,3 +2836,48 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
     animation: none;
   }
 }
+
+/* The games of other applications */
+
+.game > main:has(.extra-page) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+}
+
+.extra-page > iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  color-scheme: normal;
+}
+
+.extra-page > iframe[hidden] {
+  /* Kept in the page: a frame without a box would not start. */
+  height: 0 !important;
+  visibility: hidden;
+}
+
+.extra-common {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.extra-common > .extra-page > iframe {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  /* A touch is for the full screen. */
+  pointer-events: none;
+}
+
+.extra-common > .extra-page > :not(iframe) {
+  margin: 10vh auto;
+  width: fit-content;
+}
+
+.extra-address {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}

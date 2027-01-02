@@ -1,0 +1,87 @@
+body {
+  margin: 0;
+}
+
+.phone {
+  display: grid;
+  gap: 14px;
+}
+
+.phone h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.phone p {
+  margin: 0;
+}
+
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 84px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.card[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.card.is-small {
+  width: 1.8em;
+  height: 2.3em;
+  font-size: 1em;
+}
+
+.scores {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scores li {
+  display: grid;
+  grid-template-columns: 1fr auto auto 2ch;
+  align-items: center;
+  gap: 14px;
+}
+
+.scores li[data-winner='true'] > .card {
+  border-color: var(--brand-gold);
+  color: var(--brand-gold);
+}
+
+.scores strong {
+  text-align: right;
+}
+
+.common {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: 4vh;
+  min-height: 100vh;
+  font-size: 4vh;
+}
+
+.common h1 {
+  margin: 0;
+  font-size: 7vh;
+}

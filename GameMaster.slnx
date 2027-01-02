@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/extra-games/server/ExtraGames.csproj" />
+  </Folder>
   <Folder Name="/server/">
     <Project Path="server/GameMaster.Server/GameMaster.Server.csproj" />
   </Folder>

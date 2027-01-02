@@ -1873,3 +1873,58 @@ select.add {
   grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
+
+/* The PDFs of a game system. The whole section takes the files dropped on it. */
+.game-books {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 4px;
+  border-top: 2px solid var(--brand-night);
+}
+
+.game-books.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+  background: var(--soft);
+}
+
+.game-books h2 {
+  font: 700 1.375rem / 1.2 var(--font-display);
+}
+
+.game-books table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.game-books th {
+  text-align: left;
+}
+
+.game-books :is(th, td) {
+  padding: 8px 14px 8px 0;
+}
+
+.game-books tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.game-books td:first-child {
+  width: 42%;
+}
+
+.game-books td:first-child input {
+  width: 100%;
+}
+
+.game-books :is(th, td):last-child {
+  width: 1%;
+  padding-right: 0;
+}
+
+.game-books td:last-child .row {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}

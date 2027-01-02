@@ -1,4 +1,4 @@
-import { language } from './i18n';
+import { language, t } from './i18n';
 
 export interface Versioned {
   id: string;
@@ -263,6 +263,31 @@ export const systems = {
     withName<Pick<GameSystem, 'id' | 'name' | 'version'>>(await send('POST', '/api/systems', file)),
   remove: (id: string) => send('DELETE', `/api/systems/${id}`),
   fileAddress: (id: string) => `/api/systems/${id}/file`,
+};
+
+export type BookKind = 'rules' | 'companion';
+
+/** A PDF of a game system. */
+export interface Book extends Versioned {
+  game: string;
+  kind: BookKind;
+  visibleToPlayers: boolean;
+  /** Null when they could not be counted. */
+  pages: number | null;
+  /** False for scanned pages. */
+  searchable: boolean;
+  size: number;
+  path: string;
+  /** Whether its file is no longer in the library. */
+  missing: boolean;
+}
+
+export const bookAddress = (id: string) => `/api/books/${id}/file`;
+
+export const uploadBook = async (file: File, game: string) => {
+  // Said before sending a hundred megabytes for nothing.
+  if (!file.name.toLowerCase().endsWith('.pdf')) throw new HttpError(400, t`ce n’est pas un PDF.`);
+  return send<Book>('PUT', `/api/books/files/${game}/${encodeURIComponent(file.name)}`, file);
 };
 
 /** A map exported by Dungeondraft and others, with its picture inside. */

@@ -35,6 +35,9 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Systèmes de jeu** : des packs à importer, qui disent de quoi une fiche est faite et comment
   se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e, Shadowrun 5e et Shadowrun Anarchy 2.0 sont fournis ;
   [PACKS.md](PACKS.md) explique comment en écrire un. Le pack part avec la campagne.
+- **Livres** : les PDF de règles et de companions, rangés par système de jeu et partagés par toutes ses
+  campagnes. L'atelier compte les pages et reconnaît les scans, où l'on ne pourra pas chercher. Chaque livre est
+  visible ou non des joueurs, réglage qui servira à la consultation sur la table, à venir.
 - **Couvertures** : les campagnes sont des livres sur une étagère. La couverture se choisit dans
   « Présentation », parmi les images de la campagne.
 - **Équipes** : la table envoie une copie de chaque équipe après les parties. On y relit les
@@ -44,7 +47,7 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Aide d'une IA** : Claude lit une campagne, cherche les incohérences, prépare et étoffe du
   contenu. Il écrit directement ; « Changements de l'IA » montre l'avant et l'après, et revient en arrière.
 
-À venir : envoi vers la table.
+À venir : envoi vers la table, et consultation des livres pendant la partie.
 
 ## Installer avec Komodo
 
@@ -127,6 +130,9 @@ supprime jamais un fichier existant.
 - Images : JPEG, PNG, WebP, GIF, AVIF. Sons : WAV, MP3, FLAC, OGG, Opus, M4A, AAC.
 - Si le NAS est monté après le démarrage de la pile, redémarrer la pile.
 
+Les PDF envoyés depuis « Livres » vont dans `livres/`, un dossier par jeu. Un PDF copié à la main dans ce
+dossier n'est pas pris : il faut l'envoyer depuis la page. Retirer un livre laisse son fichier en place.
+
 ## Passer une campagne à un autre atelier
 
 « Exporter la campagne », dans la page Présentation, télécharge un fichier `.vcampaign`.
@@ -137,6 +143,8 @@ supprime jamais un fichier existant.
 
 Il n'y a pas de fusion. Les médias déjà présents ne sont pas copiés une seconde fois, et
 gardent leur nom et leurs mots-clés d'ici.
+
+Les livres ne sont pas dans le fichier : ils sont lourds, et chacun a les siens.
 
 Le fichier est un zip : les textes dans `campagne.json`, les images et les sons dans
 `medias/`. À l'import, il attend dans le dossier temporaire du conteneur : prévoir sa

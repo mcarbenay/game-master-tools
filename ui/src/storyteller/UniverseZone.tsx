@@ -156,7 +156,7 @@ function ScenarioSheet({ session, ...links }: SheetProps & { session: SessionTex
 function EntrySheet({ entry, shown, send, ...links }: SheetProps & Pick<Props, 'shown' | 'send'> & { entry: LoreEntry }) {
   const rolls = linesOf(entry.rolls);
   const images = (entry.imageIds ?? []).map(
-    (id, index): Media => ({ id, kind: 'image', name: index === 0 ? entry.name : `${entry.name} ${index + 1}`, address: `/table/entries/${entry.id}/images/${id}`, seconds: null, portrait: false }),
+    (id, index): Media => ({ id, kind: 'image', name: index === 0 ? entry.name : `${entry.name} ${index + 1}`, address: `/table/entries/${entry.id}/images/${id}`, seconds: null, portrait: false, pawn: false }),
   );
   return (
     <>

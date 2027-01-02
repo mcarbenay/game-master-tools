@@ -22,6 +22,8 @@ export interface ShownMap {
   rows: number;
   image: string | null;
   rooms: ShownRoom[];
+  /** The last ones lie above the others. */
+  items: ShownItem[];
   tokens: ShownToken[];
 }
 
@@ -40,6 +42,35 @@ export interface ShownToken {
   x: number;
   y: number;
   player: boolean;
+  /** Address of its picture. */
+  image: string | null;
+  states: TokenState[];
+}
+
+/** Something that helps or hinders someone for a while. */
+export interface TokenState {
+  id: string;
+  name: string;
+  good: boolean;
+  /** Made up by the game master. */
+  own: boolean;
+}
+
+/** A table, a lamp, a chest. */
+export interface ShownItem {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The cells it takes, once turned: ['##', '#.'] for a corner. */
+  shape: string[];
+  /** Of its picture, in quarters, clockwise. */
+  turns: number;
+  image: string | null;
+  /** Whether nobody can stand there. */
+  blocking: boolean;
 }
 
 export interface ShownPicture {

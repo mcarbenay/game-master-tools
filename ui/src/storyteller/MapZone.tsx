@@ -1,10 +1,13 @@
 import { useState, type MouseEvent } from 'react';
 import type { Send } from '../ambiance/useRemote';
-import { areaStyle, gridStyle, shortName, tokenStyle } from '../people/mapPlaces';
+import { ItemDrawing } from '../people/ItemDrawing';
+import { areaStyle, gridStyle, tokenStyle } from '../people/mapPlaces';
+import { Pawn } from '../people/Pawn';
 import { PlayersMap } from '../people/PlayersMap';
 import type { RoomState, ScreenMode } from '../people/types';
 import type { MapsState, OpenMap } from '../table/types';
 import { t } from '../i18n';
+import { TokenPanel } from './TokenPanel';
 
 const modes: { id: ScreenMode; label: string }[] = [
   { id: 'map', label: t`Carte` },
@@ -13,33 +16,65 @@ const modes: { id: ScreenMode; label: string }[] = [
   { id: 'black', label: t`Noir` },
 ];
 
+/** What the next touch on the map will place. For a new item, the id of what it is. */
+interface Held {
+  kind: 'token' | 'item' | 'new';
+  id: string;
+}
+
 /** Beyond, buttons would fill the screen. */
 const MAX_BUTTONS = 5;
 
 /** The map on the table, and what the players see. */
-export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState; maps: MapsState; send: Send }) {
+export function MapZone({ room, maps: { maps, open, items, states }, send }: { room: RoomState; maps: MapsState; send: Send }) {
   const [asPlayers, setAsPlayers] = useState(false);
-  const [heldId, setHeldId] = useState<string | null>(null);
-  const held = open?.tokens.find((token) => token.id === heldId);
+  const [held, setHeld] = useState<Held | null>(null);
+  /** The cell touched, where an item leaves no room. */
+  const [refused, setRefused] = useState<{ x: number; y: number; by: string } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const token = held?.kind === 'token' ? open?.tokens.find((one) => one.id === held.id) : undefined;
+  const item = held?.kind === 'item' ? open?.items.find((one) => one.id === held.id) : undefined;
+  const added = held?.kind === 'new' ? items.find((one) => one.id === held.id) : undefined;
+  const heldName = (token ?? item ?? added)?.name;
+
+  const hold = (next: Held | null) => {
+    setRefused(null);
+    setHeld(next);
+    if (next?.kind !== 'new') setAdding(false);
+  };
+
+  const place = (x: number, y: number) => {
+    if (!open || !held) return;
+    if (added) return void send('LayItem', open.id, added.id, x, y); // Still held: chairs come in numbers.
+    if (item) {
+      void send('MoveItem', open.id, item.id, x, y);
+    } else if (token) {
+      const by = blockerAt(open, x, y)?.name;
+      if (by) return setRefused({ x, y, by });
+      void send('MoveToken', open.id, token.id, x, y, false);
+    }
+    hold(null);
+  };
 
   const choose = (id: string) => {
-    setHeldId(null);
+    hold(null);
     void send('OpenMap', id);
   };
 
   const preview = (players: boolean) => {
-    setHeldId(null);
+    hold(null);
     setAsPlayers(players);
   };
 
   const hint = () => {
     if (!open) return maps.length > 0 ? t`Choisis une carte pour la poser sur la table.` : t`Aucune carte ici. Elles se dessinent dans l'atelier.`;
-    if (open.rooms.length === 0)
-      return t`Cette carte n'a pas de pièces, donc les joueurs n'en voient rien. Dessine-les dans l'atelier.`;
-    if (held) return t`Touche la case où placer ${held.name}.`;
+    if (added) return t`Touche chaque case où poser ${added.name}.`;
+    if (heldName) return t`Touche la case où placer ${heldName}.`;
     return asPlayers
       ? t`Voilà ce que les joueurs voient quand la carte est à l'écran.`
-      : t`Touche une pièce pour la révéler ou la cacher, un pion pour le déplacer.`;
+      : open.rooms.length === 0
+        ? t`Cette carte n'a pas de pièces : les joueurs la voient en entier. Touche un pion ou un objet pour le déplacer ou le cacher.`
+        : t`Touche une pièce pour la révéler ou la cacher, un pion ou un objet pour le déplacer.`;
   };
 
   return (
@@ -75,12 +110,9 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
       {open && !asPlayers && (
         <MasterMap
           map={open}
-          heldId={held?.id ?? null}
-          onHold={setHeldId}
-          onPlace={(x, y) => {
-            setHeldId(null);
-            void send('MoveToken', open.id, held!.id, x, y);
-          }}
+          held={heldName ? held : null}
+          onHold={hold}
+          onPlace={place}
           onRoom={(id, visible) => void send('ShowRoom', open.id, id, visible)}
         />
       )}
@@ -92,6 +124,73 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
       <p className="vg-quiet" role="status">
         {hint()}
       </p>
+      {open && token && refused && (
+        <div className="notice" role="alert">
+          <p>{t`${refused.by} prend cette case.`}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="vg-button"
+              onClick={() => {
+                void send('MoveToken', open.id, token.id, refused.x, refused.y, true);
+                hold(null);
+              }}
+            >
+              {t`Y placer ${token.name} quand même`}
+            </button>
+          </div>
+        </div>
+      )}
+      {open && token && <TokenPanel key={token.id} mapId={open.id} token={token} states={states} send={send} onDone={() => hold(null)} />}
+      {open && item && (
+        <section className="card map-panel" aria-label={t`Objet ${item.name}`}>
+          <div className="zone-head">
+            <h3>{item.name}</h3>
+            <div className="actions">
+              <button type="button" className="vg-button" onClick={() => void send('TurnItem', open.id, item.id)}>
+                {t`Tourner`}
+              </button>
+              <button type="button" className="vg-button" aria-pressed={item.hidden} onClick={() => void send('HideOnMap', open.id, item.id, !item.hidden)}>
+                {t`Caché aux joueurs`}
+              </button>
+              <button
+                type="button"
+                className="vg-button is-danger"
+                onClick={() => {
+                  void send('RemoveItem', open.id, item.id);
+                  hold(null);
+                }}
+              >
+                {t`Retirer`}
+              </button>
+              <button type="button" className="vg-button is-primary" onClick={() => hold(null)}>
+                {t`Terminé`}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+      {open && !asPlayers && items.length > 0 && !token && !item && (
+        <div className="vg-group" role="group" aria-label={t`Objets à poser`}>
+          <button
+            type="button"
+            className="vg-button"
+            aria-expanded={adding}
+            onClick={() => {
+              hold(null);
+              setAdding(!adding);
+            }}
+          >
+            {adding ? t`Terminé` : t`Poser un objet`}
+          </button>
+          {adding &&
+            items.map(({ id, name }) => (
+              <button key={id} type="button" className="vg-button" aria-pressed={id === added?.id} onClick={() => hold({ kind: 'new', id })}>
+                {name}
+              </button>
+            ))}
+        </div>
+      )}
       {open?.image && !open.players.image && (
         <p className="notice">
           {t`Les joueurs voient les pièces sans l'image, que la table ne sait pas découper. Dans l'atelier, choisis une image JPEG, PNG ou WebP.`}
@@ -155,17 +254,24 @@ export function MapZone({ room, maps: { maps, open }, send }: { room: RoomState;
   );
 }
 
+/** What leaves no room in the cell under a point. */
+const blockerAt = ({ items, columns, rows }: OpenMap, x: number, y: number) =>
+  items.find(({ blocking, shape, x: left, y: top }) => {
+    const column = Math.floor(x * columns) - Math.round(left * columns);
+    const row = Math.floor(y * rows) - Math.round(top * rows);
+    return blocking && shape[row]?.[column] === '#';
+  });
+
 interface MasterMapProps {
   map: OpenMap;
-  /** The token being moved. */
-  heldId: string | null;
-  onHold: (id: string) => void;
+  held: Held | null;
+  onHold: (held: Held) => void;
   onPlace: (x: number, y: number) => void;
   onRoom: (id: string, visible: boolean) => void;
 }
 
 /** Everything on the map, hidden or not. */
-function MasterMap({ map, heldId, onHold, onPlace, onRoom }: MasterMapProps) {
+function MasterMap({ map, held, onHold, onPlace, onRoom }: MasterMapProps) {
   const place = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     onPlace((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
@@ -188,6 +294,20 @@ function MasterMap({ map, heldId, onHold, onPlace, onRoom }: MasterMapProps) {
         </button>
       ))}
       <div className="vg-grid" />
+      {map.items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={`map-object${item.visible ? '' : ' is-hidden'}${item.id === held?.id ? ' is-chosen' : ''}`}
+          style={areaStyle(item)}
+          title={item.name}
+          aria-pressed={item.id === held?.id}
+          aria-label={item.visible ? t`Objet ${item.name}` : t`Objet ${item.name}, caché des joueurs`}
+          onClick={() => onHold({ kind: 'item', id: item.id })}
+        >
+          <ItemDrawing {...item} />
+        </button>
+      ))}
       {map.tokens.map((token) => (
         <button
           key={token.id}
@@ -195,16 +315,14 @@ function MasterMap({ map, heldId, onHold, onPlace, onRoom }: MasterMapProps) {
           className={token.visible ? 'token' : 'token is-hidden'}
           style={tokenStyle(token, map)}
           title={token.name}
-          aria-pressed={token.id === heldId}
+          aria-pressed={token.id === held?.id}
           aria-label={token.visible ? t`Pion ${token.name}` : t`Pion ${token.name}, caché des joueurs`}
-          onClick={() => onHold(token.id)}
+          onClick={() => onHold({ kind: 'token', id: token.id })}
         >
-          <span className={`vg-pawn${token.player ? ' is-players' : ''}${token.id === heldId ? ' is-chosen' : ''}`}>
-            {shortName(token.name)}
-          </span>
+          <Pawn {...token} chosen={token.id === held?.id} />
         </button>
       ))}
-      {heldId && <button type="button" className="board-target" aria-label={t`Choisir la case d'arrivée`} onClick={place} />}
+      {held && <button type="button" className="board-target" aria-label={t`Choisir la case d'arrivée`} onClick={place} />}
     </div>
   );
 }

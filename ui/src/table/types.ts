@@ -1,6 +1,6 @@
 import type { LocalText } from '../characters/types';
 import type { TeamSummary } from '../teams/types';
-import type { ShownMap, ShownRoom, ShownToken } from '../people/types';
+import type { ShownItem, ShownMap, ShownRoom, ShownToken, TokenState } from '../people/types';
 import { say } from '../characters/useSystem';
 import { t } from '../i18n';
 
@@ -31,6 +31,16 @@ export interface MapsState {
   maps: { id: string; name: string }[];
   /** The map on the table. */
   open: OpenMap | null;
+  /** What can be laid on it. */
+  items: { id: string; name: string }[];
+  /** What can be put around a token. */
+  states: TokenState[];
+}
+
+/** hidden: even in a room that the players see. visible: what they see in the end. */
+interface Secrecy {
+  hidden: boolean;
+  visible: boolean;
 }
 
 export interface OpenMap {
@@ -40,7 +50,8 @@ export interface OpenMap {
   rows: number;
   image: string | null;
   rooms: (ShownRoom & { visible: boolean })[];
-  tokens: (ShownToken & { visible: boolean })[];
+  items: (ShownItem & Secrecy)[];
+  tokens: (ShownToken & Secrecy)[];
   players: ShownMap;
 }
 

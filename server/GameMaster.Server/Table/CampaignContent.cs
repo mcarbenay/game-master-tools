@@ -24,7 +24,8 @@ public sealed partial record CampaignContent(
     IReadOnlyList<CampaignContent.Media> Medias,
     IReadOnlyList<CampaignContent.LoreEntry>? Lore = null,
     IReadOnlyList<CampaignContent.Map>? Maps = null,
-    SystemPack? System = null)
+    SystemPack? System = null,
+    IReadOnlyList<CampaignContent.MapItem>? MapItems = null)
 {
     public const string FileName = "campagne.json";
     private const int KnownFormat = 1;
@@ -57,23 +58,35 @@ public sealed partial record CampaignContent(
     /// <param name="Start">Where the tokens of the players are at first.</param>
     public sealed record Map(
         string Id, string Name, string? ImageId, int Columns, int Rows,
-        IReadOnlyList<MapRoom> Rooms, IReadOnlyList<MapToken> Tokens, MapPoint? Start = null);
+        IReadOnlyList<MapRoom> Rooms, IReadOnlyList<MapToken> Tokens, MapPoint? Start = null, IReadOnlyList<PlacedItem>? Items = null);
 
     /// <summary>Measures go from 0 to 1 across the map.</summary>
     /// <param name="Visible">Whether the players see it from the start.</param>
     public sealed record MapRoom(string Id, string Name, double X, double Y, double Width, double Height, bool Visible);
 
     /// <summary>Someone other than the players. Its point is the top left corner of its cell.</summary>
-    public sealed record MapToken(string Id, string Name, double X, double Y);
+    /// <param name="EntryId">The entry that gives its picture. Null in the files of an older workshop.</param>
+    /// <param name="Hidden">Whether the players miss it at first, even in a room that they see.</param>
+    public sealed record MapToken(string Id, string Name, double X, double Y, string? EntryId = null, bool Hidden = false);
+
+    /// <summary>A table, a lamp, a chest, described once for all the maps.</summary>
+    /// <param name="Shape">The cells it takes, row by row: <c>["##", "#."]</c> for a corner.</param>
+    /// <param name="Blocking">Whether nobody can stand there.</param>
+    public sealed record MapItem(string Id, string Name, IReadOnlyList<string> Shape, string? ImageId, bool Blocking);
+
+    /// <summary>Its point is the top left corner of the cells it takes once turned.</summary>
+    /// <param name="Turns">Quarters of a turn, clockwise.</param>
+    public sealed record PlacedItem(string Id, string ItemId, double X, double Y, int Turns = 0, bool Hidden = false);
 
     /// <param name="Type">"pnj", "lieu", "groupe" or "secret".</param>
     /// <param name="Text">Markdown. A link to another entry is written <c>[@Name](fiche:id)</c>.</param>
     /// <param name="KnownToPlayers">They may see its name, never its texts.</param>
     /// <param name="Rolls">Useful rolls, one per line.</param>
     /// <param name="ImageIds">Null in the files of an older workshop.</param>
+    /// <param name="PawnId">The picture that stands for it on the maps, or null.</param>
     public sealed record LoreEntry(
         string Id, string Type, string Name, string Text = "", bool KnownToPlayers = false, string Acting = "", string Rolls = "",
-        IReadOnlyList<string>? ImageIds = null);
+        IReadOnlyList<string>? ImageIds = null, string? PawnId = null);
 
     /// <param name="General">For when the game takes an unexpected turn.</param>
     /// <param name="Light">Null leaves the lamps as they are.</param>
@@ -123,7 +136,8 @@ public sealed partial record CampaignContent(
             if (content is not null
                 && Identifier().IsMatch(content.Campaign.Id)
                 && content.Medias.All(media => MediaFileName().IsMatch(media.FileName))
-                && (content.Maps ?? []).All(map => map is { Columns: > 0, Rows: > 0 }))
+                && (content.Maps ?? []).All(map => map is { Columns: > 0, Rows: > 0 })
+                && (content.MapItems ?? []).All(item => ItemShape.IsValid(item.Shape)))
                 return content;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)

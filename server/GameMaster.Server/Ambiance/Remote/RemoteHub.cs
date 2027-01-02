@@ -181,6 +181,7 @@ public sealed class RemoteHub(
     public Task RenameMedia(string teamId, string mediaId, string name) => TellErrors(() => Do(() => medias.Rename(teamId, mediaId, name)));
     public Task RemoveMedia(string teamId, string mediaId) => TellErrors(() => Do(() => medias.Remove(teamId, mediaId)));
     public Task SetPortrait(string teamId, string mediaId) => TellErrors(() => Do(() => medias.SetPortrait(teamId, mediaId)));
+    public Task SetPawn(string teamId, string mediaId, bool chosen) => TellErrors(() => Do(() => medias.SetPawn(teamId, mediaId, chosen)));
     public Task ShowPicture(string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId)));
     public Task ShowEntryPicture(string entryId, string mediaId) => TellErrors(() => Do(() => room.ShowPicture(mediaId, entryId)));
     public void FocusPicture(string? mediaId) => room.FocusPicture(mediaId);
@@ -219,7 +220,19 @@ public sealed class RemoteHub(
     public void SetScreen(ScreenMode mode) => room.Screen = mode;
     public Task OpenMap(string mapId) => TellErrors(() => Do(() => maps.Open(mapId)));
     public Task ShowRoom(string mapId, string roomId, bool visible) => TellErrors(() => Do(() => maps.ShowRoom(mapId, roomId, visible)));
-    public Task MoveToken(string mapId, string tokenId, double x, double y) => TellErrors(() => Do(() => maps.MoveToken(mapId, tokenId, x, y)));
+
+    /// <param name="anyway">Even where an item leaves no room.</param>
+    public Task MoveToken(string mapId, string tokenId, double x, double y, bool anyway) =>
+        TellErrors(() => Do(() => maps.MoveToken(mapId, tokenId, x, y, anyway)));
+
+    public Task HideOnMap(string mapId, string id, bool hidden) => TellErrors(() => Do(() => maps.Hide(mapId, id, hidden)));
+    public Task LayItem(string mapId, string itemId, double x, double y) => TellErrors(() => Do(() => maps.LayItem(mapId, itemId, x, y)));
+    public Task MoveItem(string mapId, string id, double x, double y) => TellErrors(() => Do(() => maps.MoveItem(mapId, id, x, y)));
+    public Task TurnItem(string mapId, string id) => TellErrors(() => Do(() => maps.TurnItem(mapId, id)));
+    public Task RemoveItem(string mapId, string id) => TellErrors(() => Do(() => maps.RemoveItem(mapId, id)));
+    public Task SetState(string mapId, string tokenId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetState(mapId, tokenId, stateId, on)));
+    public Task AddState(string mapId, string tokenId, string name, bool good) => TellErrors(() => Do(() => maps.AddState(mapId, tokenId, name, good)));
+    public Task RemoveState(string stateId) => TellErrors(() => Do(() => maps.RemoveState(stateId)));
     public Task RenameCharacter(string characterId, string name) => TellErrors(() => Do(() => teams.RenameCharacter(characterId, name)));
     public Task SetTrait(string characterId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(characterId, traitId, value)));
     public Task SetGauge(string characterId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(characterId, gaugeId, state)));

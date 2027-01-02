@@ -40,6 +40,10 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         ambiance["music"] = new JsonObject { ["mode"] = "jouer", ["mediaId"] = _media, ["volume"] = 40 };
         await PutAsync($"{_campaign}/ambiances/{Id(ambiance)}", ambiance);
         JsonNode map = await PostAsync($"{_campaign}/maps", new { name = "Plan" });
+        string table = Id(await PostAsync($"{_campaign}/map-items", new { name = "Table", shape = new[] { "##" } }));
+        map["items"] = new JsonArray(new JsonObject { ["id"] = "o1", ["itemId"] = table, ["x"] = 0, ["y"] = 0 });
+        map["tokens"] = new JsonArray(new JsonObject { ["id"] = "t1", ["name"] = "Anselme", ["x"] = 0, ["y"] = 0, ["entryId"] = _curate });
+        await PutAsync($"{_campaign}/maps/{Id(map)}", map);
         JsonNode session = await PostAsync($"{_campaign}/sessions", new { name = "Un", position = 1 });
         JsonNode scene = await PostAsync($"{_campaign}/scenes", new { name = "Descente", sessionId = Id(session), position = 1 });
         scene["ambianceId"] = Id(ambiance);
@@ -129,7 +133,10 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
         JsonNode scene = (await ListAsync(copy, "scenes"))[0]!;
         Assert.Equal(curate, (string?)scene["loreIds"]![0]);
         Assert.Equal(Id(scene), (string?)scene["nextIds"]![0]);
-        Assert.Equal(Id((await ListAsync(copy, "maps"))[0]!), (string?)scene["mapId"]);
+        JsonNode map = (await ListAsync(copy, "maps"))[0]!;
+        Assert.Equal(Id(map), (string?)scene["mapId"]);
+        Assert.Equal(curate, (string?)map["tokens"]![0]!["entryId"]);
+        Assert.Equal(Id((await ListAsync(copy, "map-items"))[0]!), (string?)map["items"]![0]!["itemId"]);
         Assert.Equal(Id((await ListAsync(copy, "sessions"))[0]!), (string?)scene["sessionId"]);
         Assert.Equal(_media, Id((await ListAsync(copy, "media"))[0]!));
         Assert.Single(await CampaignsAsync($"{_name} (copie)"), campaign => Id(campaign) == copy);
@@ -205,7 +212,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     private async Task<string> ContentAsync(string id)
     {
         StringBuilder content = new();
-        foreach (string list in (string[])["lore", "ambiances", "maps", "sessions", "scenes", "media"])
+        foreach (string list in (string[])["lore", "ambiances", "maps", "map-items", "sessions", "scenes", "media"])
         {
             foreach (JsonNode? document in (await ListAsync(id, list)).OrderBy(document => Id(document!)))
             {

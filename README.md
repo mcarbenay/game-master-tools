@@ -93,6 +93,10 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance
   à l'autre, même si la campagne est réinstallée ; la retirer de la table l'efface.
+  Le MJ y pose, tourne ou retire des objets en cours de partie ; un objet qu'on ne traverse pas
+  refuse un pion, sauf si le MJ insiste. Un pion montre l'image choisie pour lui, sinon le portrait, et peut
+  être caché aux joueurs. Ses états se lisent en pastilles sur son bord, les bonus en haut, les malus en
+  bas : seize sont fournis, le MJ ajoute les siens. Ceux d'un personnage de joueur le suivent de carte en carte.
 - **Lumière** : lancer une scène donne ses couleurs (une à trois) et son mouvement (bougie, flammes, orage,
   respiration, eau) aux lampes [WLED](https://kno.wled.ge) de la table. Elles se cherchent et
   s'ajoutent dans les réglages. Le rôle « Éclairage d'ambiance » se donne à un WLED entier ou à
@@ -223,7 +227,7 @@ augmente à chaque fusion (`tools/version.sh`).
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
 - `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.
-- `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
+- `server/GameMaster.Server/Maps` : la carte ouverte, ses objets, les états des pions et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Locks` : les codes de la table et du contenu privé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur

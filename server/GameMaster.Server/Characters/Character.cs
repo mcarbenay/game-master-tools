@@ -32,6 +32,15 @@ public sealed class Character
     /// <summary>Id of the chosen picture, or null for the first one.</summary>
     public string? Portrait { get; set; }
 
+    /// <summary>Id of the picture that stands for them on the maps, or null for the portrait.</summary>
+    public string? Pawn { get; set; }
+
+    /// <summary>Ids of what helps or hinders them, from one map to the next. See <see cref="Maps.TokenStates"/>.</summary>
+    public List<string> States { get; set; } = [];
+
+    [JsonIgnore]
+    public Media? PawnMedia => Medias.Find(media => media.Id == Pawn && media.Kind == MediaKind.Image) ?? PortraitMedia;
+
     [JsonIgnore]
     public Media? PortraitMedia => Medias.Find(media => media.Id == Portrait && media.Kind == MediaKind.Image)
         ?? Medias.Find(media => media.Kind == MediaKind.Image);

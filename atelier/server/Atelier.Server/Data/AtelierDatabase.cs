@@ -32,6 +32,7 @@ public sealed class AtelierDatabase
         Sessions = new(_database.GetCollection<Session>("sessions"));
         Scenes = new(_database.GetCollection<Scene>("scenes"));
         Maps = new(_database.GetCollection<GameMap>("maps"));
+        MapItems = new(_database.GetCollection<MapItem>("mapItems"));
         Systems = _database.GetCollection<StoredPack>("systems");
         Teams = _database.GetCollection<StoredTeam>("teams");
         TeamFiles = _database.GetCollection<TeamFile>("teamFiles");
@@ -55,6 +56,8 @@ public sealed class AtelierDatabase
     public VersionedCollection<Scene> Scenes { get; }
 
     public VersionedCollection<GameMap> Maps { get; }
+
+    public VersionedCollection<MapItem> MapItems { get; }
 
     /// <summary>The packs imported by people.</summary>
     public IMongoCollection<StoredPack> Systems { get; }
@@ -87,6 +90,7 @@ public sealed class AtelierDatabase
         await IndexByCampaignAsync<Session>("sessions");
         await IndexByCampaignAsync<Scene>("scenes");
         await IndexByCampaignAsync<GameMap>("maps");
+        await IndexByCampaignAsync<MapItem>("mapItems");
         await TeamFiles.Indexes.CreateOneAsync(new CreateIndexModel<TeamFile>(Builders<TeamFile>.IndexKeys.Ascending(file => file.TeamId)));
         await AssistantChanges.Indexes.CreateOneAsync(new CreateIndexModel<AssistantChange>(
             Builders<AssistantChange>.IndexKeys.Ascending(change => change.CampaignId).Descending(change => change.At)));

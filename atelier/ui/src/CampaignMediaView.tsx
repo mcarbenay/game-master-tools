@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
-import type { Ambiance, Campaign, GameMap, LoreEntry, Media, MediaKind, Scene } from './api';
+import type { Ambiance, Campaign, GameMap, LoreEntry, MapItem, Media, MediaKind, Scene } from './api';
 import { soundsOf } from './ambianceSounds';
 import { useAttempt } from './feedback';
 import { KindFilter } from './KindFilter';
@@ -17,10 +17,11 @@ interface Props {
   ambiances: Ambiance[];
   scenes: Scene[];
   maps: GameMap[];
+  mapItems: MapItem[];
   lore: LoreEntry[];
 }
 
-export function CampaignMediaView({ root, campaign, medias, ambiances, scenes, maps, lore }: Props) {
+export function CampaignMediaView({ root, campaign, medias, ambiances, scenes, maps, mapItems, lore }: Props) {
   const [kind, setKind] = useState<MediaKind | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [failed, attempt] = useAttempt();
@@ -30,6 +31,7 @@ export function CampaignMediaView({ root, campaign, medias, ambiances, scenes, m
     ...ambiances.filter((ambiance) => soundsOf(ambiance).has(media.id)),
     ...scenes.filter((scene) => scene.imageId === media.id),
     ...maps.filter((map) => map.imageId === media.id),
+    ...mapItems.filter((item) => item.imageId === media.id),
     ...lore.filter((entry) => entry.imageIds.includes(media.id)),
   ];
   const visible = medias.entries

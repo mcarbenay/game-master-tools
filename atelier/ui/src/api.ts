@@ -44,6 +44,8 @@ export interface LoreEntry extends Versioned {
   rolls: string;
   /** Among the medias of the campaign. */
   imageIds: string[];
+  /** The one of them that stands for it on the maps. */
+  pawnId: string | null;
 }
 
 export type MediaKind = 'image' | 'musique' | 'fond' | 'effet';
@@ -121,6 +123,30 @@ export interface MapRoom extends MapPoint {
 export interface MapToken extends MapPoint {
   id: string;
   name: string;
+  /** The entry of the lore that it stands for. */
+  entryId?: string | null;
+  /** Whether the players miss it at first, even in a room that they see. */
+  hidden?: boolean;
+}
+
+/** A table, a lamp, a chest: described once in the campaign, then laid on its maps as often as needed. */
+export interface MapItem extends Versioned {
+  campaignId: string;
+  /** The cells it takes, row by row: ['##', '#.'] for a corner. */
+  shape: string[];
+  /** Null for a plain drawing of its shape. */
+  imageId: string | null;
+  /** Whether nobody can stand there. */
+  blocking: boolean;
+}
+
+/** Its point is the top left corner of the cells it takes once turned. */
+export interface PlacedItem extends MapPoint {
+  id: string;
+  itemId: string;
+  /** Quarters of a turn, clockwise, from 0 to 3. */
+  turns: number;
+  hidden: boolean;
 }
 
 export interface GameMap extends Versioned {
@@ -132,6 +158,8 @@ export interface GameMap extends Versioned {
   rooms: MapRoom[];
   start: MapPoint;
   tokens: MapToken[];
+  /** The last ones lie above the others. */
+  items: PlacedItem[];
 }
 
 export interface LibraryStatus {

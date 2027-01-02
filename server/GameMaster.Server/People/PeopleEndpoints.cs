@@ -1,4 +1,5 @@
 using GameMaster.Server.Characters;
+using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.StaticFiles;
 
@@ -46,6 +47,8 @@ public static class PeopleEndpoints
         app.MapGet(Room.ImageAddress, (HttpContext context, Room room) => context.Picture(room.ImagePath));
         app.MapGet(Room.EntryImageAddress + "/{id}", (string id, HttpContext context, Room room) => context.Picture(room.EntryImagePath(id)));
         app.MapGet(Room.MapImageAddress, (HttpContext context, Room room) => context.Picture(room.DrawMap()));
+
+        app.MapGet(Room.MapPictureAddress + "{id}", (string id, HttpContext context, Room room) => TableEndpoints.Small(context, room.MapPicture(id)));
 
         // The rules of the game hold no secret.
         app.MapGet(CharacterTable.SystemAddress, (CharacterTable characters) =>

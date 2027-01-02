@@ -127,6 +127,8 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void RemoveMedia(string mediaId) => Explain(() => medias.Remove(medias.TeamOf(mediaId), mediaId, Me));
     public void SetPortrait(string mediaId) => Explain(() => medias.SetPortrait(medias.TeamOf(mediaId), mediaId, Me));
 
+    public void SetPawn(string mediaId, bool chosen) => Explain(() => medias.SetPawn(medias.TeamOf(mediaId), mediaId, chosen, Me));
+
     public RollAnswer Roll(RollRequest request)
     {
         RollAnswer? answer = null;

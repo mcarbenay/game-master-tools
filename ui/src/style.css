@@ -730,7 +730,7 @@ input[type='checkbox'] {
 
 .board > .vg-room {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   padding: 6px 8px;
   overflow: hidden;
   color: var(--text);
@@ -793,15 +793,153 @@ button.token {
   opacity: 0.6;
 }
 
-.token > .vg-pawn {
-  width: 84%;
-  border: 2px solid var(--map-ground);
-  font-size: max(11px, 36cqw / var(--columns));
+/* The badges of the states go a little beyond the cell. */
+.pawn {
+  width: 96%;
+  height: 96%;
+  overflow: visible;
 }
 
 /* A finger needs more than the cell of a large map. */
-button.token > .vg-pawn {
+button.token > .pawn {
   min-width: 28px;
+  min-height: 28px;
+}
+
+.pawn-edge {
+  fill: var(--map-ground);
+}
+
+.pawn-plain {
+  fill: var(--pawn-foes);
+}
+
+.is-players > .pawn-plain {
+  fill: var(--pawn-players);
+}
+
+.pawn > text {
+  fill: var(--on-signal);
+  font-size: 40px;
+  font-weight: 600;
+}
+
+.pawn-ring,
+.pawn-good,
+.pawn-bad {
+  fill: none;
+  stroke: var(--pawn-foes);
+  stroke-width: 5;
+}
+
+.is-players > .pawn-ring {
+  stroke: var(--pawn-players);
+}
+
+.pawn > .pawn-good {
+  stroke: #7fe0a8;
+}
+
+.pawn > .pawn-bad {
+  stroke: #ff5a4d;
+}
+
+.pawn.is-chosen > .pawn-ring {
+  stroke: var(--text);
+  stroke-width: 9;
+}
+
+.state-badge > path {
+  fill: none;
+  stroke: var(--map-ground);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.state-badge > text {
+  fill: var(--map-ground);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.map-object {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  transition:
+    left 0.4s,
+    top 0.4s;
+}
+
+button.map-object {
+  cursor: pointer;
+}
+
+.map-object.is-hidden {
+  opacity: 0.5;
+}
+
+.map-object.is-chosen {
+  outline: 3px solid var(--text);
+  border-radius: 6px;
+}
+
+.vg-map .item-picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  object-fit: contain;
+}
+
+.item-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.item-edge {
+  fill: #2f1c0f;
+}
+
+.item-top {
+  fill: #b08a62;
+}
+
+.item-shape.is-blocking > .item-top {
+  fill: #6b4527;
+}
+
+.item-shape > text {
+  fill: #20140b;
+  font-weight: 600;
+}
+
+.item-shape.is-blocking > text {
+  fill: #fff;
+}
+
+.map-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.state-choice {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.state-choice > .vg-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.state-choice .pawn {
+  width: 28px;
+  height: 28px;
+  flex: none;
 }
 
 .board-target {
@@ -1147,17 +1285,10 @@ a.vg-button {
     width: min(100vw, 100vh * var(--columns) / var(--rows));
     height: min(100vh, 100vw * var(--rows) / var(--columns));
   }
-  .common-game .token > .vg-pawn {
-    font-size: max(11px, 36vw / var(--columns));
-  }
 }
 
 /* Those from before 2023 do not know this word either. */
 @supports not (aspect-ratio: 1) {
-  .common-game .token > .vg-pawn {
-    height: min(84vw / var(--columns), 84vh / var(--rows));
-  }
-
   .common-game > aside > .timer {
     height: 17vmin;
   }
@@ -1396,6 +1527,7 @@ a.vg-button {
 @media (prefers-reduced-motion: reduce) {
   .picture-card,
   .picture-card > img,
+  .map-object,
   .token {
     transition: none;
   }

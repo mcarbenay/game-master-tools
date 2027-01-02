@@ -1,10 +1,18 @@
 import { Editor } from '@tiptap/core';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import { EntryMention, textExtensions } from './editorExtensions';
 import { mentionedIds, searchable } from './text';
 
-const open = (content: string) =>
-  new Editor({ extensions: [...textExtensions, EntryMention], content, contentType: 'markdown' });
+const opened: Editor[] = [];
+
+const open = (content: string) => {
+  const editor = new Editor({ extensions: [...textExtensions, EntryMention], content, contentType: 'markdown' });
+  opened.push(editor);
+  return editor;
+};
+
+// An editor left open still has a timer running, which fails once the page is gone.
+afterEach(() => opened.splice(0).forEach((editor) => editor.destroy()));
 
 test.each([
   'Trente maisons, une église trop grande.\n\nLa cloche ne sonne plus.',

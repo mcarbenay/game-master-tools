@@ -1,4 +1,6 @@
-import { areaStyle, gridStyle, shortName, tokenStyle } from './mapPlaces';
+import { ItemDrawing } from './ItemDrawing';
+import { areaStyle, gridStyle, tokenStyle } from './mapPlaces';
+import { Pawn } from './Pawn';
 import type { ShownMap } from './types';
 import { t } from '../i18n';
 
@@ -19,9 +21,15 @@ export function PlayersMap({ map }: { map: ShownMap }) {
           <span>{room.name}</span>
         </div>
       ))}
+      {map.rooms.length === 0 && <div className="vg-grid" />}
+      {map.items.map((item) => (
+        <div key={item.id} className="map-object" style={areaStyle(item)}>
+          <ItemDrawing {...item} />
+        </div>
+      ))}
       {map.tokens.map((token) => (
         <div key={token.id} className="token" style={tokenStyle(token, map)}>
-          <span className={token.player ? 'vg-pawn is-players' : 'vg-pawn'}>{shortName(token.name)}</span>
+          <Pawn {...token} />
         </div>
       ))}
     </div>

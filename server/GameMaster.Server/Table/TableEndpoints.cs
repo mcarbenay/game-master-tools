@@ -30,6 +30,7 @@ public static class TableEndpoints
         group.MapGet("/entries/{id}/images/{mediaId}", (string id, string mediaId, HttpContext context, TableService table) =>
             context.Picture(table.PictureOfEntry(id, mediaId)?.ImagePath));
         group.MapGet("/maps/{id}/image", (string id, HttpContext context, MapTable maps) => context.Picture(maps.ImagePath(id)));
+        group.MapGet("/map/pictures/{id}", (string id, HttpContext context, MapTable maps) => Small(context, maps.SmallPicture(id, forPlayers: false)));
         group.MapGet("/map/players", (HttpContext context, MapTable maps) => context.Picture(maps.DrawForPlayers()));
 
         // What was written of every game, and the file to keep or to take to another table.
@@ -58,7 +59,7 @@ public static class TableEndpoints
     }
 
     /// <summary>The address changes with the picture.</summary>
-    private static IResult Small(HttpContext context, byte[]? webp)
+    public static IResult Small(HttpContext context, byte[]? webp)
     {
         if (webp is null)
             return Results.NotFound();

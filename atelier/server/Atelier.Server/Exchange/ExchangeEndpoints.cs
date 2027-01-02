@@ -51,6 +51,7 @@ public static class ExchangeEndpoints
                     await database.Lore.LastChangeAsync(CampaignCollection.In<LoreEntry>(campaign.Id), cancellation),
                     await database.Ambiances.LastChangeAsync(CampaignCollection.In<Ambiance>(campaign.Id), cancellation),
                     await database.Maps.LastChangeAsync(CampaignCollection.In<GameMap>(campaign.Id), cancellation),
+                    await database.MapItems.LastChangeAsync(CampaignCollection.In<MapItem>(campaign.Id), cancellation),
                     await database.Sessions.LastChangeAsync(CampaignCollection.In<Session>(campaign.Id), cancellation),
                     await database.Scenes.LastChangeAsync(CampaignCollection.In<Scene>(campaign.Id), cancellation),
                 ];

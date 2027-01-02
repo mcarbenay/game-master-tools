@@ -234,3 +234,7 @@ augmente à chaque fusion (`tools/version.sh`).
 - `ui/src/ambiance` : le son et les scènes, en React.
 - `ZoneMixer` représente ce qu'on entend à un endroit. Il n'y en a qu'un
   aujourd'hui ; des enceintes réservées aux effets en seraient un deuxième.
+
+## Licence
+
+Viginti est sous [licence MIT](LICENSE). Les polices de `design-system/polices` gardent la leur, l'OFL.

@@ -182,6 +182,8 @@ public sealed class BeloteTests : IAsyncDisposable
         belote.Skip(ada, belote.State.Step);
 
         BeloteState before = belote.State;
+        // The application may still be closing on its own thread when this returns: its settings are saved before.
+        Get<SettingsStore>().Dispose();
         await _application.DisposeAsync();
         await using WebApplicationFactory<Program> restarted = Start();
         BeloteTable again = restarted.Services.GetRequiredService<BeloteTable>();

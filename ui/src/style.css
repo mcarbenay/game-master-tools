@@ -1449,6 +1449,23 @@ a.vg-button {
   color: var(--alert);
 }
 
+/* Risk dice: a thick border, like the other color of the real ones. */
+.dice i[data-risk] {
+  border-width: 3px;
+}
+
+.dice i[data-risk][data-tone='neutral'] {
+  border-color: var(--brand-gold);
+}
+
+.risk-levels .vg-button {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding-inline: 4px;
+  line-height: 1.15;
+}
+
 /* Pictures and sounds of the characters */
 
 .portrait {

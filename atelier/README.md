@@ -33,7 +33,7 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.
 
 - **Systèmes de jeu** : des packs à importer, qui disent de quoi une fiche est faite et comment
-  se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e et Shadowrun 5e sont fournis ;
+  se lisent les dés. Ars Magica 5e, L'Appel de Cthulhu 7e, Shadowrun 5e et Shadowrun Anarchy 2.0 sont fournis ;
   [PACKS.md](PACKS.md) explique comment en écrire un. Le pack part avec la campagne.
 - **Couvertures** : les campagnes sont des livres sur une étagère. La couverture se choisit dans
   « Présentation », parmi les images de la campagne.

@@ -35,6 +35,7 @@ public sealed class CharacterTests : IAsyncDisposable
     [InlineData("ars-magica")]
     [InlineData("cthulhu")]
     [InlineData("shadowrun")]
+    [InlineData("shadowrun-anarchy")]
     public async Task Every_roll_of_every_pack_can_be_made(string pack)
     {
         Person bob = await PlayAsync(pack);
@@ -90,6 +91,32 @@ public sealed class CharacterTests : IAsyncDisposable
         Characters.Ask([Characters.CharacterOf(bob)], "perception", 9, hidden: false);
         Assert.Equal("Il fallait atteindre 9.", Characters.Roll(bob, request).Entry!.Reading.Expected);
         Assert.Equal("Il fallait atteindre 9.", Characters.LastRolls[0].Expected);
+    }
+
+    [Fact]
+    public async Task The_dice_are_thrown_again_against_a_point_and_the_complications_stay()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "agility", 4);
+        Characters.SetTrait(id, "stealth", 5);
+        Characters.SetGauge(id, "anarchy", new GaugeState(1));
+        RollRequest request = new("stealth-test", ["agility", "stealth"], null, new RollOptions(Risk: 4), [0, 0, 2]);
+        RollRequest again = request with { Typed = [3, 1], Again = true };
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, again)); // nothing was thrown yet
+
+        // The player must know the difficulty to choose the risk, unless it is hidden.
+        Characters.Ask([id], "stealth-test", 5, hidden: true);
+        Assert.Null(Characters.SheetFor(bob).Sheet!.Ask!.Difficulty);
+        Characters.Ask([id], "stealth-test", 5, hidden: false);
+        Assert.Equal(5, Characters.SheetFor(bob).Sheet!.Ask!.Difficulty);
+
+        Assert.Equal("Raté (0 succès). Complication critique", Characters.Roll(bob, request).Entry!.Reading.Verdict);
+        Assert.NotNull(Characters.Roll(bob, again with { Typed = [3] }).Next);
+        Assert.Equal(1, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value); // not finished yet
+        Assert.Equal("Réussi (5 succès). Complication critique", Characters.Roll(bob, again).Entry!.Reading.Verdict);
+        Assert.Equal(0, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value);
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, again));
     }
 
     [Fact]

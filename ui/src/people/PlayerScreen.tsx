@@ -180,6 +180,12 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                   {t`Le MJ demande`}
                   <br />
                   <strong>{sheet.ask.name}</strong>
+                  {sheet.ask.difficulty != null && (
+                    <>
+                      <br />
+                      {t`Succès à obtenir : ${sheet.ask.difficulty}`}
+                    </>
+                  )}
                 </span>
                 <button type="button" className="vg-button" onClick={() => setRollId(sheet.ask!.rollId)}>
                   {t`Lancer`}

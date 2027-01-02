@@ -84,7 +84,7 @@ export class DiceStage {
       dice: dice.map((die) => {
         const mesh = new Mesh(geometryOf(die.sides), new MeshStandardMaterial());
         mesh.castShadow = mesh.receiveShadow = true;
-        this.dress(mesh.material, die.sides, kit.neutral);
+        this.dress(mesh.material, die.sides, lookOf(kit, 'neutral', die.risk));
         group.add(mesh);
         return { mesh, die };
       }),
@@ -172,7 +172,7 @@ export class DiceStage {
         mesh.quaternion.slerp(turn, lining);
       }
       if (die.tone === 'neutral' || flash <= 0) return;
-      const look = lookOf(kit, die.tone);
+      const look = lookOf(kit, die.tone, die.risk);
       this.dress(mesh.material, die.sides, look);
       mesh.material.emissive.set(look.body);
       mesh.material.emissiveIntensity = Math.max(0, 1 - flash) * 1.6;

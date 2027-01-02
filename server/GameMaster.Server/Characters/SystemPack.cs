@@ -70,8 +70,10 @@ public enum GaugeType
 
 /// <param name="Max">Of points and boxes. Each character may have its own.</param>
 /// <param name="PenaltyEvery">One less to every roll each time that many boxes are ticked.</param>
+/// <param name="Hinders">A ticked box puts the rolls at a disadvantage, until the player says otherwise.</param>
 public sealed record Gauge(
-    string Id, LocalText Name, GaugeType Type, int Start = 0, int? Max = null, int? PenaltyEvery = null, List<GaugeLevel>? Levels = null);
+    string Id, LocalText Name, GaugeType Type, int Start = 0, int? Max = null, int? PenaltyEvery = null, List<GaugeLevel>? Levels = null,
+    bool Hinders = false);
 
 /// <param name="Penalty">Added to the rolls, so usually negative.</param>
 public sealed record GaugeLevel(LocalText Name, int Penalty = 0);
@@ -101,6 +103,9 @@ public enum ReadingMethod
 /// <param name="HitOn">This face or more is a hit.</param>
 /// <param name="GlitchOn">More than half of the dice on this face is a glitch.</param>
 /// <param name="ExplodeOn">When the player goes all out, this face is thrown again and the limit does not count.</param>
+/// <param name="Advantage">How much easier a hit is with an advantage, and harder with a disadvantage. 0 when the game has neither.</param>
+/// <param name="Risk">Null when the game has no risk dice.</param>
+/// <param name="RerollWith">The gauge that loses a point to throw all the dice again. Null when this is not allowed.</param>
 public sealed record DiceMethod(
     LocalText Name,
     ReadingMethod Method,
@@ -114,7 +119,26 @@ public sealed record DiceMethod(
     int BonusDice = 0,
     int? HitOn = null,
     int? GlitchOn = null,
-    int? ExplodeOn = null);
+    int? ExplodeOn = null,
+    int Advantage = 0,
+    RiskDice? Risk = null,
+    string? RerollWith = null);
+
+/// <summary>Some dice of a pool that the player may swap for others, which bring more hits, and trouble.</summary>
+/// <param name="Hits">How many hits one of them is worth.</param>
+/// <param name="ComplicationOn">This face brings a complication.</param>
+/// <param name="MaxReduction">How many complications a character may ignore at most.</param>
+/// <param name="Levels">How many dice to take, from the most careful.</param>
+/// <param name="Start">Rank of the usual level.</param>
+/// <param name="Complications">What happens with one, two… From the last one on, it no longer gets worse.</param>
+public sealed record RiskDice(
+    int ComplicationOn, List<Complication> Complications, List<RiskLevel> Levels, int Hits = 2, int MaxReduction = 0, int Start = 0);
+
+/// <param name="Dice">How many dice, for each reduction of the risk, from none. Past the end, all of them.</param>
+public sealed record RiskLevel(LocalText Name, List<int> Dice);
+
+/// <param name="Fails">The roll fails, whatever the hits.</param>
+public sealed record Complication(LocalText Name, bool Fails = false);
 
 /// <param name="Divide">What the score is divided by.</param>
 public sealed record SuccessLevel(LocalText Name, int Divide);
@@ -126,7 +150,11 @@ public sealed record Fumble(int From, int? Below = null);
 /// <param name="Add">What makes the score: traits, gauges, or groups where the player picks one trait.</param>
 /// <param name="Limit">The most hits that count: a trait, or a group to pick from.</param>
 /// <param name="Divide">What the total is divided by.</param>
-public sealed record Roll(string Id, LocalText Name, string Dice, List<RollPart> Add, string? Limit = null, int Divide = 1);
+/// <param name="Bonus">A bonus that the player claims or not. It replaces the free one.</param>
+public sealed record Roll(
+    string Id, LocalText Name, string Dice, List<RollPart> Add, string? Limit = null, int Divide = 1, RollBonus? Bonus = null);
+
+public sealed record RollBonus(LocalText Name, int Value);
 
 /// <summary>Written as one id, or as a list of groups to pick from.</summary>
 [JsonConverter(typeof(RollPartConverter))]

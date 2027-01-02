@@ -59,8 +59,9 @@ public sealed record CharacterSheet(
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
     IReadOnlyList<ShownMedia> Medias);
 
-/// <summary>Without the difficulty: the players learn it with the result, unless the game master hides it.</summary>
-public sealed record AskedRoll(string RollId, string Name);
+/// <param name="Difficulty">Only when the player needs it to choose their risk, and when it is not hidden.
+/// In the other games, the players learn it with the result.</param>
+public sealed record AskedRoll(string RollId, string Name, int? Difficulty = null);
 
 /// <summary>To a player.</summary>
 /// <param name="System">Address of the pack, different for each version, or null when the campaign has none.</param>
@@ -106,7 +107,9 @@ public sealed record PublicRoll(string Id, string Who, string Roll, string Total
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
 /// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>
 /// <param name="Typed">What was read on real dice so far, or null for the dice of the application.</param>
-public sealed record RollRequest(string RollId, IReadOnlyList<string> Picks, string? Limit, RollOptions Options, IReadOnlyList<int>? Typed);
+/// <param name="Again">Throws all the dice of the last roll again, against a point of a gauge. Only <paramref name="Typed"/> then counts.</param>
+public sealed record RollRequest(
+    string RollId, IReadOnlyList<string> Picks, string? Limit, RollOptions Options, IReadOnlyList<int>? Typed, bool Again = false);
 
 /// <summary>Either the result, or the next real die to throw.</summary>
 public sealed record RollAnswer(JournalEntry? Entry, NeededDie? Next);

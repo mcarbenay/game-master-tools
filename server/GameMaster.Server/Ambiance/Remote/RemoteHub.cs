@@ -264,7 +264,8 @@ public sealed class RemoteHub(
     public Task AskRoll(string[] characterIds, string rollId, int difficulty, bool hidden) =>
         TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty, hidden)));
     public void CancelAsk(string characterId) => characters.CancelAsk(characterId);
-    public Task RollInSecret(string diceId, int score) => TellErrors(() => Do(() => characters.RollInSecret(diceId, score)));
+    public Task RollInSecret(string diceId, int score, RollOptions options) =>
+        TellErrors(() => Do(() => characters.RollInSecret(diceId, score, options)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 

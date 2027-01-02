@@ -44,7 +44,7 @@ export function RollResult({ total, verdict, tone, roll, who, note, dice, expect
         {dice && dice.length > 0 && (
           <span className="dice" role="img" aria-label={t`Dés : ${dice.map((die) => die.face).join(', ')}`}>
             {dice.map((die, index) => (
-              <i key={index} data-tone={die.tone}>
+              <i key={index} data-tone={die.tone} data-risk={die.risk || undefined}>
                 {die.face}
               </i>
             ))}

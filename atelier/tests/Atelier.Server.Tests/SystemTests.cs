@@ -14,10 +14,10 @@ public sealed class SystemTests(AtelierFixture atelier)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Viginti_comes_with_three_games()
+    public async Task Viginti_comes_with_four_games()
     {
         JsonArray systems = await ListAsync();
-        foreach (string id in new[] { "ars-magica", "cthulhu", "shadowrun" })
+        foreach (string id in new[] { "ars-magica", "cthulhu", "shadowrun", "shadowrun-anarchy" })
             Assert.True((bool?)systems.Single(system => (string?)system!["id"] == id)!["builtIn"]);
         Assert.Equal("Call of Cthulhu 7e", (string?)systems.Single(system => (string?)system!["id"] == "cthulhu")!["name"]!["en"]);
     }
@@ -53,7 +53,7 @@ public sealed class SystemTests(AtelierFixture atelier)
     [InlineData("\"die\": 20", "\"die\": 1", "« dice.d20.die »")]
     [InlineData("\"die\": 20", "\"die\": \"vingt\"", "dice.d20.die")]
     [InlineData("\"type\": \"points\"", "\"type\": \"vies\"", "gauges[0].type")]
-    [InlineData("\"format\": 1", "\"format\": 2", "version plus récente")]
+    [InlineData("\"format\": 1", "\"format\": 3", "version plus récente")]
     [InlineData("\"id\": \"hp\"", "\"id\": \"str\"", "« str » sert déjà")]
     [InlineData("\"gauges\": [", "\"gauges\": [null, ", "élément vide")]
     [InlineData("\"name\": \"Essai\",", "", "name")]
@@ -67,6 +67,25 @@ public sealed class SystemTests(AtelierFixture atelier)
         Assert.Contains(expected, (await answer.Content.ReadFromJsonAsync<string>(Cancellation))!);
         Assert.Null(await FindAsync());
     }
+
+    [Theory]
+    [InlineData("\"start\": 1}", "\"start\": 9}", "« dice.pool.risk.start »")]
+    [InlineData("\"rerollWith\": \"anarchy\"", "\"rerollWith\": \"light\"", "« dice.pool.rerollWith »")]
+    [InlineData("\"advantage\": 1", "\"advantage\": 2", "« dice.pool.advantage »")]
+    [InlineData("\"dice\": [6, 10, 13]", "\"dice\": [6, 10, 13, 15, 17]", "« dice.pool.risk.levels[3].dice »")]
+    public async Task A_mistake_about_risk_is_located(string before, string after, string expected)
+    {
+        string json = await _client.GetStringAsync("/api/systems/shadowrun-anarchy/file", Cancellation);
+        Assert.Equal(json, PackFile.WriteForPeople(PackFile.Read(json)));
+        string compact = PackFile.Write(PackFile.Read(json)).Replace(":", ": ").Replace(",", ", ");
+        string wrong = compact.Replace(before, after);
+        Assert.NotEqual(compact, wrong);
+        Assert.Contains(expected, Assert.Throws<PackException>(() => PackFile.Read(wrong)).Message);
+    }
+
+    [Fact]
+    public void An_ordinary_pack_can_still_be_read_by_an_older_workshop() =>
+        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|bonus\"", PackFile.Write(PackFile.Read(Pack())));
 
     [Fact]
     public void A_pack_survives_being_written_and_read()

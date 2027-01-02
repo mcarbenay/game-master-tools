@@ -1,4 +1,6 @@
+using System.Text.Json;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
@@ -30,6 +32,7 @@ public enum ScreenMode
 /// <param name="Rolls">The last ones, the latest first, without those of the game master.</param>
 /// <param name="Yams">The match, or null when the table plays something else.</param>
 /// <param name="Poker">Like the above, without any hidden card.</param>
+/// <param name="Extra">A game of another application, without what only its players may see.</param>
 public sealed record RoomState(
     string Version,
     string Language,
@@ -45,7 +48,8 @@ public sealed record RoomState(
     IReadOnlyList<string> Present,
     IReadOnlyList<PublicRoll> Rolls,
     YamsState? Yams,
-    PokerState? Poker);
+    PokerState? Poker,
+    ExtraState? Extra);
 
 /// <param name="Image">Address of its picture, or null.</param>
 public sealed record ShownScene(string Title, string? Image);
@@ -65,10 +69,13 @@ public interface IRoomClient
 
     /// <summary>To each device, the poker cards of whoever holds it.</summary>
     Task Cards(OwnCards? cards);
+
+    /// <summary>To each device, what its holder alone may see of a game of another application.</summary>
+    Task Extra(ExtraView? view);
 }
 
 /// <summary>Live link of the common screen and of the players.</summary>
-public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker) : Hub<IRoomClient>
+public sealed class RoomHub(Room room, CharacterTable characters, TeamStore teams, TeamMedias medias, Voices voices, Journal journal, YamsTable yams, PokerTable poker, ExtraTable extra) : Hub<IRoomClient>
 {
     public const string Path = "/room/live";
 
@@ -79,6 +86,7 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
         await Clients.Caller.Room(room.State);
         await Clients.Caller.Sheet(characters.SheetFor(http.Person()));
         await Clients.Caller.Cards(poker.CardsOf(http.Person()));
+        await Clients.Caller.Extra(extra.ViewOf(http.Person()));
         await room.SendAsync();
     }
 
@@ -123,6 +131,20 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void ShowPoker(int step) => Explain(() => poker.Show(Anyone, step));
     public void DealPoker(int step) => Explain(() => poker.NextHand(Anyone, step));
     public void PlayPokerAgain(int step) => Explain(() => poker.PlayAgain(Anyone, step));
+
+    /// <returns>Always true: a command that answers nothing looks like a refusal to the page.</returns>
+    public async Task<bool> PlayExtra(string matchId, JsonElement move)
+    {
+        try
+        {
+            await extra.PlayAsync(Anyone, matchId, move);
+            return true;
+        }
+        catch (CampaignException refusal)
+        {
+            throw new HubException(refusal.Message);
+        }
+    }
 
     /// <summary>At a board game, the game master is a player like the others.</summary>
     private Person Anyone => Context.GetHttpContext()!.Person()

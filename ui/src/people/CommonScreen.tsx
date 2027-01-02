@@ -6,6 +6,8 @@ import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState, ShownPicture } from './types';
+import { ExtraCommonScreen } from '../extras/ExtraScreen';
+import type { ExtraView } from '../extras/types';
 import { PokerCommonScreen } from '../poker/PokerCommonScreen';
 import { YamsCommonScreen } from '../yams/YamsCommonScreen';
 import { t } from '../i18n';
@@ -15,7 +17,7 @@ const ROLL_STAYS = 30;
 const MAX_COLUMNS = 6;
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
-export function CommonScreen({ room }: { room: RoomState }) {
+export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView | null }) {
   const { playing, screen, scene, map, pictures, timer, counters, joinAddress, present, rolls, needsGameMaster, version } = room;
   // A television that slept may lose what it drew: the dice start over, then give way to plain numbers.
   const [failures, setFailures] = useState(0);
@@ -43,6 +45,7 @@ export function CommonScreen({ room }: { room: RoomState }) {
     );
   }
 
+  if (room.extra) return <ExtraCommonScreen extra={room.extra} view={view} onClick={fullScreen} />;
   if (room.poker) return <PokerCommonScreen poker={room.poker} joinAddress={joinAddress} onClick={fullScreen} />;
   if (room.yams) return <YamsCommonScreen yams={room.yams} joinAddress={joinAddress} onClick={fullScreen} />;
 

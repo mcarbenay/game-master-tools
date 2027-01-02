@@ -10,7 +10,7 @@ Quand rien n'est lancé, tous les écrans montrent l'accueil. On y lance une ses
 d'une campagne installée, ou l'ambiance seule avec les sons rangés sur la table.
 
 Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe depuis un
-fichier `.campagne`, ou directement depuis l'atelier en indiquant son adresse. La
+fichier `.vcampaign`, ou directement depuis l'atelier en indiquant son adresse. La
 réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
 
 ## Écran partagé, MJ et joueurs
@@ -44,7 +44,7 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Équipes et journal** : une équipe garde ses personnages, avec leurs joueurs, et sa
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
-  dans un fichier `.equipe`, et l'atelier en reçoit une copie après chaque partie.
+  dans un fichier `.vteam`, et l'atelier en reçoit une copie après chaque partie.
 - **Images et sons des personnages** : chaque joueur prépare les siens depuis son téléphone,
   à la création du personnage ou plus tard, même hors partie
   (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe
@@ -66,6 +66,9 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   montre le tapis, les mises et les cartes communes. La table distribue, compte les pots, même quand
   plusieurs joueurs sont à tapis, et fait monter les blindes. Le MJ peut passer le tour d'un téléphone
   qui ne répond pas, sans voir ses cartes.
+- **Jeux ajoutés** : d'autres applications peuvent fournir leurs propres jeux, installés depuis un fichier
+  dans les réglages. La table garde les joueurs, les écrans et la partie en cours.
+  [Comment en écrire un](https://github.com/viginti-app/game-server-template).
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance

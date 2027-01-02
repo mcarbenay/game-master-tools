@@ -3,6 +3,7 @@
     <Project Path="server/GameMaster.Server/GameMaster.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ExtraGames/ExtraGames.csproj" />
     <Project Path="tests/GameMaster.Server.Tests/GameMaster.Server.Tests.csproj" />
   </Folder>
 </Solution>

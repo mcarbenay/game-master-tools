@@ -4,6 +4,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
@@ -27,6 +28,7 @@ public sealed class Room : IDisposable
     private readonly TableTools _tools;
     private readonly YamsTable _yams;
     private readonly PokerTable _poker;
+    private readonly ExtraTable _extra;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -39,7 +41,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, ExtraTable extra, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -52,6 +54,7 @@ public sealed class Room : IDisposable
         _tools = tools;
         _yams = yams;
         _poker = poker;
+        _extra = extra;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -63,6 +66,7 @@ public sealed class Room : IDisposable
         _tools.Changed += Send;
         _yams.Changed += Send;
         _poker.Changed += SendCards;
+        _extra.Changed += SendViews;
     }
 
     public RoomState State
@@ -88,7 +92,8 @@ public sealed class Room : IDisposable
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
                 _characters.LastRolls,
                 _yams.State,
-                _poker.State);
+                _poker.State,
+                _extra.State);
         }
     }
 
@@ -169,6 +174,7 @@ public sealed class Room : IDisposable
         _tools.Changed -= Send;
         _yams.Changed -= Send;
         _poker.Changed -= SendCards;
+        _extra.Changed -= SendViews;
     }
 
     private void WriteWhoIsThere()
@@ -193,6 +199,14 @@ public sealed class Room : IDisposable
         Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
         foreach ((string connection, string? personId) in _connections)
             _ = _hub.Clients.Client(connection).Cards(_poker.CardsOf(people.GetValueOrDefault(personId ?? "")));
+        Send();
+    }
+
+    private void SendViews()
+    {
+        Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
+        foreach ((string connection, string? personId) in _connections)
+            _ = _hub.Clients.Client(connection).Extra(_extra.ViewOf(people.GetValueOrDefault(personId ?? "")));
         Send();
     }
 

@@ -1,6 +1,7 @@
 using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Poker;
@@ -43,12 +44,16 @@ public sealed class AppSettings
     /// <summary>Like the above. It holds the cards of everyone.</summary>
     public PokerMatch? Poker { get; set; }
 
+    /// <summary>Like the above, for a game of another application.</summary>
+    public ExtraMatch? Extra { get; set; }
+
     /// <summary>The table plays this, and nothing else any more.</summary>
     public void Play(ActiveGame? game)
     {
         Active = game;
         Yams = null;
         Poker = null;
+        Extra = null;
     }
 
     /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>
@@ -68,6 +73,9 @@ public sealed class AppSettings
 
     /// <summary>Address of the workshop, where campaigns are prepared.</summary>
     public string? Workshop { get; set; }
+
+    /// <summary>Games being written on another machine.</summary>
+    public ExtraSource? ExtraSource { get; set; }
 }
 
 /// <summary>A folder scanned for sounds, on the machine or on a mounted network share.</summary>

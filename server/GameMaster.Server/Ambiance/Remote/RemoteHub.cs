@@ -4,6 +4,7 @@ using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Poker;
@@ -26,6 +27,7 @@ public interface IRemoteClient
     Task People(IReadOnlyList<Person> people);
     Task Tools(ToolsState tools);
     Task Lights(LightsState lights);
+    Task Extras(ExtrasState extras);
 }
 
 public sealed record LibrarySound(
@@ -56,6 +58,8 @@ public sealed class RemoteHub(
     TableTools tools,
     YamsTable yams,
     PokerTable poker,
+    ExtraTable extra,
+    ExtraLibrary extras,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -74,6 +78,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Characters(characters.State);
         await Clients.Caller.Tools(tools.State);
         await Clients.Caller.Lights(lights.State);
+        await Clients.Caller.Extras(extras.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -128,6 +133,12 @@ public sealed class RemoteHub(
     public Task StartYams(string[] personIds) => TellErrors(() => Do(() => yams.Start(personIds)));
 
     public Task StartPoker(string[] personIds, int stack, int doubleEvery) => TellErrors(() => Do(() => poker.Start(personIds, stack, doubleEvery)));
+
+    public Task StartExtra(string[] personIds, string packageId, string gameId, Dictionary<string, string> options) =>
+        TellErrors(() => extra.StartAsync(personIds, packageId, gameId, options));
+
+    public Task RemoveExtras(string packageId) => TellErrors(() => Do(() => extras.Remove(packageId)));
+    public Task SetExtrasAddress(string address) => TellErrors(() => extras.SetAddressAsync(address));
 
     public Task<string> CreateTeam(string name, string game) => TellErrors(() => Task.FromResult(teams.Create(name, game)));
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));

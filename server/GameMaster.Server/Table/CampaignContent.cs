@@ -10,7 +10,7 @@ namespace GameMaster.Server.Table;
 public sealed class CampaignException(string reason) : Exception(reason);
 
 /// <summary>
-/// What the table reads in the campagne.json of a .campagne file, written by the workshop.
+/// What the table reads in the campagne.json of a .vcampaign file, written by the workshop.
 /// The rest of the file is kept on disk, for the screens to come.
 /// </summary>
 /// <param name="System">The rules of its game, or null when it was prepared without.</param>

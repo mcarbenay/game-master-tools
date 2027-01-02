@@ -105,7 +105,7 @@ export const en: Record<string, string> = {
   "Garder les deux": "Keep both",
   "Annuler": "Cancel",
   "Si tu remplaces, l’ancienne version reste dans la liste, avec la date de l’import dans son nom.": "If you replace it, the old version stays in the list, with the import date in its name.",
-  "Choisis un fichier .campagne exporté d’un atelier.": "Choose a .campagne file exported from a workshop.",
+  "Choisis un fichier .vcampaign exporté d’un atelier.": "Choose a .vcampaign file exported from a workshop.",
   "Fichier de campagne": "Campaign file",
   "Type de fichier": "File type",
   "Tout": "All",

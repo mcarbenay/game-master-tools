@@ -55,7 +55,7 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     public async Task A_deleted_campaign_comes_back_whole_from_its_file()
     {
         HttpResponseMessage answer = await _client.GetAsync($"{_campaign}/export", Cancellation);
-        Assert.Equal(_name.ToLowerInvariant().Replace('ê', 'e').Replace('é', 'e').Replace(' ', '-') + ".campagne", answer.Content.Headers.ContentDisposition!.FileName);
+        Assert.Equal(_name.ToLowerInvariant().Replace('ê', 'e').Replace('é', 'e').Replace(' ', '-') + ".vcampaign", answer.Content.Headers.ContentDisposition!.FileName);
         byte[] file = await answer.Content.ReadAsByteArrayAsync(Cancellation);
         string before = await ContentAsync(_id);
         await _client.DeleteAsync(_campaign, Cancellation);

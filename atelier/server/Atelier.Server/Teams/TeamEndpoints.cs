@@ -45,7 +45,7 @@ public static partial class TeamEndpoints
         // To give it back to a table that has lost it.
         group.MapGet("/{id}/file", async (string id, AtelierDatabase database, CancellationToken cancellation) =>
             await FindAsync(database, id, cancellation) is { } team
-                ? Results.File(await WithFilesAsync(database, team, cancellation), "application/octet-stream", $"{FileName(team.Name)}.equipe")
+                ? Results.File(await WithFilesAsync(database, team, cancellation), "application/octet-stream", $"{FileName(team.Name)}.vteam")
                 : Results.NotFound());
 
         group.MapGet("/{id}/files/{name}", async (string id, string name, HttpResponse response, AtelierDatabase database, CancellationToken cancellation) =>

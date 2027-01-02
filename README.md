@@ -10,7 +10,7 @@ Quand rien n'est lancé, tous les écrans montrent l'accueil. On y lance une ses
 d'une campagne installée, ou l'ambiance seule avec les sons rangés sur la table.
 
 Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe depuis un
-fichier `.campagne`, ou directement depuis l'atelier en indiquant son adresse. La
+fichier `.vcampaign`, ou directement depuis l'atelier en indiquant son adresse. La
 réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
 
 ## Écran partagé, MJ et joueurs
@@ -44,7 +44,7 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Équipes et journal** : une équipe garde ses personnages, avec leurs joueurs, et sa
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
-  dans un fichier `.equipe`, et l'atelier en reçoit une copie après chaque partie.
+  dans un fichier `.vteam`, et l'atelier en reçoit une copie après chaque partie.
 - **Images et sons des personnages** : chaque joueur prépare les siens depuis son téléphone,
   à la création du personnage ou plus tard, même hors partie
   (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe

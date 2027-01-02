@@ -74,7 +74,7 @@ export function InstallPanel({ table, send }: { table: TableStatus; send: Send }
           {t`Depuis un fichier`}
         </button>
       </div>
-      {/* No "accept": tablets do not know .campagne and would grey the file out. */}
+      {/* No "accept": tablets do not know .vcampaign and would grey the file out. */}
       <input
         ref={picker}
         type="file"

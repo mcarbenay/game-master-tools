@@ -20,7 +20,7 @@ public sealed partial record SceneLight(string Color, float Power, LightMovement
 {
     /// <summary>Null when the colour cannot be read. A movement from a newer workshop is replaced by a fixed light.</summary>
     /// <param name="power">From 0 to 100.</param>
-    /// <param name="movement">As written in a .campagne file.</param>
+    /// <param name="movement">As written in a .vcampaign file.</param>
     public static SceneLight? Of(string color, float power, string? movement, string? color2 = null, string? color3 = null) => ColorFormat().IsMatch(color)
         ? new SceneLight(color.ToLowerInvariant(), Math.Clamp(power / 100f, 0f, 1f), movement switch
         {

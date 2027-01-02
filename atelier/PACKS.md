@@ -61,3 +61,9 @@ Sur un dé à dix faces, le zéro s'écrit `10`.
   joueur choisit, ou plusieurs groupes : `["attributes", ["skills", "knowledge"]]`.
 - `limit` : le nombre de succès à ne pas dépasser, une caractéristique ou un groupe.
 - `divide` : ce par quoi le total est divisé.
+
+## Ordre de tour (`initiative`)
+
+Facultatif : l'identifiant du jet qui donne l'initiative en combat, ou de la caractéristique quand on ne lance
+pas de dé, comme `"initiative": "dex"` dans L'Appel de Cthulhu. Sans cette ligne, la table prend le jet
+nommé `initiative` s'il existe ; sinon, le MJ écrit les valeurs lui-même. Le plus haut agit en premier.

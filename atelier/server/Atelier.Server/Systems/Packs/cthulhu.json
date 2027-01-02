@@ -1,8 +1,9 @@
 {
   "format": 1,
   "id": "cthulhu",
-  "version": 1,
+  "version": 2,
   "name": { "fr": "L’Appel de Cthulhu 7e", "en": "Call of Cthulhu 7e" },
+  "initiative": "dex",
   "traits": [
     {
       "id": "characteristics",

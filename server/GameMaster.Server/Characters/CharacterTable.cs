@@ -20,7 +20,7 @@ public sealed class CharacterTable
     private readonly TeamStore _teams;
     private readonly Journal _journal;
     private readonly Voices _voices;
-    private readonly ConcurrentDictionary<string, (string RollId, int Difficulty, bool Hidden)> _asked = [];
+    private readonly ConcurrentDictionary<string, (string RollId, int? Difficulty, bool Hidden)> _asked = [];
     private ActiveGame? _game;
 
     public CharacterTable(SettingsStore settings, TableService table, TeamStore teams, Journal journal, Voices voices)
@@ -38,6 +38,9 @@ public sealed class CharacterTable
     }
 
     public event Action? Changed;
+
+    /// <summary>A player has rolled: the character, the roll and the result.</summary>
+    public event Action<string, string, Reading>? Rolled;
 
     public SystemPack? System => _table.Playing?.System;
 
@@ -133,6 +136,13 @@ public sealed class CharacterTable
             : throw TeamStore.NoCharacter());
     }
 
+    /// <summary>Null when there is no such trait or character.</summary>
+    public int? TraitOf(string characterId, string traitId) => System is { } system && TeamId is { } id
+        ? _teams.Read(all => all.GetValueOrDefault(id) is { } team && team.Characters.Find(one => one.Id == characterId) is { } character
+            ? SheetOf(system, team, character).Traits.TryGetValue(traitId, out int value) ? value : (int?)null
+            : null)
+        : null;
+
     public void SetTrait(string characterId, string traitId, int value) => Change(characterId, (character, system) =>
     {
         TraitGroup group = system.Traits.FirstOrDefault(group => group.Traits.Any(trait => trait.Id == traitId)) ?? throw Unknown();
@@ -155,9 +165,9 @@ public sealed class CharacterTable
     }
 
     /// <summary>The roll appears on the phone of those who play them.</summary>
-    /// <param name="difficulty">In the terms of the dice: a total to reach, a degree of success, or a number of hits.</param>
+    /// <param name="difficulty">In the terms of the dice: a total to reach, a degree of success, or a number of hits. Null when any result will do.</param>
     /// <param name="hidden">Whether the players never learn the difficulty.</param>
-    public void Ask(IReadOnlyList<string> characterIds, string rollId, int difficulty, bool hidden)
+    public void Ask(IReadOnlyList<string> characterIds, string rollId, int? difficulty, bool hidden)
     {
         _ = RollOf(Require(), rollId);
         foreach (string id in characterIds)
@@ -186,7 +196,7 @@ public sealed class CharacterTable
         int score = request.Picks.Sum(id => sheet.Traits.TryGetValue(id, out int value) ? value : sheet.Gauges[id].Value);
         if (dice.Method != ReadingMethod.Under)
             score += sheet.Penalty;
-        bool wasAsked = _asked.TryGetValue(sheet.Id, out (string RollId, int Difficulty, bool Hidden) asked) && asked.RollId == roll.Id;
+        bool wasAsked = _asked.TryGetValue(sheet.Id, out (string RollId, int? Difficulty, bool Hidden) asked) && asked.RollId == roll.Id;
         (Reading? reading, NeededDie? next) = Dice.Throw(
             dice, score, roll.Divide, limit, wasAsked ? asked.Difficulty : null, request.Options, request.Typed);
         if (reading is null)
@@ -198,6 +208,7 @@ public sealed class CharacterTable
         string[] picked = [.. request.Picks.Where((_, index) => IsChoice(system, roll.Add[index])).Select(id => NameOf(system, id))];
         string name = picked.Length > 0 ? string.Join(", ", picked) : $"{roll.Name}";
         JournalEntry entry = _journal.Roll(sheet.Name, name, reading with { ExpectedHidden = wasAsked && asked.Hidden }, secret: false);
+        Rolled?.Invoke(sheet.Id, roll.Id, reading);
         return new RollAnswer(entry with { Reading = entry.Reading.ForPlayers() }, null);
     }
 
@@ -234,7 +245,7 @@ public sealed class CharacterTable
         $"{system.AllTraits.FirstOrDefault(trait => trait.Id == id)?.Name ?? system.Gauges.First(gauge => gauge.Id == id).Name}";
 
     private AskedRoll? AskOf(SystemPack? system, string characterId) =>
-        _asked.TryGetValue(characterId, out (string RollId, int Difficulty, bool Hidden) asked)
+        _asked.TryGetValue(characterId, out (string RollId, int? Difficulty, bool Hidden) asked)
             && system?.Rolls.FirstOrDefault(roll => roll.Id == asked.RollId) is { } waiting
                 ? new AskedRoll(waiting.Id, $"{waiting.Name}")
                 : null;

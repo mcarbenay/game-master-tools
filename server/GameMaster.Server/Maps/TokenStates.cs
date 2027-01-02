@@ -1,9 +1,16 @@
+using System.Text.Json.Serialization;
+
 namespace GameMaster.Server.Maps;
 
 /// <summary>Something that helps or hinders someone for a while, seen around their token.</summary>
 /// <param name="Good">Whether it helps.</param>
 /// <param name="Own">Whether the game master made it up.</param>
-public sealed record TokenState(string Id, string Name, bool Good, bool Own = false);
+public sealed record TokenState(string Id, string Name, bool Good, bool Own = false)
+{
+    /// <summary>The rounds that remain, on a token. Null when nobody counts them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Left { get; init; }
+}
 
 public static class TokenStates
 {

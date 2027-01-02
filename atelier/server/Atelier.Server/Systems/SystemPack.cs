@@ -9,6 +9,7 @@ namespace Atelier.Server.Systems;
 /// </summary>
 /// <param name="Id">What the campaigns keep. Importing the same id again replaces the pack.</param>
 /// <param name="Dice">The ways to throw dice, by id.</param>
+/// <param name="Initiative">The roll, or the trait, that tells who acts first in a fight. Null for the roll called "initiative".</param>
 /// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
 public sealed record SystemPack(
     int Format,
@@ -19,7 +20,8 @@ public sealed record SystemPack(
     List<Gauge> Gauges,
     Dictionary<string, DiceMethod> Dice,
     List<Roll> Rolls,
-    List<CharacterGroup>? Groups = null)
+    List<CharacterGroup>? Groups = null,
+    string? Initiative = null)
 {
     /// <summary>To raise when an older application would misread the pack.</summary>
     public const int CurrentFormat = 1;

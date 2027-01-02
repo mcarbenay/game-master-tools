@@ -56,9 +56,12 @@ public sealed partial record CampaignContent(
 
     /// <param name="ImageId">Null for a plain plan: a grid and its rooms.</param>
     /// <param name="Start">Where the tokens of the players are at first.</param>
+    /// <param name="Covered">Without any room: whether the players see nothing of it at first.</param>
+    /// <param name="CellSize">The length of the side of a cell, or 0 when nobody said it.</param>
     public sealed record Map(
         string Id, string Name, string? ImageId, int Columns, int Rows,
-        IReadOnlyList<MapRoom> Rooms, IReadOnlyList<MapToken> Tokens, MapPoint? Start = null, IReadOnlyList<PlacedItem>? Items = null);
+        IReadOnlyList<MapRoom> Rooms, IReadOnlyList<MapToken> Tokens, MapPoint? Start = null, IReadOnlyList<PlacedItem>? Items = null,
+        bool Covered = false, double CellSize = 0, string Unit = "");
 
     /// <summary>Measures go from 0 to 1 across the map.</summary>
     /// <param name="Visible">Whether the players see it from the start.</param>

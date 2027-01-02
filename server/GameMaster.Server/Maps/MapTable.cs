@@ -37,7 +37,19 @@ public sealed class MapProgress
 
     /// <summary>By token id, for those without a character: see <see cref="Character.States"/>.</summary>
     public Dictionary<string, List<string>> States { get; set; } = [];
+
+    /// <summary>What was revealed or hidden by hand, see <see cref="MapCover"/>, or null.</summary>
+    public string? Cover { get; set; }
+
+    /// <summary>The part that fills the common screen, or null for the whole map.</summary>
+    public MapArea? View { get; set; }
+
+    /// <summary>Null in peace.</summary>
+    public Fight? Fight { get; set; }
 }
+
+/// <summary>From 0 to 1 across the map.</summary>
+public sealed record MapArea(double X, double Y, double Width, double Height);
 
 /// <summary>Where an item lies during the game.</summary>
 /// <param name="Removed">Kept, so that it does not come back from the preparation.</param>
@@ -55,10 +67,12 @@ public sealed record MapsState(IReadOnlyList<MapName> Maps, OpenMap? Open, IRead
 public sealed record MapName(string Id, string Name);
 
 /// <param name="Image">Address of the whole picture, which only the game master can read.</param>
+/// <param name="Shade">Address of a drawing that darkens what the players miss, or null when the rooms tell it all.</param>
+/// <param name="CanUndo">Whether the last stroke can be taken back.</param>
 /// <param name="Players">What the players see of it when the common screen shows the map.</param>
 public sealed record OpenMap(
-    string Id, string Name, int Columns, int Rows, string? Image,
-    IReadOnlyList<OpenRoom> Rooms, IReadOnlyList<OpenItem> Items, IReadOnlyList<OpenToken> Tokens, ShownMap Players);
+    string Id, string Name, int Columns, int Rows, string? Image, string? Shade, bool CanUndo,
+    IReadOnlyList<OpenRoom> Rooms, IReadOnlyList<OpenItem> Items, IReadOnlyList<OpenToken> Tokens, OpenFight? Fight, ShownMap Players);
 
 public sealed record OpenRoom(string Id, string Name, double X, double Y, double Width, double Height, bool Visible);
 
@@ -77,9 +91,15 @@ public sealed record OpenItem(
     string? Image, bool Blocking, bool Hidden, bool Visible);
 
 /// <summary>What anyone in the house may see of a map: nothing here tells that something else is hidden.</summary>
-/// <param name="Image">Address of the picture, where only the rooms shown are drawn.</param>
+/// <param name="Image">Address of the picture, where only what is shown is drawn.</param>
+/// <param name="Freehand">Whether some of it was revealed by hand: the picture tells what is seen, the rooms do not.</param>
+/// <param name="CellSize">The length of the side of a cell, or 0 when distances are told in cells.</param>
+/// <param name="Unit">Of that length, such as "m".</param>
+/// <param name="View">The part that fills the common screen, or null for all of it.</param>
+/// <param name="Fight">Null in peace.</param>
 public sealed record ShownMap(
-    int Columns, int Rows, string? Image, IReadOnlyList<ShownRoom> Rooms, IReadOnlyList<ShownItem> Items, IReadOnlyList<ShownToken> Tokens);
+    int Columns, int Rows, string? Image, bool Freehand, double CellSize, string Unit,
+    IReadOnlyList<ShownRoom> Rooms, IReadOnlyList<ShownItem> Items, IReadOnlyList<ShownToken> Tokens, MapArea? View, ShownFight? Fight);
 
 public sealed record ShownRoom(string Id, string Name, double X, double Y, double Width, double Height);
 
@@ -89,7 +109,8 @@ public sealed record ShownItem(
     string Id, string Name, double X, double Y, double Width, double Height, IReadOnlyList<string> Shape, int Turns, string? Image, bool Blocking);
 
 /// <summary>The map on the table: its rooms revealed one by one, its tokens and its items moved.</summary>
-public sealed class MapTable(SettingsStore settings, TeamStore teams, TableService table, PeopleStore people, MapPicture picture)
+public sealed partial class MapTable(
+    SettingsStore settings, TeamStore teams, TableService table, PeopleStore people, CharacterTable characters, MapPicture picture)
 {
     public const string PlayersImageAddress = TableEndpoints.Path + "/map/players";
 
@@ -155,8 +176,10 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
 
     /// <summary>The picture of the open map without what is hidden, as a JPEG file, or null.</summary>
     public byte[]? DrawForPlayers() =>
-        table.Playing is { } content && OpenMap(content) is { } map && ImagePath(map.Id) is { } path
-            ? picture.Draw(path, map.Rooms.Count > 0 ? map.Rooms : [Everything])
+        table.Playing is { } content && OpenMap(content) is { } map
+            ? ImagePath(map.Id) is { } path && picture.CanRead(path)
+                ? map.Players.Freehand ? picture.Draw(path, map.Columns, map.Rows, Reveal(content, map)) : picture.Draw(path, map.Rooms.Count > 0 ? map.Rooms : [Everything])
+                : map.Players.Freehand ? picture.Draw(null, map.Columns, map.Rows, Reveal(content, map)) : null
             : null;
 
     public void Open(string mapId)
@@ -182,7 +205,15 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
         (CampaignContent content, CampaignContent.Map map) = Require(mapId);
         if (map.Rooms.All(room => room.Id != roomId))
             throw new CampaignException(Texts.Say($"Cette pièce n'existe plus."));
-        Update(content, run => MapOf(run, mapId).Rooms[roomId] = visible);
+        CampaignContent.MapRoom shown = map.Rooms.First(room => room.Id == roomId);
+        Update(content, run =>
+        {
+            MapProgress progress = MapOf(run, mapId);
+            progress.Rooms[roomId] = visible;
+            // The whole room, even where it was painted.
+            progress.Cover = CoverOf(progress.Cover)?.Without(shown.X, shown.Y, shown.Width, shown.Height).Write();
+        });
+        ForgetStrokes();
         Changed?.Invoke();
     }
 
@@ -261,11 +292,11 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
         {
             if (on && StatesFor(team).All(state => state.Id != stateId))
                 throw new CampaignException(Texts.Say($"Cet état n'existe plus."));
-            List<string>? states = CharacterOf(team, tokenId)?.States;
-            Dictionary<string, List<string>> others = MapOf(team.RunOf(content), mapId).States;
-            states ??= others.TryGetValue(tokenId, out List<string>? found) ? found : others[tokenId] = [];
+            MapProgress progress = MapOf(team.RunOf(content), mapId);
+            List<string> states = StatesOf(team, progress, tokenId);
             if (on && !states.Contains(stateId) && states.Count >= TokenStates.MaxPerToken)
                 throw new CampaignException(Texts.Say($"Un pion porte {TokenStates.MaxPerToken} états au plus. Retires-en un d'abord."));
+            Forget(progress.Fight, tokenId, stateId);
             states.Remove(stateId);
             if (on)
                 states.Add(stateId);
@@ -310,6 +341,8 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
                 .Concat(team.Characters.Select(character => character.States));
             foreach (List<string> states in everywhere)
                 states.Remove(stateId);
+            foreach (MapProgress map in team.Campaigns.Values.SelectMany(run => run.Maps.Values))
+                map.Fight?.Timed.RemoveAll(timed => timed.StateId == stateId);
         });
         Changed?.Invoke();
     }
@@ -328,9 +361,21 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
             ? teams.PlayedBy(team, TeamStore.RefOf(person))
             : null;
 
+    /// <summary>The ids of the states of a token, to change them.</summary>
+    private List<string> StatesOf(Team team, MapProgress progress, string tokenId)
+    {
+        if (CharacterOf(team, tokenId) is { } character)
+            return character.States;
+        if (!progress.States.TryGetValue(tokenId, out List<string>? states))
+            progress.States[tokenId] = states = [];
+        return states;
+    }
+
+    private bool IsToken(CampaignContent.Map map, string id) => map.Tokens.Any(token => token.Id == id) || IsPlayer(id);
+
     private void RequireToken(CampaignContent.Map map, string tokenId)
     {
-        if (map.Tokens.All(token => token.Id != tokenId) && Players.All(person => person.Id != tokenId))
+        if (!IsToken(map, tokenId))
             throw new CampaignException(Texts.Say($"Ce pion n'existe plus."));
     }
 
@@ -398,6 +443,9 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
             Items = new(map?.Items ?? []),
             Hidden = new(map?.Hidden ?? []),
             States = (map?.States ?? []).ToDictionary(one => one.Key, one => one.Value.ToList()),
+            Cover = map?.Cover,
+            View = map?.View,
+            Fight = map?.Fight?.Copy(),
         };
     });
 
@@ -415,11 +463,20 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
 
     private string? TeamId => settings.Read(s => s.Active)?.TeamId;
 
-    private void Update(CampaignContent content, Action<CampaignRun> update)
+    private void Update(CampaignContent content, Action<CampaignRun> update) => UpdateTeam(team => update(team.RunOf(content)));
+
+    private void UpdateTeam(Action<Team> update)
     {
         if (TeamId is { } id)
-            teams.Update(id, team => update(team.RunOf(content)));
+            teams.Update(id, update);
     }
+
+    /// <summary>The map on the table, or null.</summary>
+    public string? OpenId => table.Playing is { } content
+        ? teams.Read(all => all.GetValueOrDefault(TeamId ?? "")?.Campaigns.GetValueOrDefault(content.Campaign.Id)?.MapId)
+        : null;
+
+    private OpenMap? OpenMapNow => table.Playing is { } content ? OpenMap(content) : null;
 
     private static MapProgress MapOf(CampaignRun run, string mapId)
     {
@@ -437,7 +494,7 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
 
         MapProgress progress = ProgressOf(content, map.Id);
         // What their characters look like and what happens to them, by person id.
-        Dictionary<string, (string? Image, List<string> States)> characters = teams.Read(all =>
+        Dictionary<string, (string? Image, List<string> States)> played = teams.Read(all =>
             all.GetValueOrDefault(TeamId ?? "") is { } team
                 ? Players
                     .Select(person => (person.Id, Character: teams.PlayedBy(team, TeamStore.RefOf(person))))
@@ -447,6 +504,11 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
                         one.Character.States.ToList()))
                 : []);
         IReadOnlyList<TokenState> known = KnownStates();
+        Fighter[] fighters = progress.Fight is { } fought ? [.. InOrder(map, fought)] : [];
+        string[] order = [.. fighters.Select(fighter => fighter.Id)];
+        MapCover? cover = CoverOf(progress.Cover);
+        bool covered = map.Covered && map.Rooms.Count == 0;
+        bool freehand = cover is not null || covered;
 
         OpenRoom[] rooms = [.. map.Rooms.Select(room => new OpenRoom(
             room.Id, room.Name, room.X, room.Y, room.Width, room.Height, progress.Rooms.GetValueOrDefault(room.Id, room.Visible)))];
@@ -456,37 +518,55 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
             // Two by two from the start, until they are moved.
             .. Players.Select((person, index) => Token(
                 person.Id, person.Name, Cell(map, Math.Round(start.X * map.Columns) + index % 2, Math.Round(start.Y * map.Rows) + index / 2), true,
-                characters.GetValueOrDefault(person.Id).Image, false)),
+                played.GetValueOrDefault(person.Id).Image, false)),
             .. map.Tokens.Select(token => Token(
                 token.Id, token.Name, new MapPoint(token.X, token.Y), false, SmallAddress(content, EntryOf(content, token)?.PawnId), token.Hidden)),
         ];
         OpenItem[] items = [.. LaidOn(content, map).Select(one => Item(one.Key, one.Value))];
         string? path = table.ImagePath(content, map.ImageId);
+        bool readable = path is not null && picture.CanRead(path);
+        string version = readable || freehand ? VersionOf($"{map.Id} {path} {covered} {progress.Cover}", rooms) : "";
         ShownMap players = new(
             map.Columns,
             map.Rows,
-            path is not null && picture.CanRead(path) ? $"{PlayersImageAddress}?v={VersionOf(path, rooms)}" : null,
-            [.. rooms.Where(room => room.Visible).Select(room => new ShownRoom(room.Id, room.Name, room.X, room.Y, room.Width, room.Height))],
+            version.Length > 0 ? $"{PlayersImageAddress}?v={version}" : null,
+            freehand,
+            map.CellSize,
+            map.Unit,
+            [.. rooms.Where(room => room.Visible && !PaintedOver(room)).Select(room => new ShownRoom(room.Id, room.Name, room.X, room.Y, room.Width, room.Height))],
             [.. items.Where(item => item.Visible).Select(item => new ShownItem(
                 item.Id, item.Name, item.X, item.Y, item.Width, item.Height, item.Shape, item.Turns, item.Image, item.Blocking))],
             [.. tokens.Where(token => token.Visible).Select(token => new ShownToken(
-                token.Id, token.Name, token.X, token.Y, token.Player, token.Image, token.States))]);
+                token.Id, token.Name, token.X, token.Y, token.Player, token.Image, token.States))],
+            progress.View,
+            ShownTo(progress.Fight, fighters, tokens));
         return new OpenMap(
             map.Id, map.Name, map.Columns, map.Rows,
             path is null ? null : $"{TableEndpoints.Path}/maps/{Uri.EscapeDataString(map.Id)}/image",
-            rooms, items, tokens, players);
+            freehand ? $"{ShadeAddress}?v={version}" : null,
+            HasStrokes(map.Id),
+            rooms, items, tokens,
+            progress.Fight is { } fight
+                ? new OpenFight(fight.Round, fight.ActiveId, fighters, characters.System?.InitiativeRoll is not null)
+                : null,
+            players);
 
         OpenToken Token(string id, string name, MapPoint prepared, bool player, string? image, bool hiddenFirst)
         {
             MapPoint at = progress.Tokens.GetValueOrDefault(id, prepared);
             bool hidden = progress.Hidden.GetValueOrDefault(id, hiddenFirst);
-            List<string> states = characters.TryGetValue(id, out (string? Image, List<string> States) character)
+            List<string> states = played.TryGetValue(id, out (string? Image, List<string> States) character)
                 ? character.States
                 : progress.States.GetValueOrDefault(id, []);
             return new OpenToken(
-                id, name, at.X, at.Y, player, image, [.. states.Select(state => known.FirstOrDefault(one => one.Id == state)).OfType<TokenState>()],
-                hidden, !hidden && RoomAt(at.X + 0.5 / map.Columns, at.Y + 0.5 / map.Rows) is { Visible: true });
+                id, name, at.X, at.Y, player, image, [.. states.Select(state => known.FirstOrDefault(one => one.Id == state)).OfType<TokenState>().Select(state => state with { Left = LeftOf(id, state.Id) })],
+                hidden, !hidden && SeenAt(at.X + 0.5 / map.Columns, at.Y + 0.5 / map.Rows) == true);
         }
+
+        int? LeftOf(string id, string stateId) =>
+            progress.Fight is { Round: > 0 } fight && fight.Timed.Find(timed => timed.TokenId == id && timed.StateId == stateId && !timed.Ended) is { } timed
+                ? fight.Left(timed, order)
+                : null;
 
         OpenItem Item(string id, LaidItem laid)
         {
@@ -494,16 +574,25 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
             IReadOnlyList<string> shape = ShapeOf(content, laid);
             bool hidden = progress.Hidden.GetValueOrDefault(id, (map.Items ?? []).Any(one => one.Id == id && one.Hidden));
             bool[] seen = [.. CellsOf(map, shape, laid.X, laid.Y)
-                .Select(cell => RoomAt((cell.Column + 0.5) / map.Columns, (cell.Row + 0.5) / map.Rows)?.Visible).OfType<bool>()];
+                .Select(cell => SeenAt((cell.Column + 0.5) / map.Columns, (cell.Row + 0.5) / map.Rows)).OfType<bool>()];
             return new OpenItem(
                 id, item.Name, laid.X, laid.Y, (double)shape[0].Length / map.Columns, (double)shape.Count / map.Rows, shape, laid.Turns,
                 SmallAddress(content, item.ImageId), item.Blocking, hidden, !hidden && seen.Length > 0 && seen.All(visible => visible));
         }
 
-        // The last room drawn is above the others.
-        OpenRoom? RoomAt(double x, double y) => rooms.Length == 0
-            ? Everything
-            : rooms.LastOrDefault(r => x >= r.X && x < r.X + r.Width && y >= r.Y && y < r.Y + r.Height);
+        // What was painted is above the rooms, and the last room drawn is above the others. Null out of all of them.
+        bool? SeenAt(double x, double y) => cover?.At(x, y) ?? (rooms.Length == 0
+            ? !covered
+            : rooms.LastOrDefault(r => x >= r.X && x < r.X + r.Width && y >= r.Y && y < r.Y + r.Height)?.Visible);
+
+        // Then its name would tell what the picture hides.
+        bool PaintedOver(OpenRoom room) => cover is not null && !(
+            from row in Enumerable.Range(0, map.Rows)
+            from column in Enumerable.Range(0, map.Columns)
+            let x = (column + 0.5) / map.Columns
+            let y = (row + 0.5) / map.Rows
+            where x >= room.X && x < room.X + room.Width && y >= room.Y && y < room.Y + room.Height
+            select SeenAt(x, y)).Contains(true);
     }
 
     /// <summary>The entry that a token stands for. An older workshop only gives its name, such as "Goule 2".</summary>
@@ -520,11 +609,11 @@ public sealed class MapTable(SettingsStore settings, TeamStore teams, TableServi
         table.ImagePath(content, mediaId) is { } path && picture.CanRead(path) ? PicturesAddress + mediaId : null;
 
     /// <summary>Changes with what the picture shows, so that the screens load it again. Random: it tells nothing.</summary>
-    private string VersionOf(string path, IEnumerable<OpenRoom> rooms)
+    private string VersionOf(string rest, IEnumerable<OpenRoom> rooms)
     {
         string key = string.Join('|', rooms
             .Select(room => string.Create(CultureInfo.InvariantCulture, $"{room.X} {room.Y} {room.Width} {room.Height} {room.Visible}"))
-            .Prepend(path));
+            .Prepend(rest));
         lock (_lock)
         {
             if (key != _pictureKey)

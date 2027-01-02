@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
@@ -294,26 +295,208 @@ public sealed class MapTests : IAsyncDisposable
             [.. Maps.State.Open!.Tokens.Single(token => token.Id == tokenId).States.Select(state => state.Id)];
     }
 
+    /// <summary>With a character, and a fight against the ghoul.</summary>
+    private async Task<string> FightAsync(string? system)
+    {
+        await PlayAsync(system);
+        PeopleStore people = _application.Services.GetRequiredService<PeopleStore>();
+        people.Join("Bob");
+        string bob = people.All.Single(person => person.Name == "Bob").Id;
+        TeamStore teams = _application.Services.GetRequiredService<TeamStore>();
+        teams.AddCharacter(teams.Read(all => all.Keys.Single()), "Flambeau", [bob]);
+        Maps.StartFight("m1", [bob, "t1", "t2"]);
+        return bob;
+    }
+
+    private string Turn => $"{Maps.State.Open!.Fight!.Round} {Maps.State.Open.Fight.ActiveId}";
+
+    [Fact]
+    public async Task A_fight_goes_from_the_best_initiative_and_counts_the_rounds()
+    {
+        string bob = await FightAsync(null);
+        Maps.SetInitiative("m1", "t2", 12);
+        Maps.SetInitiative("m1", "t1", 5);
+        Maps.SetInitiative("m1", bob, 5);
+        Assert.Null(Maps.State.Open!.Players.Fight);
+        Assert.Equal(["t2", bob, "t1"], Maps.State.Open.Fight!.Fighters.Select(fighter => fighter.Id));
+
+        // The ghoul is hidden: nobody seems to act, and then the last one seems to take their time.
+        Maps.NextTurn("m1");
+        Assert.Equal("1 t2", Turn);
+        Assert.Equal((1, null), (Maps.State.Open!.Players.Fight!.Round, Maps.State.Open!.Players.Fight!.ActiveId));
+        Assert.Equal([bob, "t1"], Maps.State.Open!.Players.Fight!.Order);
+        for (int i = 0; i < 3; i++)
+            Maps.NextTurn("m1");
+        Assert.Equal("2 t2", Turn);
+        Assert.Equal((1, "t1"), (Maps.State.Open!.Players.Fight!.Round, Maps.State.Open!.Players.Fight!.ActiveId));
+
+        Maps.PreviousTurn("m1");
+        Assert.Equal("1 t1", Turn);
+        Maps.RemoveFighter("m1", "t1");
+        Assert.Equal("2 t2", Turn);
+        Maps.RemoveFighter("m1", "t2");
+        Assert.Equal($"2 {bob}", Turn);
+        Maps.EndFight("m1");
+        Assert.Null(Maps.State.Open!.Fight);
+        Assert.Throws<CampaignException>(() => Maps.NextTurn("m1"));
+    }
+
+    [Fact]
+    public async Task A_state_lasts_whole_rounds_and_comes_back_with_the_turn()
+    {
+        string bob = await FightAsync(null);
+        Maps.SetInitiative("m1", "t2", 12);
+        Maps.SetInitiative("m1", bob, 8);
+        Maps.SetInitiative("m1", "t1", 5);
+        Maps.NextTurn("m1");
+        Maps.NextTurn("m1"); // Bob acts.
+        Maps.SetState("m1", "t1", "stunned", true);
+        Maps.LimitState("m1", "t1", "stunned", 1);
+        Maps.SetState("m1", bob, "fast", true);
+        Maps.LimitState("m1", bob, "fast", 2);
+        Maps.NextTurn("m1");
+        Assert.Equal([1], Left("t1"));
+        Assert.Equal([2], Left(bob));
+        Maps.NextTurn("m1");
+        Assert.Equal([1], Left("t1"));
+        Maps.NextTurn("m1"); // Bob again.
+        Assert.Empty(Left("t1"));
+        Assert.Equal([1], Left(bob));
+        Maps.PreviousTurn("m1");
+        Assert.Equal([1], Left("t1"));
+
+        // Without the one who gave it, it ends with the next one.
+        Maps.RemoveFighter("m1", bob);
+        Maps.NextTurn("m1");
+        Assert.Equal("2 t1", Turn);
+        Assert.Empty(Left("t1"));
+        Assert.Equal([1], Left(bob));
+        Maps.EndFight("m1");
+        Assert.Empty(Left(bob));
+
+        int?[] Left(string id) => [.. Maps.State.Open!.Tokens.Single(token => token.Id == id).States.Select(state => state.Left)];
+    }
+
+    [Fact]
+    public async Task The_initiative_comes_from_the_phones_and_from_the_dice()
+    {
+        string bob = await FightAsync("ars-magica");
+        CharacterTable characters = _application.Services.GetRequiredService<CharacterTable>();
+        _ = Room;
+        Person person = _application.Services.GetRequiredService<PeopleStore>().All.Single(one => one.Id == bob);
+        Maps.SetInitiativeBonus("m1", "t1", 1000);
+        Maps.RollInitiative("m1");
+        Assert.True(Maps.State.Open!.Fight!.Fighters.Single(fighter => fighter.Id == "t1").Initiative is >= 1000 or 0);
+        Assert.NotNull(Maps.State.Open.Fight.Fighters.Single(fighter => fighter.Id == "t2").Initiative);
+        Assert.Null(Maps.State.Open.Fight.Fighters.Single(fighter => fighter.Id == bob).Initiative);
+
+        Maps.AskInitiative("m1");
+        Assert.Equal("initiative", characters.SheetFor(person).Sheet!.Ask!.RollId);
+        Reading reading = characters.Roll(person, new RollRequest("initiative", ["qik"], null, new RollOptions(), [7])).Entry!.Reading;
+        Assert.Null(reading.Expected);
+        Assert.Equal(7, Maps.State.Open!.Fight!.Fighters.Single(fighter => fighter.Id == bob).Initiative);
+        Assert.Throws<CampaignException>(() => Maps.AskInitiative("m1"));
+    }
+
+    [Fact]
+    public async Task Some_games_read_the_initiative_on_the_sheet()
+    {
+        string bob = await FightAsync("cthulhu");
+        Assert.Equal(50, Maps.State.Open!.Fight!.Fighters.Single(fighter => fighter.Id == bob).Initiative);
+        Assert.False(Maps.State.Open.Fight.Rolls);
+    }
+
+    [Fact]
+    public async Task Painting_reveals_and_hides_over_the_rooms()
+    {
+        await PlayAsync();
+        Room.Screen = ScreenMode.Map;
+        Assert.False(Room.State.Map!.Freehand);
+        Assert.Equal(HttpStatusCode.NotFound, (await _gameMaster.GetAsync("/table/map/shade", Cancellation)).StatusCode);
+
+        // A stroke two cells thick across the crypt, where the ghoul is not, then where it is.
+        Maps.Paint("m1", [0.55, 0.5, 0.95, 0.5], 2, visible: true);
+        Assert.False(IsDark(await PixelAsync(_gameMaster, 0.75f)));
+        Assert.DoesNotContain(Room.State.Map!.Tokens, token => token.Name == "Goule");
+        Assert.Equal(["Nef"], Room.State.Map.Rooms.Select(room => room.Name));
+        Maps.Paint("m1", [0.6, 0.1, 0.9, 0.1, 0.9, 0.4, 0.6, 0.4], 0, visible: true);
+        Assert.Contains(Room.State.Map!.Tokens, token => token.Name == "Goule");
+        Assert.Equal(HttpStatusCode.OK, (await _gameMaster.GetAsync("/table/map/shade", Cancellation)).StatusCode);
+        using HttpClient stranger = _application.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync("/table/map/shade", Cancellation)).StatusCode);
+
+        Maps.UndoPaint("m1");
+        Assert.DoesNotContain(Room.State.Map!.Tokens, token => token.Name == "Goule");
+        Maps.Paint("m1", [0.25, 0.5], 2, visible: false);
+        Assert.True(IsDark(await PixelAsync(stranger, 0.25f)));
+        Assert.Equal(["Nef"], Room.State.Map.Rooms.Select(room => room.Name));
+
+        // A room shown or hidden as a whole forgets what was painted there.
+        Maps.ShowRoom("m1", "r1", true);
+        Assert.True(IsRed(await PixelAsync(stranger, 0.25f)));
+        Assert.False(Maps.State.Open!.CanUndo);
+        Maps.PaintAll("m1", visible: false);
+        Assert.Empty(Room.State.Map!.Rooms);
+        Assert.Empty(Room.State.Map.Tokens);
+        Assert.Throws<CampaignException>(() => Maps.Paint("m1", [0.1, 0.1, double.NaN, 0.2], 1, true));
+        Assert.Throws<CampaignException>(() => Maps.Paint("m1", [0.1, 0.1, 0.2, 0.2], 0, true));
+    }
+
+    [Fact]
+    public async Task A_covered_map_waits_to_be_revealed()
+    {
+        await PlayAsync();
+        Maps.Open("m3");
+        Room.Screen = ScreenMode.Map;
+        Assert.Empty(Room.State.Map!.Tokens);
+        Assert.True(IsDark(await PixelAsync(_gameMaster, 0.5f)));
+        Maps.Paint("m3", [0.5, 0.5], 3, visible: true);
+        Assert.False(IsDark(await PixelAsync(_gameMaster, 0.5f)));
+        Assert.True(IsDark(await PixelAsync(_gameMaster, 0.1f)));
+        Assert.Equal((1.5, "m"), (Room.State.Map!.CellSize, Room.State.Map.Unit));
+    }
+
+    [Fact]
+    public async Task The_common_screen_takes_the_frame_and_the_marks_of_this_map_alone()
+    {
+        await PlayAsync();
+        Maps.Frame("m1", new MapArea(0.95, 0.2, 0.01, 0.5));
+        MapArea view = Maps.State.Open!.Players.View!;
+        Assert.Equal((0.8, 0.2), (Math.Round(view.X, 3), Math.Round(view.Width, 3)));
+        Maps.Frame("m1", null);
+        Assert.Null(Maps.State.Open!.Players.View);
+
+        MapMarks marks = new(Pointer: new MapPoint(0.5, 0.5));
+        await Room.MarkAsync("m1", marks);
+        Assert.Equal(MapMarks.None, Room.Marks);
+        Room.Screen = ScreenMode.Map;
+        Assert.Equal(marks, Room.Marks);
+        await Room.MarkAsync("m2", new MapMarks());
+        Assert.Equal(marks, Room.Marks);
+        Maps.Open("m2");
+        Assert.Equal(MapMarks.None, Room.Marks);
+    }
+
     private OpenItem Laid(string name) => Maps.State.Open!.Items.Single(item => item.Name == name);
 
     private WebApplicationFactory<Program> Start() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("donnees", _data.Path));
 
-    private async Task PlayAsync()
+    private async Task PlayAsync(string? system = null)
     {
         (await _gameMaster.PostAsJsonAsync("/accounts/game-master", new { name = "Ada" }, Cancellation)).EnsureSuccessStatusCode();
-        await InstallAsync(_gameMaster);
+        await InstallAsync(_gameMaster, system);
         _application.Services.GetRequiredService<TableService>().Launch(Campaign, null);
         Maps.Open("m1");
     }
 
-    private static async Task InstallAsync(HttpClient client)
+    private static async Task InstallAsync(HttpClient client, string? system = null)
     {
         using MemoryStream file = new();
         await using (ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true))
         {
             await using (StreamWriter writer = new(archive.CreateEntry("campagne.json").Open()))
-                await writer.WriteAsync(Json());
+                await writer.WriteAsync(Json(system));
             await using Stream entry = archive.CreateEntry($"medias/{PictureId}.png").Open();
             await entry.WriteAsync(Picture);
         }
@@ -340,8 +523,8 @@ public sealed class MapTests : IAsyncDisposable
         return data.ToArray();
     }
 
-    private static string Json() => $$"""
-        {"format":1,"exportedAt":"2026-12-31T19:00:00Z","sessions":[],"ambiances":[],
+    private static string Json(string? system) => $$"""
+        {"format":1,"system":{{(system is null ? "null" : File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Packs", $"{system}.json")))}},"exportedAt":"2026-12-31T19:00:00Z","sessions":[],"ambiances":[],
          "campaign":{"id":"{{Campaign}}","name":"La cloche","game":"ars-magica"},
          "scenes":[
           {"id":"s2","name":"Dehors","sessionId":null,"ambianceId":null,"imageId":null,"position":1,"mapId":"m2"},
@@ -357,7 +540,9 @@ public sealed class MapTests : IAsyncDisposable
             {"id":"r2","name":"Crypte","x":0.5,"y":0,"width":0.5,"height":1,"visible":false}],
            "tokens":[{"id":"t1","name":"Anselme","x":0.2,"y":0.2},{"id":"t2","name":"Goule","x":0.7,"y":0.2}],
            "items":[{"id":"o1","itemId":"altar","x":0.6,"y":0.5},{"id":"o2","itemId":"deleted","x":0,"y":0}]},
-          {"id":"m2","name":"Village","imageId":"{{PictureId}}","columns":16,"rows":10,"start":{"x":0,"y":0},"rooms":[],"tokens":[]}],
+          {"id":"m2","name":"Village","imageId":"{{PictureId}}","columns":16,"rows":10,"start":{"x":0,"y":0},"rooms":[],"tokens":[]},
+          {"id":"m3","name":"Grotte","imageId":null,"columns":12,"rows":12,"start":{"x":0,"y":0},"covered":true,"cellSize":1.5,"unit":"m",
+           "rooms":[],"tokens":[{"id":"t3","name":"Ours","x":0,"y":0}]}],
          "mapItems":[
           {"id":"altar","name":"Autel","shape":["##"],"imageId":"{{PictureId}}","blocking":true},
           {"id":"table","name":"Table","shape":["##","#."],"imageId":null,"blocking":true},

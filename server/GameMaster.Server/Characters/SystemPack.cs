@@ -8,6 +8,7 @@ namespace GameMaster.Server.Characters;
 /// Written in a pack, which the workshop checks and puts in the campaign. Same shape as there.
 /// </summary>
 /// <param name="Dice">The ways to throw dice, by id.</param>
+/// <param name="Initiative">The roll, or the trait, that tells who acts first in a fight. Null for the roll called "initiative".</param>
 /// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
 public sealed record SystemPack(
     int Format,
@@ -18,9 +19,18 @@ public sealed record SystemPack(
     List<Gauge> Gauges,
     Dictionary<string, DiceMethod> Dice,
     List<Roll> Rolls,
-    List<CharacterGroup>? Groups = null)
+    List<CharacterGroup>? Groups = null,
+    string? Initiative = null)
 {
     public IEnumerable<Trait> AllTraits => Traits.SelectMany(group => group.Traits);
+
+    /// <summary>Null when the sheet tells it, or when nothing does.</summary>
+    [JsonIgnore]
+    public Roll? InitiativeRoll => Rolls.Find(roll => roll.Id == (Initiative ?? "initiative"));
+
+    /// <summary>Id of the trait, or null when the dice tell it.</summary>
+    [JsonIgnore]
+    public string? InitiativeTrait => AllTraits.FirstOrDefault(trait => trait.Id == Initiative)?.Id;
 }
 
 /// <summary>Written as a text, or as one text by language: <c>{ "fr": "Force", "en": "Strength" }</c>.</summary>

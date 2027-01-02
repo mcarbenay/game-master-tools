@@ -9,8 +9,17 @@ public sealed class Character
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
 
+    /// <summary>What they do, in a word or two: "médecin", "Bonisagus".</summary>
+    public string Role { get; set; } = "";
+
+    /// <summary>One of the groups of the game system, or null.</summary>
+    public string? Group { get; set; }
+
     /// <summary>Nobody, one person or several.</summary>
     public List<PlayerRef> Players { get; set; } = [];
+
+    /// <summary>Whether any player of the team may take it, such as a servant that they share.</summary>
+    public bool Everyone { get; set; }
 
     /// <summary>By trait id.</summary>
     public Dictionary<string, int> Traits { get; set; } = [];
@@ -37,7 +46,7 @@ public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? 
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record CharacterSheet(
-    string Id, string Name, IReadOnlyList<PlayerRef> Players,
+    string Id, string Name, string Role, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
     IReadOnlyList<ShownMedia> Medias);
 
@@ -63,6 +72,7 @@ public sealed record OwnCharacter(string Id, string Name, AskedRoll? Ask);
 
 /// <summary>For the game master alone.</summary>
 /// <param name="Journal">The last rolls, the latest first, secret ones included.</param>
+/// <param name="Sheets">Those of the characters in play, not of the whole team.</param>
 /// <param name="TeamId">Null when no team is playing.</param>
 /// <param name="PlayedScenes">Identifiers of those that the team has already played.</param>
 /// <param name="JournalVersion">Changes with the whole journal.</param>
@@ -70,6 +80,10 @@ public sealed record CharactersState(
     string? System, IReadOnlyList<CharacterSheet> Sheets, IReadOnlyList<JournalEntry> Journal,
     string? TeamId, IReadOnlyList<string> PlayedScenes, int JournalVersion,
     IReadOnlyList<ShownMedia> TeamMedias, VoicesState Voices);
+
+/// <summary>To fill in a sheet away from the game.</summary>
+/// <param name="System">Address of the pack.</param>
+public sealed record OpenSheet(string System, CharacterSheet Sheet);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
 /// <param name="Age">In seconds, when this was sent: the clock of a screen may be wrong.</param>

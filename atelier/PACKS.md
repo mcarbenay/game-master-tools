@@ -26,6 +26,12 @@ Pas de texte de règles : le pack ne contient que des noms et des nombres.
 Un nom est un texte, ou un texte par langue : `{ "fr": "…", "en": "…" }`. Un identifiant
 s'écrit en minuscules sans accent, avec des chiffres et des tirets.
 
+## Groupes de personnages (`groups`)
+
+Facultatif : `"groups": [{ "id": "magi", "name": { "fr": "Mages", "en": "Magi" } }]`. La table range
+les personnages de l'équipe sous ces titres, dans cet ordre. Utile quand une équipe en a
+beaucoup ; sans groupes, ils restent dans une simple liste.
+
 ## Jauges (`gauges`)
 
 | `type` | Ce que c'est | Réglages |

@@ -32,6 +32,9 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
         return ids.Distinct().Select(id => people.GetValueOrDefault(id)).OfType<Person>();
     }
 
+    /// <summary>Someone that a file remembers: by their id, or else by their name. Null when they are not at this table.</summary>
+    public Person? Recognise(string id, string name) => settings.Read(s => s.People.Find(person => person.Id == id) ?? Named(s, name));
+
     /// <summary>Whether the role is free to take.</summary>
     public bool NeedsGameMaster => !All.Any(person => person.GameMaster) || File.Exists(RecoveryFile);
 

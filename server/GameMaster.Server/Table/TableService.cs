@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using GameMaster.Server.Ambiance.Audio;
@@ -5,6 +6,8 @@ using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Characters;
+using GameMaster.Server.Maps;
 using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Table;
@@ -24,13 +27,16 @@ public sealed class TableService(
     ILogger<TableService> logger)
 {
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SameEvening = TimeSpan.FromHours(12);
     private static readonly TimeSpan Stalled = TimeSpan.FromSeconds(60);
     private const long ProgressStep = 2_000_000;
+    private const int SmallCoverSide = 240;
 
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly SemaphoreSlim _installing = new(1);
     private readonly Lock _lock = new();
     private readonly Dictionary<string, CampaignContent> _campaigns = [];
+    private readonly ConcurrentDictionary<string, byte[]?> _smallCovers = [];
     private Installing? _progress;
 
     public event Action? Changed;
@@ -47,7 +53,11 @@ public sealed class TableService(
                     team.Id,
                     team.Name,
                     team.Game,
-                    [.. team.Characters.Select(one => new CharacterSummary(one.Id, one.Name, teams.PlayersOf(one), ShownMedia.Of(team, one)))],
+                    SystemOf(team.Game)?.Groups ?? [],
+                    SystemOf(team.Game) is not null,
+                    MembersOf(team),
+                    [.. team.Characters.Select(one => new CharacterSummary(
+                        one.Id, one.Name, one.Role, one.Group, one.Everyone, teams.PlayersOf(one), ShownMedia.Of(team, one)))],
                     [.. team.Campaigns.Select(run => new RunSummary(run.Key, run.Value.Name, run.Value.SessionId, run.Value.LastPlayed))],
                     team.Campaigns.Values.Max(run => run.LastPlayed),
                     sent.TryGetValue(team.Id, out DateTimeOffset at) && at == team.UpdatedAt ? at : null,
@@ -65,7 +75,11 @@ public sealed class TableService(
                             GameOf(content),
                             content.ExportedAt,
                             [.. content.Sessions.OrderBy(s => s.Position).Select(s => new InstalledSession(s.Id, s.Name))],
-                            content.System?.Name))],
+                            content.System?.Name,
+                            content.System?.Version,
+                            ImagePath(content, content.Campaign.CoverId) is null
+                                ? null
+                                : $"{TableEndpoints.Path}/campaigns/{content.Campaign.Id}/cover?v={content.Campaign.CoverId![..12]}"))],
                     _progress,
                     workshop,
                     known);
@@ -79,6 +93,19 @@ public sealed class TableService(
 
     /// <summary>The campaign being played, or null when the table plays on its own.</summary>
     public CampaignContent? Playing => settings.Read(s => s.Active)?.CampaignId is { } id ? Require(id) : null;
+
+    /// <summary>The rules of a game, from the campaigns of the table: the most recent pack.</summary>
+    public SystemPack? SystemOf(string game)
+    {
+        lock (_lock)
+        {
+            return _campaigns.Values
+                .Where(content => content.System?.Id == game)
+                .OrderByDescending(content => content.System!.Version)
+                .ThenByDescending(content => content.ExportedAt)
+                .FirstOrDefault()?.System;
+        }
+    }
 
     /// <summary>To call before anything plays: a table that restarts finds its game again.</summary>
     public async Task StartAsync()
@@ -112,6 +139,9 @@ public sealed class TableService(
             CampaignContent content = Require(campaignId);
             teams.Update(teamId!, team =>
             {
+                // Another evening: whoever had joined the last one has left.
+                if (clock.GetUtcNow() - team.Campaigns.Values.Max(run => run.LastPlayed) is not { } pause || pause > SameEvening)
+                    team.InPlay = null;
                 CampaignRun run = team.RunOf(content);
                 run.SessionId = sessionId;
                 run.LastPlayed = clock.GetUtcNow();
@@ -183,7 +213,13 @@ public sealed class TableService(
         using CancellationTokenSource timeout = new(AnswerTimeout);
         try
         {
-            using HttpResponseMessage response = await AskWorkshopAsync("", timeout.Token);
+            HttpResponseMessage answer = await AskWorkshopAsync("/offered", timeout.Token);
+            if (!answer.IsSuccessStatusCode) // A workshop not updated yet.
+            {
+                answer.Dispose();
+                answer = await AskWorkshopAsync("", timeout.Token);
+            }
+            using HttpResponseMessage response = answer;
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<List<WorkshopCampaign>>(timeout.Token) ?? [];
         }
@@ -193,6 +229,39 @@ public sealed class TableService(
             throw new CampaignException(Texts.Say($"L'atelier ne répond pas. Vérifie son adresse et qu'il est allumé."));
         }
     }
+
+    /// <summary>The cover of a campaign that is still in the workshop, in small, or null.</summary>
+    public async Task<byte[]?> WorkshopCoverAsync(string coverId, CancellationToken cancellation)
+    {
+        if (settings.Read(s => s.Workshop) is not { } workshop || coverId.Length != 64 || !coverId.All(char.IsAsciiHexDigitLower))
+            return null;
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(AnswerTimeout);
+        try
+        {
+            using HttpResponseMessage response = await _http.GetAsync($"{workshop}/api/media/{coverId}/thumbnail", timeout.Token);
+            return response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.Ordinal) == true
+                ? await response.Content.ReadAsByteArrayAsync(timeout.Token)
+                : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    public string? CoverPath(string campaignId)
+    {
+        CampaignContent? content;
+        lock (_lock)
+            content = _campaigns.GetValueOrDefault(campaignId);
+        return content is null ? null : ImagePath(content, content.Campaign.CoverId);
+    }
+
+    /// <summary>The same in small, for the lists. Kept in memory: there are few of them.</summary>
+    public byte[]? SmallCover(string campaignId) => CoverPath(campaignId) is { } path
+        ? _smallCovers.GetOrAdd(path, _ => MapPicture.Shrink(path, SmallCoverSide))
+        : null;
 
     /// <summary>Fetches the campaign from the workshop, then installs it.</summary>
     public Task<InstallResult> InstallFromWorkshopAsync(string campaignId, string name)
@@ -288,6 +357,19 @@ public sealed class TableService(
 
     /// <summary>The pack decides. A campaign prepared before the packs only says its game.</summary>
     public static string GameOf(CampaignContent content) => content.System?.Id ?? content.Campaign.Game;
+
+    private IReadOnlyList<MemberSummary> MembersOf(Team team)
+    {
+        // The journal only knows their names.
+        Dictionary<string, DateTimeOffset?> seen = [];
+        foreach (JournalLine line in team.Journal.Where(line => line.Kind == LineKind.Game))
+        {
+            foreach (string name in line.Present ?? [])
+                seen[name] = line.At;
+        }
+        return [.. teams.MembersOf(team).Select(player =>
+            new MemberSummary(player.Id, player.Name, teams.PlayedBy(team, player)?.Id, seen.GetValueOrDefault(player.Name)))];
+    }
 
     private string? TeamFor(CampaignContent content) => teams.Read(all => all.Values
         .OrderByDescending(team => team.Campaigns.GetValueOrDefault(content.Campaign.Id)?.LastPlayed)

@@ -9,6 +9,7 @@ namespace Atelier.Server.Systems;
 /// </summary>
 /// <param name="Id">What the campaigns keep. Importing the same id again replaces the pack.</param>
 /// <param name="Dice">The ways to throw dice, by id.</param>
+/// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
 public sealed record SystemPack(
     int Format,
     string Id,
@@ -17,7 +18,8 @@ public sealed record SystemPack(
     List<TraitGroup> Traits,
     List<Gauge> Gauges,
     Dictionary<string, DiceMethod> Dice,
-    List<Roll> Rolls)
+    List<Roll> Rolls,
+    List<CharacterGroup>? Groups = null)
 {
     /// <summary>To raise when an older application would misread the pack.</summary>
     public const int CurrentFormat = 1;
@@ -26,6 +28,8 @@ public sealed record SystemPack(
 /// <summary>Written as a text, or as one text by language: <c>{ "fr": "Force", "en": "Strength" }</c>.</summary>
 [JsonConverter(typeof(LocalTextConverter))]
 public sealed record LocalText(string Fr, string En);
+
+public sealed record CharacterGroup(string Id, LocalText Name);
 
 public sealed record TraitGroup(string Id, LocalText Name, List<Trait> Traits, int Min = 0, int Max = 100, int Start = 0);
 

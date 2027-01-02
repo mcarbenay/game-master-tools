@@ -9,6 +9,8 @@ interface LaneProps {
   /** They shine. */
   lucky: boolean;
   still: boolean;
+  /** No dice will roll there. */
+  tight?: boolean;
   stage: DiceStage | null;
   onSettled: () => void;
   onFailure: () => void;
@@ -21,7 +23,7 @@ export function DiceLane({ stage, ...props }: LaneProps) {
   const first = useRef(props);
 
   useEffect(() => {
-    const { id, faces, lucky, still, onSettled, onFailure } = first.current;
+    const { id, faces, lucky, still, tight, onSettled, onFailure } = first.current;
     if (!stage || !place.current) return;
     const tone = lucky ? 'good' : 'neutral';
     try {
@@ -30,7 +32,7 @@ export function DiceLane({ stage, ...props }: LaneProps) {
         place.current,
         faces.map((face) => ({ sides: 6, face, tone, wave: 0 })),
         dottedKit,
-        still || matchMedia('(prefers-reduced-motion: reduce)').matches,
+        { still: still || matchMedia('(prefers-reduced-motion: reduce)').matches, tight },
         onSettled,
       );
     } catch {

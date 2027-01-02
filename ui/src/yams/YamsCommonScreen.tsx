@@ -91,6 +91,7 @@ function Tray({ yams: { step, throws, dice, held }, flat, onFailure }: { yams: Y
                 faces={ranks.map((rank) => dice[rank])}
                 lucky={lucky}
                 still={!rolling || name === 'kept'}
+                tight={name === 'kept'}
                 stage={stage}
                 onSettled={() => name === 'rolled' && setSeen(step)}
                 onFailure={onFailure}

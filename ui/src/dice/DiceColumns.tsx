@@ -50,7 +50,7 @@ function DiceColumn({ roll, since, stage, onFailure }: Column & { stage: DiceSta
     if (!stage || !dice || !lane.current) return;
     const still = performance.now() - since > LATE_MS || matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
-      stage.throwDice(id, lane.current, dice, vigintiKit, still, () => setSettled(true));
+      stage.throwDice(id, lane.current, dice, vigintiKit, { still }, () => setSettled(true));
     } catch {
       onFailure();
     }

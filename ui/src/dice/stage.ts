@@ -66,13 +66,13 @@ export class DiceStage {
   }
 
   /**
-   * @param still Shows the result at once.
+   * @param how still: shows the result at once. tight: in a place where no dice will roll.
    * @param settled Called when the dice can be read.
    */
-  throwDice(id: string, element: HTMLElement, dice: ThrownDie[], kit: DiceKit, still: boolean, settled: () => void) {
+  throwDice(id: string, element: HTMLElement, dice: ThrownDie[], kit: DiceKit, { still, tight }: { still: boolean; tight?: boolean }, settled: () => void) {
     this.remove(id);
     const { width, height } = element.getBoundingClientRect();
-    const thrown = rollDice(dice, floorFor(dice.length, width / Math.max(1, height)), id);
+    const thrown = rollDice(dice, floorFor(dice.length, width / Math.max(1, height), tight), id);
     const scene = new Scene();
     scene.environment = this.light;
     scene.environmentIntensity = 0.45;

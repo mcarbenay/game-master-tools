@@ -1897,6 +1897,7 @@ select.add {
 .game-books table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .game-books th {
@@ -1911,8 +1912,16 @@ select.add {
   border-top: 1px solid var(--line);
 }
 
-.game-books td:first-child {
-  width: 42%;
+.game-books th:nth-child(2) {
+  width: 170px;
+}
+
+.game-books th:nth-child(3) {
+  width: 200px;
+}
+
+.game-books th:nth-child(4) {
+  width: 105px;
 }
 
 .game-books td:first-child input {
@@ -1920,7 +1929,7 @@ select.add {
 }
 
 .game-books :is(th, td):last-child {
-  width: 1%;
+  width: 190px;
   padding-right: 0;
 }
 

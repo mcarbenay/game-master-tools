@@ -35,7 +35,7 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   « Présentation », parmi les images de la campagne.
 - **Équipes** : la table envoie une copie de chaque équipe après les parties. On y relit les
   fiches, le journal et, pour chaque campagne, les scènes déjà jouées.
-- **Export et import** : une campagne et ses médias dans un seul fichier `.campagne`,
+- **Export et import** : une campagne et ses médias dans un seul fichier `.vcampaign`,
   pour la sauvegarder ou la passer à un autre atelier.
 - **Aide d'une IA** : Claude lit une campagne, cherche les incohérences, prépare et étoffe du
   contenu. Il écrit directement ; « Changements de l'IA » montre l'avant et l'après, et revient en arrière.
@@ -115,7 +115,7 @@ supprime jamais un fichier existant.
 
 ## Passer une campagne à un autre atelier
 
-« Exporter la campagne », dans la page Présentation, télécharge un fichier `.campagne`.
+« Exporter la campagne », dans la page Présentation, télécharge un fichier `.vcampaign`.
 « Importer une campagne », sur la page des campagnes, le relit. Si la campagne est déjà là :
 
 - **Remplacer** garde l'ancienne version sous le nom « … (avant l'import du …) ».

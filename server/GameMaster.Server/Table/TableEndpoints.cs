@@ -14,7 +14,7 @@ public static class TableEndpoints
     {
         RouteGroupBuilder group = app.MapGroup(Path);
 
-        // A .campagne file as the raw body, from a screen or from the workshop.
+        // A .vcampaign file as the raw body, from a screen or from the workshop.
         group.MapPost("/campaigns", (HttpRequest request, TableService table, CancellationToken cancellation) =>
             ExplainAsync(() => table.InstallAsync(request.Body, cancellation)))
             .WithMetadata(new DisableRequestSizeLimitAttribute());
@@ -32,7 +32,7 @@ public static class TableEndpoints
         group.MapGet("/teams/{id}/file", (string id, TeamStore teams) => Explain(() =>
         {
             (string name, byte[] content) = teams.Export(id, withFiles: true);
-            return Results.File(content, "application/octet-stream", $"{string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_'))}.equipe");
+            return Results.File(content, "application/octet-stream", $"{string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is ' ' or '-' ? c : '_'))}.vteam");
         }));
 
         // The file is the raw body. "Known" is the copy already here, when it takes a yes to replace it.

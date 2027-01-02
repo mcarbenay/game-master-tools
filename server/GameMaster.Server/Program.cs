@@ -7,6 +7,7 @@ using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Horses;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
@@ -58,6 +59,8 @@ builder.Services.AddSingleton<PokerTable>();
 builder.Services.AddSingleton<BeloteTable>();
 builder.Services.AddSingleton<TarotTable>();
 builder.Services.AddSingleton<HorseTable>();
+builder.Services.AddSingleton<ExtraLibrary>();
+builder.Services.AddSingleton<ExtraTable>();
 builder.Services.AddSingleton<Room>();
 builder.Services.AddSingleton<GameMasterConnections>();
 builder.Services.AddSingleton<StateBroadcaster>();
@@ -93,8 +96,13 @@ app.Use(async (context, next) =>
 // A page names its own scripts: kept by the browser, it would bring back the look of an older version.
 StaticFileOptions pages = new()
 {
-    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl =
-        file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+    OnPrepareResponse = file =>
+    {
+        IHeaderDictionary headers = file.Context.Response.Headers;
+        headers.CacheControl = file.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache";
+        if (file.Context.Request.Path.StartsWithSegments(ExtraEndpoints.KitPath))
+            headers.AccessControlAllowOrigin = "*"; // The pages of the games are strangers, and a font is refused to them.
+    },
 };
 app.UseDefaultFiles();
 app.UseStaticFiles(pages);
@@ -104,6 +112,7 @@ app.MapPeople();
 app.MapTeamMedias();
 app.MapUpdates();
 app.MapTable();
+app.MapExtras();
 app.MapFallbackToFile("/screen", "index.html", pages);
 app.MapGet("/health", () => Results.Text("ok"));
 app.Run();

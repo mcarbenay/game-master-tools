@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "example",
+  "name": { "fr": "Jeux d'exemple", "en": "Example games" },
+  "version": "1.0.0",
+  "run": "extra-games",
+  "games": [
+    {
+      "id": "highest-alone",
+      "name": { "fr": "Le plus haut, seul", "en": "Highest, alone" },
+      "minPlayers": 2,
+      "maxPlayers": 8,
+      "page": "index.html",
+      "note": {
+        "fr": "Chacun pose une carte en secret. La plus haute gagne la manche, sauf si quelqu'un a posé la même.",
+        "en": "Everyone plays a card in secret. The highest wins the round, unless someone played the same one."
+      },
+      "options": [
+        {
+          "id": "cards",
+          "name": { "fr": "Cartes en main", "en": "Cards in hand" },
+          "default": "7",
+          "choices": [
+            { "value": "5", "name": { "fr": "5 cartes", "en": "5 cards" } },
+            { "value": "7", "name": { "fr": "7 cartes", "en": "7 cards" } },
+            { "value": "10", "name": { "fr": "10 cartes", "en": "10 cards" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

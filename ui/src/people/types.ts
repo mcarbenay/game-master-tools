@@ -1,5 +1,6 @@
 import type { PublicRoll } from '../characters/types';
 import type { TimerState } from '../table/types';
+import type { ExtraState } from '../extras/types';
 import type { Language } from '../i18n';
 import type { BeloteState } from '../belote/types';
 import type { HorseState } from '../horses/types';
@@ -77,4 +78,6 @@ export interface RoomState {
   belote: BeloteState | null;
   tarot: TarotState | null;
   horses: HorseState | null;
+  /** A game of another application. */
+  extra: ExtraState | null;
 }

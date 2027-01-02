@@ -5,6 +5,7 @@ using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
@@ -23,6 +24,7 @@ public sealed class StateBroadcaster(
     MapTable maps,
     CharacterTable characters,
     TableTools tools,
+    ExtraLibrary extras,
     PeopleStore people,
     GameMasterConnections connections,
     IHubContext<RemoteHub, IRemoteClient> hub) : BackgroundService
@@ -39,6 +41,7 @@ public sealed class StateBroadcaster(
     private int _peopleChanged;
     private int _toolsChanged;
     private int _lightsChanged;
+    private int _extrasChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
         [.. library.All.Select(s =>
@@ -59,6 +62,7 @@ public sealed class StateBroadcaster(
         people.Changed += OnPeopleChanged;
         tools.Changed += SendTools;
         lights.Changed += SendLights;
+        extras.Changed += SendExtras;
         try
         {
             await foreach (bool _ in _wake.Reader.ReadAllAsync(stoppingToken))
@@ -79,6 +83,8 @@ public sealed class StateBroadcaster(
                     await hub.Clients.All.Tools(tools.State);
                 if (Interlocked.Exchange(ref _lightsChanged, 0) != 0)
                     await hub.Clients.All.Lights(lights.State);
+                if (Interlocked.Exchange(ref _extrasChanged, 0) != 0)
+                    await hub.Clients.All.Extras(extras.State);
                 await hub.Clients.All.State(audio.State);
                 await Task.Delay(MinimumInterval, stoppingToken);
             }
@@ -98,6 +104,7 @@ public sealed class StateBroadcaster(
             people.Changed -= OnPeopleChanged;
             tools.Changed -= SendTools;
             lights.Changed -= SendLights;
+            extras.Changed -= SendExtras;
         }
     }
 
@@ -138,6 +145,12 @@ public sealed class StateBroadcaster(
     private void SendLights()
     {
         Interlocked.Exchange(ref _lightsChanged, 1);
+        _wake.Writer.TryWrite(true);
+    }
+
+    private void SendExtras()
+    {
+        Interlocked.Exchange(ref _extrasChanged, 1);
         _wake.Writer.TryWrite(true);
     }
 

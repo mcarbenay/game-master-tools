@@ -9,7 +9,7 @@ namespace Atelier.Server.Exchange;
 public sealed class CampaignFileException(string reason) : Exception(reason);
 
 /// <summary>
-/// A .campagne file: a zip with the texts in campagne.json, and the images and sounds under their identifier.
+/// A .vcampaign file: a zip with the texts in campagne.json, and the images and sounds under their identifier.
 /// </summary>
 public static class CampaignFile
 {

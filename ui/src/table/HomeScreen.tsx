@@ -8,6 +8,7 @@ import type { RoomState } from '../people/types';
 import { BeloteSetup } from '../belote/BeloteSetup';
 import { TarotSetup } from '../tarot/TarotSetup';
 import { HorseSetup } from '../horses/HorseSetup';
+import { ExtraSetup } from '../extras/ExtraSetup';
 import { PokerSetup } from '../poker/PokerSetup';
 import { YamsSetup } from '../yams/YamsSetup';
 import type { TableStatus } from './types';
@@ -28,12 +29,17 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
   const [game, setGame] = useState<keyof typeof setups | null>(null);
+  /** A game of another application, by the ids of its package and its own. */
+  const [extraId, setExtraId] = useState<[string, string] | null>(null);
+  const extra = extraId && remote.extras.packages.find((one) => one.id === extraId[0])?.games.find((one) => one.id === extraId[1]);
   const team = table.teams.find((one) => one.id === teamId);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [teamId, game]);
+  }, [teamId, game, extraId]);
 
   if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
+
+  if (extraId && extra) return <ExtraSetup packageId={extraId[0]} game={extra} room={room} remote={remote} onClose={() => setExtraId(null)} />;
 
   if (game) {
     const Setup = setups[game];
@@ -99,6 +105,13 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
               <button type="button" className="vg-button" onClick={() => setGame('horses')}>
                 {t`Petits chevaux`}
               </button>
+              {remote.extras.packages.flatMap((one) =>
+                one.games.map(({ id, name }) => (
+                  <button key={`${one.id} ${id}`} type="button" className="vg-button" onClick={() => setExtraId([one.id, id])}>
+                    {name}
+                  </button>
+                )),
+              )}
               <button type="button" className="vg-button" disabled>
                 {t`Jeux de plateau : plus tard`}
               </button>

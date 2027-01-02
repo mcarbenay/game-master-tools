@@ -57,14 +57,14 @@ export function ImportCampaign() {
 
   return (
     <>
-      <button disabled={busy !== '' || waiting !== null} title={t`Choisis un fichier .campagne exporté d’un atelier.`} onClick={() => picker.current?.click()}>
+      <button disabled={busy !== '' || waiting !== null} title={t`Choisis un fichier .vcampaign exporté d’un atelier.`} onClick={() => picker.current?.click()}>
         {t`Importer une campagne`}
       </button>
       <input
         ref={picker}
         type="file"
         hidden
-        accept=".campagne"
+        accept=".vcampaign,.campagne"
         aria-label={t`Fichier de campagne`}
         onChange={(event) => {
           const file = event.target.files?.[0];

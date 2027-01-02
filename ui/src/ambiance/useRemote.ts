@@ -1,6 +1,7 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CharactersState } from '../characters/types';
+import type { ExtrasState } from '../extras/types';
 import type { Person } from '../people/types';
 import type { MapsState, TableStatus, ToolsState } from '../table/types';
 import { received } from '../table/useTimeLeft';
@@ -32,6 +33,7 @@ export function useRemote() {
   });
   const [tools, setTools] = useState<ToolsState>({ timer: null, counters: null });
   const [lights, setLights] = useState<LightsState>({ lamps: [], light: null, on: true, brightness: 1 });
+  const [extras, setExtras] = useState<ExtrasState>({ packages: [], address: null });
   const [people, setPeople] = useState<Person[]>([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export function useRemote() {
     connection.on('Characters', setCharacters);
     connection.on('People', setPeople);
     connection.on('Lights', setLights);
+    connection.on('Extras', setExtras);
     connection.on('Tools', (next: ToolsState) => setTools({ ...next, timer: received(next.timer) }));
 
     // A phone that wakes up after an hour must reconnect by itself, so it never gives up.
@@ -110,7 +113,7 @@ export function useRemote() {
     [connection],
   );
 
-  return { state, sounds, scenes, table, maps, characters, people, tools, lights, connected, error, send, ask };
+  return { state, sounds, scenes, table, maps, characters, people, tools, lights, extras, connected, error, send, ask };
 }
 
 export type Remote = ReturnType<typeof useRemote>;

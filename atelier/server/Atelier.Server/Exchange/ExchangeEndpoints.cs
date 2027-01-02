@@ -74,6 +74,6 @@ public static class ExchangeEndpoints
     {
         string plain = string.Concat(PlainText.From(campaign).Select(c => char.IsAsciiLetterOrDigit(c) ? c : ' '));
         string name = string.Join('-', plain.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return $"{(name.Length > 0 ? name : "campagne")}.campagne";
+        return $"{(name.Length > 0 ? name : "campaign")}.vcampaign";
     }
 }

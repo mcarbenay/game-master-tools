@@ -2,6 +2,7 @@ using GameMaster.Server.Ambiance.Library;
 using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Belote;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Horses;
@@ -49,6 +50,9 @@ public sealed class AppSettings
     public TarotMatch? Tarot { get; set; }
     public HorseMatch? Horses { get; set; }
 
+    /// <summary>Like the above, for a game of another application.</summary>
+    public ExtraMatch? Extra { get; set; }
+
     /// <summary>The table plays this, and nothing else any more.</summary>
     public void Play(ActiveGame? game)
     {
@@ -58,6 +62,7 @@ public sealed class AppSettings
         Belote = null;
         Tarot = null;
         Horses = null;
+        Extra = null;
     }
 
     /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>
@@ -77,6 +82,9 @@ public sealed class AppSettings
 
     /// <summary>Address of the workshop, where campaigns are prepared.</summary>
     public string? Workshop { get; set; }
+
+    /// <summary>Games being written on another machine.</summary>
+    public ExtraSource? ExtraSource { get; set; }
 }
 
 /// <summary>A folder scanned for sounds, on the machine or on a mounted network share.</summary>

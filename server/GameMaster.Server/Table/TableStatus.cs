@@ -14,6 +14,9 @@ public sealed record ActiveGame(string? CampaignId, string? SessionId, string? T
     public const string Belote = "belote";
     public const string Tarot = "tarot";
     public const string Horses = "horses";
+
+    /// <summary>A game of another application.</summary>
+    public const string Extra = "extra";
 }
 
 /// <summary>The state of the table, sent to every screen.</summary>

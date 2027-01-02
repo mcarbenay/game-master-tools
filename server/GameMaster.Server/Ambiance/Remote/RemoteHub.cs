@@ -5,6 +5,7 @@ using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
+using GameMaster.Server.Extras;
 using GameMaster.Server.Horses;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
@@ -29,6 +30,7 @@ public interface IRemoteClient
     Task People(IReadOnlyList<Person> people);
     Task Tools(ToolsState tools);
     Task Lights(LightsState lights);
+    Task Extras(ExtrasState extras);
 }
 
 public sealed record LibrarySound(
@@ -62,6 +64,8 @@ public sealed class RemoteHub(
     BeloteTable belote,
     TarotTable tarot,
     HorseTable horses,
+    ExtraTable extra,
+    ExtraLibrary extras,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -80,6 +84,7 @@ public sealed class RemoteHub(
         await Clients.Caller.Characters(characters.State);
         await Clients.Caller.Tools(tools.State);
         await Clients.Caller.Lights(lights.State);
+        await Clients.Caller.Extras(extras.State);
         await Clients.Caller.State(audio.State);
     }
 
@@ -140,6 +145,12 @@ public sealed class RemoteHub(
     public Task StartTarot(string[] personIds, int rounds) => TellErrors(() => Do(() => tarot.Start(personIds, rounds)));
 
     public Task StartHorses(string[] personIds, int count, bool quick) => TellErrors(() => Do(() => horses.Start(personIds, count, quick)));
+
+    public Task StartExtra(string[] personIds, string packageId, string gameId, Dictionary<string, string> options) =>
+        TellErrors(() => extra.StartAsync(personIds, packageId, gameId, options));
+
+    public Task RemoveExtras(string packageId) => TellErrors(() => Do(() => extras.Remove(packageId)));
+    public Task SetExtrasAddress(string address) => TellErrors(() => extras.SetAddressAsync(address));
 
     public Task<string> CreateTeam(string name, string game) => TellErrors(() => Task.FromResult(teams.Create(name, game)));
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));

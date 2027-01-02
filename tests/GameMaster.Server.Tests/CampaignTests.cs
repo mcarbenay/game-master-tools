@@ -114,7 +114,7 @@ public sealed class CampaignTests : IAsyncDisposable
 
     private async Task<(CampaignContent Content, int Missing)> InstallAsync(string json, byte[] sound)
     {
-        string file = Path.Combine(_data.Path, "recu.campagne");
+        string file = Path.Combine(_data.Path, "recu.vcampaign");
         await using (ZipArchive archive = new(File.Create(file), ZipArchiveMode.Create))
         {
             await using (StreamWriter writer = new(archive.CreateEntry("campagne.json").Open()))

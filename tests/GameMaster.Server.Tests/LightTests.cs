@@ -213,7 +213,7 @@ public sealed class LightTests : IAsyncLifetime
         _lamp = await FakeWled.StartAsync(port: port);
         await UntilAsync(() => _lamp.Received.Count == 1);
         Assert.Equal("[0,255,0]", _lamp.State["seg"]![0]!["col"]![0]!.ToJsonString());
-        Assert.True(_lights.State.Lamps[0].Reachable);
+        await UntilAsync(() => _lights.State.Lamps[0].Reachable); // Told once the lamp has answered.
     }
 
     [Fact]

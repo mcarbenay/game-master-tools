@@ -22,7 +22,8 @@ public sealed class FakeWled : IAsyncDisposable
 
     public string Address => new Uri(_site.Urls.Single()).Authority;
 
-    public JsonObject State { get; } = JsonNode.Parse("""
+    /// <summary>Replaced as a whole: a test that waits for a change never sees half of it.</summary>
+    public JsonObject State { get; private set; } = JsonNode.Parse("""
         {"on":true,"bri":100,"transition":7,"ps":-1,"pl":-1,
          "seg":[{"id":0,"start":0,"stop":12,"on":true,"bri":255,"fx":0,"col":[[255,160,0],[0,0,0],[0,0,0]]},
                 {"id":3,"start":12,"stop":24,"on":true,"bri":255,"fx":9,"col":[[8,8,8],[0,0,0],[0,0,0]]}]}
@@ -49,15 +50,17 @@ public sealed class FakeWled : IAsyncDisposable
             lock (lamp.Received)
             {
                 lamp.Chunked |= request.ContentLength is null;
-                lamp.Received.Add(body);
+                JsonObject next = lamp.State.DeepClone().AsObject();
                 foreach ((string key, JsonNode? value) in body.Where(part => part.Key != "seg"))
-                    lamp.State[key] = value?.DeepClone();
+                    next[key] = value?.DeepClone();
                 foreach (JsonObject given in body["seg"]?.AsArray().OfType<JsonObject>() ?? [])
                 {
-                    JsonNode segment = lamp.State["seg"]!.AsArray().Single(one => (int)one!["id"]! == (int)given["id"]!)!;
+                    JsonNode segment = next["seg"]!.AsArray().Single(one => (int)one!["id"]! == (int)given["id"]!)!;
                     foreach ((string key, JsonNode? value) in given)
                         segment[key] = value?.DeepClone();
                 }
+                lamp.State = next;
+                lamp.Received.Add(body); // Last: the tests also wait for it.
             }
             return Results.Text("""{"success":true}""");
         });

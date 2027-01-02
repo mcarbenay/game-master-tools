@@ -12,13 +12,13 @@ using Xunit;
 
 namespace GameMaster.Server.Tests;
 
-/// <summary>With the games of examples/extra-games, as a program of its own.</summary>
+/// <summary>With the games of tests/ExtraGames, as a program of its own.</summary>
 public sealed class ExtraTests : IAsyncDisposable
 {
     private const string Package = "example";
     private const string Game = "highest-alone";
-    private static readonly string Built = Path.Combine(
-        AppContext.BaseDirectory.Replace(Path.Combine("tests", "GameMaster.Server.Tests"), Path.Combine("examples", "extra-games", "server")));
+    private static readonly string Built = AppContext.BaseDirectory.Replace(
+        Path.Combine("tests", "GameMaster.Server.Tests"), Path.Combine("tests", "ExtraGames"));
 
     private readonly TemporaryFolder _data = new();
     private WebApplicationFactory<Program> _application;

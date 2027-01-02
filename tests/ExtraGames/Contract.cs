@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace ExtraGames;
 
-/// <summary>What the table says and expects, the same for every game. See README.md.</summary>
+/// <summary>What the table says and expects, the same for every game. See the README of game-server-template.</summary>
 public sealed record Player(string Id, string Name);
 
 /// <param name="Options">One value for each option of games.json.</param>

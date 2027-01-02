@@ -1,5 +1,5 @@
 // The link between the page of a game and the table, and the look of Viginti.
-// How to use it: examples/extra-games/README.md.
+// How to use it: https://github.com/viginti-app/game-server-template.
 (() => {
   const table = window.parent;
   const listeners = new Set();

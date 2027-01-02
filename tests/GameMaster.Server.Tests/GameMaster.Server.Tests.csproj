@@ -24,7 +24,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../server/GameMaster.Server/GameMaster.Server.csproj" />
     <!-- A program of its own, that the tests install on a table. -->
-    <ProjectReference Include="../../examples/extra-games/server/ExtraGames.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../ExtraGames/ExtraGames.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

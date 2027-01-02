@@ -36,7 +36,7 @@ public sealed record ExtraState(
 /// <param name="Step">To show it with the <see cref="ExtraState"/> of the same step.</param>
 public sealed record ExtraView(string Id, int Step, JsonElement? View);
 
-// What the table and a game server say to each other, described in examples/extra-games/README.md.
+// What the table and a game server say to each other, described in https://github.com/viginti-app/game-server-template.
 
 public sealed record ExtraStart(IReadOnlyList<ExtraPlayer> Players, IReadOnlyDictionary<string, string> Options, string Language);
 

@@ -10,10 +10,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
-  <!-- The table reads games.json at the root of the package. The pages come from ../ui. -->
+  <!-- The rules of https://github.com/viginti-app/game-server-template, without its page. -->
   <ItemGroup>
     <Content Update="games.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="pages/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

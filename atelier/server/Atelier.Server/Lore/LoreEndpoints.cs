@@ -6,9 +6,11 @@ namespace Atelier.Server.Lore;
 
 public sealed record NewLoreEntry(LoreType Type, string Name);
 
+/// <param name="PawnId">Goes with the pictures, among which it is.</param>
 /// <param name="ImageIds">Null leaves them alone: a page opened before they existed does not send them.</param>
 public sealed record LoreEntryChanges(
-    int Version, LoreType Type, string Name, string Text, bool KnownToPlayers, string Acting, string Rolls, List<string>? ImageIds = null);
+    int Version, LoreType Type, string Name, string Text, bool KnownToPlayers, string Acting, string Rolls, List<string>? ImageIds = null,
+    string? PawnId = null);
 
 public static class LoreEndpoints
 {
@@ -37,7 +39,11 @@ public static class LoreEndpoints
                 .Set(entry => entry.Acting, input.Acting)
                 .Set(entry => entry.Rolls, input.Rolls);
             if (input.ImageIds is { } images)
-                changes = changes.Set(entry => entry.ImageIds, [.. images.Distinct()]);
+            {
+                changes = changes
+                    .Set(entry => entry.ImageIds, [.. images.Distinct()])
+                    .Set(entry => entry.PawnId, images.Contains(input.PawnId ?? "") ? input.PawnId : null);
+            }
             return (await database.Lore.UpdateAsync(CampaignCollection.In<LoreEntry>(campaignId), id, input.Version, changes, cancellation)).ToHttp();
         });
     }

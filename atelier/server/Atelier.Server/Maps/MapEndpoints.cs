@@ -6,6 +6,7 @@ namespace Atelier.Server.Maps;
 
 public sealed record NewMap(string Name);
 
+/// <param name="Items">Null leaves them alone: a page opened before they existed does not send them.</param>
 public sealed record MapChanges(
     int Version,
     string Name,
@@ -14,7 +15,8 @@ public sealed record MapChanges(
     int Rows,
     List<MapRoom> Rooms,
     MapPoint Start,
-    List<MapToken> Tokens);
+    List<MapToken> Tokens,
+    List<PlacedItem>? Items = null);
 
 public static class MapEndpoints
 {
@@ -46,6 +48,8 @@ public static class MapEndpoints
                 .Set(map => map.Rooms, input.Rooms)
                 .Set(map => map.Start, input.Start)
                 .Set(map => map.Tokens, input.Tokens);
+            if (input.Items is { } items)
+                changes = changes.Set(map => map.Items, items);
             FilterDefinition<GameMap> scope = CampaignCollection.In<GameMap>(campaignId);
             return (await database.Maps.UpdateAsync(scope, id, input.Version, changes, cancellation)).ToHttp();
         });
@@ -55,15 +59,18 @@ public static class MapEndpoints
     {
         if (input.Columns is < 1 or > MaxCells || input.Rows is < 1 or > MaxCells)
             return Texts.Say($"Le nombre de cases est hors limites.");
-        if (input.Rooms.Count > MaxItems || input.Tokens.Count > MaxItems)
-            return Texts.Say($"Trop de pièces ou de pions.");
+        List<PlacedItem> items = input.Items ?? [];
+        if (input.Rooms.Count > MaxItems || input.Tokens.Count > MaxItems || items.Count > MaxItems)
+            return Texts.Say($"Trop de pièces, de pions ou d’objets.");
         IEnumerable<string> texts = input.Rooms.SelectMany(room => new[] { room.Id, room.Name })
-            .Concat(input.Tokens.SelectMany(token => new[] { token.Id, token.Name }));
+            .Concat(input.Tokens.SelectMany(token => new[] { token.Id, token.Name, token.EntryId ?? "" }))
+            .Concat(items.SelectMany(item => new[] { item.Id, item.ItemId }));
         if (texts.Any(text => text.Length > TextRules.NameLength))
             return Texts.Say($"Un nom dépasse {TextRules.NameLength} caractères.");
         IEnumerable<double> measures = input.Rooms.SelectMany(room => new[] { room.X, room.Y, room.Width, room.Height })
             .Concat(input.Tokens.SelectMany(token => new[] { token.X, token.Y }))
+            .Concat(items.SelectMany(item => new[] { item.X, item.Y }))
             .Concat([input.Start.X, input.Start.Y]);
-        return measures.Any(measure => measure is < 0 or > 1) ? Texts.Say($"Une position est hors de la carte.") : null;
+        return items.Any(item => item.Turns is < 0 or > 3) || measures.Any(measure => measure is < 0 or > 1) ? Texts.Say($"Une position est hors de la carte.") : null;
     }
 }

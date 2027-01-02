@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type { Versioned } from './api';
 import { useStore, type DocumentStore } from './documentStore';
-import { ambiancesOf, loreOf, mapsOf, scenesOf, sessionsOf } from './stores';
+import { ambiancesOf, loreOf, mapItemsOf, mapsOf, scenesOf, sessionsOf } from './stores';
 import { useCampaignMedias } from './useCampaignMedias';
 
 function useDocuments<T extends Versioned>(store: DocumentStore<T>) {
@@ -17,12 +17,13 @@ export function useCampaignContent(id: string) {
   const ambiances = useDocuments(ambiancesOf(id));
   const sessions = useDocuments(sessionsOf(id));
   const maps = useDocuments(mapsOf(id));
+  const mapItems = useDocuments(mapItemsOf(id));
   const allScenes = useDocuments(scenesOf(id));
   const medias = useCampaignMedias(id);
   const { refresh: refreshMedias } = medias;
 
   const refreshDocuments = useCallback(() => {
-    for (const store of [loreOf(id), ambiancesOf(id), sessionsOf(id), scenesOf(id), mapsOf(id)]) void store.refresh();
+    for (const store of [loreOf(id), ambiancesOf(id), sessionsOf(id), scenesOf(id), mapsOf(id), mapItemsOf(id)]) void store.refresh();
   }, [id]);
   useEffect(refreshDocuments, [refreshDocuments]);
 
@@ -34,10 +35,11 @@ export function useCampaignContent(id: string) {
     lore,
     ambiances,
     maps,
+    mapItems,
     sessions,
     scenes: { ...allScenes, documents: scenes },
     medias,
-    states: [lore.loading, ambiances.loading, maps.loading, sessions.loading, allScenes.loading, medias.loading],
+    states: [lore.loading, ambiances.loading, maps.loading, mapItems.loading, sessions.loading, allScenes.loading, medias.loading],
     refresh: () => {
       refreshDocuments();
       void refreshMedias();

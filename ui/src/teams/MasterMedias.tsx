@@ -33,6 +33,7 @@ export function MasterMedias({ teamId, characterId, owner, medias, send, voice, 
               rename: (id, name) => void send('RenameMedia', teamId, id, name),
               remove: (id) => void send('RemoveMedia', teamId, id),
               choosePortrait: characterId === null ? undefined : (id) => void send('SetPortrait', teamId, id),
+              choosePawn: characterId === null ? undefined : (id, chosen) => void send('SetPawn', teamId, id, chosen),
             }
       }
       show={

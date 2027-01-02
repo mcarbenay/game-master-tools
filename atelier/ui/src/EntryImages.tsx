@@ -23,7 +23,10 @@ export function EntryImages({ entry, store, medias }: Props) {
   // Several files may arrive one after the other, even once this page is closed: always start from the latest list.
   const change = (next: (ids: string[]) => string[]) => {
     const latest = store.getSnapshot().entries.find(({ document }) => document.id === entry.id);
-    if (latest) store.edit(entry.id, { imageIds: next(latest.document.imageIds) });
+    if (!latest) return;
+    const imageIds = next(latest.document.imageIds);
+    const { pawnId } = latest.document;
+    store.edit(entry.id, { imageIds, pawnId: pawnId && imageIds.includes(pawnId) ? pawnId : null });
   };
   const add = async (media: Media) => {
     await medias.add(media);
@@ -49,6 +52,17 @@ export function EntryImages({ entry, store, medias }: Props) {
                 </a>
               ) : (
                 <span className="quiet">{t`${image.name} (fichier absent)`}</span>
+              )}
+              {entry.type === 'pnj' && (
+                <label className="inline">
+                  <input
+                    type="checkbox"
+                    checked={image.id === entry.pawnId}
+                    aria-label={t`${image.name} sert de pion sur les cartes`}
+                    onChange={(event) => store.edit(entry.id, { pawnId: event.target.checked ? image.id : null })}
+                  />
+                  {t`Pion sur les cartes`}
+                </label>
               )}
               <div className="row">
                 {image.path && (
@@ -76,6 +90,32 @@ export function EntryImages({ entry, store, medias }: Props) {
       )}
       {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
     </section>
+  );
+}
+
+interface ChoiceProps {
+  medias: CampaignMedias;
+  chosenId: string | null;
+  /** Null takes the picture away. */
+  onChoose: (id: string | null) => void;
+}
+
+/** One picture, taken from the common library or sent there. Once chosen, it belongs to the campaign. */
+export function ImageChoice({ medias, chosenId, onChoose }: ChoiceProps) {
+  const [failed, attempt] = useAttempt();
+  const choose = async (media: Media) => {
+    await medias.add(media);
+    onChoose(media.id);
+  };
+  return (
+    <div className="image-choice">
+      <UploadZone imagesOnly onStored={choose} />
+      <LibraryImages
+        chosen={chosenId ? [chosenId] : []}
+        onToggle={(media, on) => void attempt(async () => (on ? onChoose(null) : await choose(media)))}
+      />
+      {failed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
+    </div>
   );
 }
 

@@ -6,7 +6,7 @@ import { MapSheet } from './MapSheet';
 import { locale, t } from './i18n';
 
 export function MapView({ root, content }: { root: string; content: CampaignContent }) {
-  const { maps, scenes, medias, lore } = content;
+  const { maps, mapItems, scenes, medias, lore } = content;
   const [search] = useSearchParams();
   const [, navigate] = useLocation();
   const [justCreated, setJustCreated] = useState('');
@@ -48,8 +48,10 @@ export function MapView({ root, content }: { root: string; content: CampaignCont
           key={`${opened.document.id}:${opened.epoch}`}
           entry={opened}
           store={maps.store}
-          images={medias.entries.map((entry) => entry.document).filter((media) => media.kind === 'image')}
-          characters={lore.documents.filter((entry) => entry.type === 'pnj').map((entry) => entry.name)}
+          medias={medias}
+          characters={lore.documents.filter((entry) => entry.type === 'pnj')}
+          items={mapItems.entries}
+          itemStore={mapItems.store}
           scenes={scenes.documents.filter((scene) => scene.mapId === opened.document.id)}
           root={root}
           isNew={opened.document.id === justCreated}

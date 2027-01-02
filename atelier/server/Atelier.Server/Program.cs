@@ -52,6 +52,7 @@ app.MapCampaignMedias();
 app.MapAmbiances();
 app.MapSessions();
 app.MapMaps();
+app.MapMapItems();
 app.MapSystems();
 app.MapTeams();
 app.MapExchange();

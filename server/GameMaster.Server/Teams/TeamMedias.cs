@@ -90,6 +90,15 @@ public sealed class TeamMedias(TeamStore teams, AudioService audio, ILogger<Team
         character.Portrait = mediaId;
     });
 
+    /// <param name="chosen">False goes back to the portrait.</param>
+    /// <inheritdoc cref="Rename"/>
+    public void SetPawn(string teamId, string mediaId, bool chosen, Person? player = null) => Change(teamId, mediaId, player, (_, medias, character, at) =>
+    {
+        if (character is null || medias[at].Kind != MediaKind.Image)
+            throw Gone();
+        character.Pawn = chosen ? mediaId : null;
+    });
+
     /// <summary>Path of a sound that the team has, and whose it is: null for the team itself.</summary>
     public (string Path, Character? Owner) Sound(string teamId, string mediaId) => teams.Read(all =>
     {

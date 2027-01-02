@@ -34,6 +34,7 @@ export function MyCharacters({ characters, ask, onClose }: Props) {
               rename: (media, next) => void ask('RenameMedia', media, next),
               remove: (media) => void ask('RemoveMedia', media),
               choosePortrait: (media) => void ask('SetPortrait', media),
+              choosePawn: (media, chosen) => void ask('SetPawn', media, chosen),
             }}
           />
         </section>

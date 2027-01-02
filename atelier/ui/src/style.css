@@ -1619,6 +1619,128 @@ select.add {
   background: var(--pawn-players);
 }
 
+.token > span:has(img) {
+  border: 2px solid var(--pawn-foes);
+  border-radius: 50%;
+  background: var(--brand-night);
+  overflow: hidden;
+}
+
+/* The face of a portrait is rather at the top. */
+.token img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.hidden-first {
+  opacity: 0.55;
+}
+
+.map-object.chosen {
+  outline: 3px solid var(--accent);
+  border-radius: 4px;
+}
+
+.map-object.ghost {
+  opacity: 0.6;
+}
+
+.item-picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  object-fit: contain;
+}
+
+.item-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.item-edge {
+  fill: #2f1c0f;
+}
+
+.item-top {
+  fill: #b08a62;
+}
+
+.item-shape.is-blocking .item-top {
+  fill: #6b4527;
+}
+
+.item-shape text {
+  fill: #20140b;
+  font-weight: 600;
+}
+
+.item-shape.is-blocking text {
+  fill: #ffffff;
+}
+
+.map-background {
+  width: 100%;
+  max-height: 130px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.map-side .row > button {
+  flex: 1;
+  padding-inline: 8px;
+  text-align: center;
+}
+
+.item-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.item-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+}
+
+.item-columns > .stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-columns > .stack:first-child {
+  flex: 1 1 260px;
+}
+
+.shape-cells {
+  display: grid;
+  gap: 3px;
+}
+
+.shape-cells button {
+  width: 34px;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.item-preview {
+  position: relative;
+  background:
+    linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px) 0 0 / 48px 48px;
+}
+
 .token.chosen > span {
   outline: 3px solid var(--text);
   box-shadow: 0 0 0 5px #ffffff;

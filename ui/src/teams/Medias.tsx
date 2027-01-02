@@ -10,6 +10,8 @@ export interface MediaActions {
   remove: (id: string) => void;
   /** Only for a character. */
   choosePortrait?: (id: string) => void;
+  /** Only for a character. False goes back to the portrait. */
+  choosePawn?: (id: string, chosen: boolean) => void;
 }
 
 interface Props {
@@ -76,6 +78,7 @@ export function Medias({ medias, owner, edit, show, play }: Props) {
                     {media.name}
                     {media.seconds !== null && <span className="vg-quiet"> {t`${Math.max(1, Math.round(media.seconds))} s`}</span>}
                     {media.portrait && <span className="vg-quiet"> {t`(portrait)`}</span>}
+                    {media.pawn && <span className="vg-quiet"> {t`(pion)`}</span>}
                   </span>
                   {show && card && (
                     <button type="button" className="vg-button" onClick={() => show.focus(card.focused ? null : media.id)}>
@@ -108,6 +111,7 @@ export function Medias({ medias, owner, edit, show, play }: Props) {
                     }}
                     onRemove={() => edit.remove(media.id)}
                     onPortrait={edit.choosePortrait && media.kind === 'image' && !media.portrait ? () => edit.choosePortrait!(media.id) : undefined}
+                    onPawn={edit.choosePawn && media.kind === 'image' ? () => edit.choosePawn!(media.id, !media.pawn) : undefined}
                   />
                 )}
               </li>
@@ -175,9 +179,10 @@ interface FormProps {
   onRename: (name: string) => void;
   onRemove: () => void;
   onPortrait?: () => void;
+  onPawn?: () => void;
 }
 
-function MediaForm({ media, onRename, onRemove, onPortrait }: FormProps) {
+function MediaForm({ media, onRename, onRemove, onPortrait, onPawn }: FormProps) {
   const [name, setName] = useState(media.name);
   const [sure, setSure] = useState(false);
   return (
@@ -199,6 +204,11 @@ function MediaForm({ media, onRename, onRemove, onPortrait }: FormProps) {
         {onPortrait && (
           <button type="button" className="vg-button" onClick={onPortrait}>
             {t`Prendre comme portrait`}
+          </button>
+        )}
+        {onPawn && (
+          <button type="button" className="vg-button" aria-pressed={media.pawn} onClick={onPawn}>
+            {t`Pion sur les cartes`}
           </button>
         )}
         <button type="button" className="vg-button is-danger" onClick={() => (sure ? onRemove() : setSure(true))}>

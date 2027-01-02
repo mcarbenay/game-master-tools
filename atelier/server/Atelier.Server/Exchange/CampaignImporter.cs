@@ -95,6 +95,7 @@ public sealed class CampaignImporter(
         await database.Lore.ReplaceAllAsync(CampaignCollection.In<LoreEntry>(id), content.Lore, cancellation);
         await database.Ambiances.ReplaceAllAsync(CampaignCollection.In<Ambiance>(id), content.Ambiances, cancellation);
         await database.Maps.ReplaceAllAsync(CampaignCollection.In<GameMap>(id), content.Maps, cancellation);
+        await database.MapItems.ReplaceAllAsync(CampaignCollection.In<MapItem>(id), content.MapItems ?? [], cancellation);
         await database.Sessions.ReplaceAllAsync(CampaignCollection.In<Session>(id), content.Sessions, cancellation);
         await database.Scenes.ReplaceAllAsync(CampaignCollection.In<Scene>(id), content.Scenes, cancellation);
         // Last, so that a new campaign only appears once complete.

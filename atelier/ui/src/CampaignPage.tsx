@@ -29,7 +29,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
   const seenMedias = useStore(mediaStore);
   const content = useCampaignContent(id);
   const changes = useReading(() => assistant.changes(id), id);
-  const { lore, ambiances, maps, sessions, scenes, medias } = content;
+  const { lore, ambiances, maps, mapItems, sessions, scenes, medias } = content;
 
   const campaign = campaignList.entries.find((entry) => entry.document.id === id);
   if (campaignList.loading === 'ready' && !campaign) return <Redirect to="/" replace />;
@@ -60,6 +60,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         scenes={scenes.documents}
         lore={lore.documents}
         maps={maps.documents}
+        mapItems={mapItems.documents}
       />
     ),
     ambiances: () => (
@@ -78,7 +79,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     <>
       <TopBar place="campaigns">
         <SaveStatusLine
-          entries={[campaignList, lore, ambiances, maps, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
+          entries={[campaignList, lore, ambiances, maps, mapItems, sessions, scenes, seenMedias].flatMap(({ entries }) => entries as Entry<Versioned>[])}
         />
       </TopBar>
       <div className="workshop">
@@ -134,6 +135,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
         <UndoRemoval store={lore.store} />
         <UndoRemoval store={ambiances.store} />
         <UndoRemoval store={maps.store} />
+        <UndoRemoval store={mapItems.store} />
         <UndoRemoval store={sessions.store} />
         <UndoRemoval store={scenes.store} />
       </div>

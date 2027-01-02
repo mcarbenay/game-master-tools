@@ -95,7 +95,7 @@ public sealed class Room : IDisposable
             IReadOnlyList<Person> people = _people.All;
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
-            ShownMap? map = screen == ScreenMode.Map ? _maps.Shown(MapImageAddress) : null;
+            ShownMap? map = screen == ScreenMode.Map ? _maps.Shown(MapImageAddress, MapPictureAddress) : null;
             return new RoomState(
                 _version,
                 Texts.Language,
@@ -125,6 +125,9 @@ public sealed class Room : IDisposable
 
     public const string MapImageAddress = "/room/map";
 
+    /// <summary>Followed by the id of the picture of a token or of an item.</summary>
+    public const string MapPictureAddress = "/room/map/pictures/";
+
     public string? ImagePath => _screen is ScreenMode.Black or ScreenMode.Map ? null : Shown()?.ImagePath;
 
     public const string EntryImageAddress = "/room/pictures";
@@ -138,6 +141,9 @@ public sealed class Room : IDisposable
     private bool InGame => _screen is ScreenMode.Scene or ScreenMode.Map;
 
     public byte[]? DrawMap() => _screen == ScreenMode.Map ? _maps.DrawForPlayers() : null;
+
+    /// <summary>Only while the players see what it stands for.</summary>
+    public byte[]? MapPicture(string mediaId) => _screen == ScreenMode.Map ? _maps.SmallPicture(mediaId, forPlayers: true) : null;
 
     /// <summary>With the number of the machine: some phones cannot find it by its name.</summary>
     public string JoinAddress => $"http://{LocalAddress()?.ToString() ?? Dns.GetHostName()}:{_port}/";

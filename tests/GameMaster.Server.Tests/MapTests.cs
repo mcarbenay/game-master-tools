@@ -179,6 +179,123 @@ public sealed class MapTests : IAsyncDisposable
         Assert.Equal("m2", Maps.State.Open!.Id);
     }
 
+    [Fact]
+    public async Task A_map_without_rooms_is_shown_whole()
+    {
+        await PlayAsync();
+        Room.Screen = ScreenMode.Map;
+        Maps.Open("m2");
+        Maps.LayItem("m2", "table", 0.5, 0.5);
+        Assert.False(IsDark(await PixelAsync(_gameMaster, 0.75f)));
+        Assert.Empty(Room.State.Map!.Rooms);
+        Assert.Equal("Table", Assert.Single(Room.State.Map!.Items).Name);
+    }
+
+    [Fact]
+    public async Task An_item_that_blocks_leaves_no_room_for_a_token()
+    {
+        await PlayAsync();
+        // A corner: "##" over "#.", from the cell 3, 3. Turned once: "##" over ".#".
+        Maps.LayItem("m1", "table", 0.45, 0.45);
+        string id = Laid("Table").Id;
+        Assert.Equal((0.3, 0.3), (Laid("Table").X, Laid("Table").Y));
+        Maps.MoveToken("m1", "t1", 0.45, 0.45);
+        Assert.Throws<CampaignException>(() => Maps.MoveToken("m1", "t1", 0.35, 0.45));
+        Maps.MoveToken("m1", "t1", 0.35, 0.45, anyway: true);
+
+        Maps.TurnItem("m1", id);
+        Assert.Equal(["##", ".#"], Laid("Table").Shape);
+        Maps.MoveToken("m1", "t1", 0.35, 0.45);
+        Maps.LayItem("m1", "rug", 0.15, 0.85);
+        Maps.MoveToken("m1", "t1", 0.15, 0.85);
+
+        Maps.MoveItem("m1", id, 1, 1);
+        Assert.Equal((0.8, 0.8), (Laid("Table").X, Laid("Table").Y));
+        Maps.RemoveItem("m1", id);
+        Assert.DoesNotContain(Maps.State.Open!.Items, item => item.Id == id);
+    }
+
+    [Fact]
+    public async Task A_prepared_item_stays_where_the_game_left_it()
+    {
+        await PlayAsync();
+        Assert.Equal(0.6, Laid("Autel").X);
+        Maps.MoveItem("m1", "o1", 0.05, 0.05);
+        await InstallAsync(_gameMaster);
+        Assert.Equal(0, Laid("Autel").X);
+        Maps.RemoveItem("m1", "o1");
+        await InstallAsync(_gameMaster);
+        Assert.DoesNotContain(Maps.State.Open!.Items, item => item.Id == "o1");
+        Assert.Throws<CampaignException>(() => Maps.MoveItem("m1", "o1", 0, 0));
+        Assert.Throws<CampaignException>(() => Maps.LayItem("m1", "unknown", 0, 0));
+    }
+
+    [Fact]
+    public async Task The_players_only_get_the_pictures_of_what_they_see()
+    {
+        await PlayAsync();
+        Room.Screen = ScreenMode.Map;
+        using HttpClient stranger = _application.CreateClient();
+        string shown = $"/room/map/pictures/{PictureId}";
+        Assert.Empty(Room.State.Map!.Items); // The altar is in the crypt.
+        Assert.Equal(HttpStatusCode.NotFound, (await _gameMaster.GetAsync($"/table/map/pictures/{new string('a', 64)}", Cancellation)).StatusCode);
+
+        // The priest has a pawn, in the nave.
+        Assert.Equal(shown, Assert.Single(Room.State.Map!.Tokens).Image);
+        Assert.Equal(HttpStatusCode.OK, (await stranger.GetAsync(shown, Cancellation)).StatusCode);
+        Maps.Hide("m1", "t1", true);
+        Assert.Empty(Room.State.Map!.Tokens);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(shown, Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync($"/table/map/pictures/{PictureId}", Cancellation)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _gameMaster.GetAsync($"/table/map/pictures/{PictureId}", Cancellation)).StatusCode);
+
+        Maps.ShowRoom("m1", "r2", true);
+        Assert.Equal(shown, Assert.Single(Room.State.Map!.Items).Image);
+        Assert.Equal(HttpStatusCode.OK, (await stranger.GetAsync(shown, Cancellation)).StatusCode);
+        // Half of it back in a hidden room would give the other half away.
+        Maps.ShowRoom("m1", "r2", false);
+        Maps.MoveItem("m1", "o1", 0.5, 0.5);
+        Assert.Equal((0.4, false), (Laid("Autel").X, Laid("Autel").Visible));
+        Room.Screen = ScreenMode.Black;
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(shown, Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public async Task States_follow_a_character_and_stay_with_the_others()
+    {
+        await PlayAsync();
+        PeopleStore people = _application.Services.GetRequiredService<PeopleStore>();
+        people.Join("Bob");
+        string bob = people.All.Single(person => person.Name == "Bob").Id;
+        TeamStore teams = _application.Services.GetRequiredService<TeamStore>();
+        teams.AddCharacter(teams.Read(all => all.Keys.Single()), "Flambeau", [bob]);
+
+        Maps.SetState("m1", bob, "blessed", true);
+        Maps.SetState("m1", "t1", "prone", true);
+        Maps.AddState("m1", "t1", " Possédé ", good: false);
+        Assert.Equal(["blessed"], States(bob));
+        Assert.Equal(2, States("t1").Count);
+        TokenState own = Maps.State.States.Single(state => state.Own);
+        Assert.Equal(("Possédé", false), (own.Name, own.Good));
+
+        Maps.Open("m2");
+        Assert.Equal(["blessed"], States(bob));
+        Maps.Open("m1");
+        Maps.RemoveState(own.Id);
+        Maps.SetState("m1", bob, "blessed", false);
+        Assert.Equal(["prone"], States("t1"));
+        Assert.Empty(States(bob));
+        Assert.Throws<CampaignException>(() => Maps.SetState("m1", "t1", "unknown", true));
+        foreach (TokenState state in TokenStates.Common.Where(state => state.Id != "prone").Take(7))
+            Maps.SetState("m1", "t1", state.Id, true);
+        Assert.Throws<CampaignException>(() => Maps.SetState("m1", "t1", "unconscious", true));
+
+        IReadOnlyList<string> States(string tokenId) =>
+            [.. Maps.State.Open!.Tokens.Single(token => token.Id == tokenId).States.Select(state => state.Id)];
+    }
+
+    private OpenItem Laid(string name) => Maps.State.Open!.Items.Single(item => item.Name == name);
+
     private WebApplicationFactory<Program> Start() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("donnees", _data.Path));
 
@@ -230,7 +347,7 @@ public sealed class MapTests : IAsyncDisposable
           {"id":"s2","name":"Dehors","sessionId":null,"ambianceId":null,"imageId":null,"position":1,"mapId":"m2"},
           {"id":"s3","name":"Ailleurs","sessionId":null,"ambianceId":null,"imageId":null,"position":2,"mapId":"effacee"}],
          "lore":[
-          {"id":"f1","type":"pnj","name":"Anselme","knownToPlayers":false,"imageIds":["{{PictureId}}"]},
+          {"id":"f1","type":"pnj","name":"Anselme","knownToPlayers":false,"imageIds":["{{PictureId}}"],"pawnId":"{{PictureId}}"},
           {"id":"f2","type":"lieu","name":"Cave","knownToPlayers":true,"imageIds":["{{PictureId}}"]},
           {"id":"f3","type":"lieu","name":"Puits"}],
          "maps":[
@@ -238,8 +355,13 @@ public sealed class MapTests : IAsyncDisposable
            "rooms":[
             {"id":"r1","name":"Nef","x":0,"y":0,"width":0.5,"height":1,"visible":true},
             {"id":"r2","name":"Crypte","x":0.5,"y":0,"width":0.5,"height":1,"visible":false}],
-           "tokens":[{"id":"t1","name":"Anselme","x":0.2,"y":0.2},{"id":"t2","name":"Goule","x":0.7,"y":0.2}]},
-          {"id":"m2","name":"Village","imageId":null,"columns":16,"rows":10,"start":{"x":0,"y":0},"rooms":[],"tokens":[]}],
+           "tokens":[{"id":"t1","name":"Anselme","x":0.2,"y":0.2},{"id":"t2","name":"Goule","x":0.7,"y":0.2}],
+           "items":[{"id":"o1","itemId":"altar","x":0.6,"y":0.5},{"id":"o2","itemId":"deleted","x":0,"y":0}]},
+          {"id":"m2","name":"Village","imageId":"{{PictureId}}","columns":16,"rows":10,"start":{"x":0,"y":0},"rooms":[],"tokens":[]}],
+         "mapItems":[
+          {"id":"altar","name":"Autel","shape":["##"],"imageId":"{{PictureId}}","blocking":true},
+          {"id":"table","name":"Table","shape":["##","#."],"imageId":null,"blocking":true},
+          {"id":"rug","name":"Tapis","shape":["#"],"imageId":null,"blocking":false}],
          "medias":[{"id":"{{PictureId}}","name":"Cave","kind":"image","path":"cave.png","size":{{Picture.Length}}}]}
         """;
 }

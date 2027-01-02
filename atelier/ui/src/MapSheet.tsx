@@ -1,31 +1,43 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'wouter';
-import { fileAddress, type GameMap, type MapPoint, type MapRoom, type Media, type Scene } from './api';
+import { fileAddress, thumbnailAddress, type GameMap, type LoreEntry, type MapItem, type MapPoint, type MapRoom, type MapToken, type PlacedItem, type Scene } from './api';
+import { commonItems } from './commonItems';
 import type { DocumentStore, Entry } from './documentStore';
+import { ImageChoice } from './EntryImages';
 import { SaveProblem, useAttempt } from './feedback';
+import { ItemSheet } from './ItemSheet';
 import { MapBoard, type MapTool } from './MapBoard';
-import { areaBetween, cellAt, DEFAULT_RATIO, MAX_COLUMNS, newId, pointOf, roomAt, rowsFor, type Cell } from './mapGrid';
+import { areaBetween, cellAt, cornerAround, DEFAULT_RATIO, MAX_COLUMNS, newId, pointOf, roomAt, rowsFor, turned, type Cell } from './mapGrid';
 import { SceneLinks } from './SceneLinks';
+import type { CampaignMedias } from './useCampaignMedias';
 import { locale, t } from './i18n';
 
 interface Props {
   entry: Entry<GameMap>;
   store: DocumentStore<GameMap>;
-  images: Media[];
-  /** Names offered for the tokens. */
-  characters: string[];
+  medias: CampaignMedias;
+  /** Offered for the tokens. */
+  characters: LoreEntry[];
+  /** Those of the campaign, for all its maps. */
+  items: Entry<MapItem>[];
+  itemStore: DocumentStore<MapItem>;
   scenes: Scene[];
   root: string;
   isNew: boolean;
 }
 
-export function MapSheet({ entry, store, images, characters, scenes, root, isNew }: Props) {
+export function MapSheet({ entry, store, medias, characters, items, itemStore, scenes, root, isNew }: Props) {
   const { document } = entry;
   const { rooms, tokens, columns, rows } = document;
   const [tool, setTool] = useState<MapTool>(rooms.length > 0 ? 'montrer' : 'piece');
   const [tokenName, setTokenName] = useState('');
+  const [itemName, setItemName] = useState('');
+  const [turns, setTurns] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editedId, setEditedId] = useState<string | null>(null);
+  const [choosingImage, setChoosingImage] = useState(false);
   const [failed, attempt] = useAttempt();
   const [imageFailed, attemptImage] = useAttempt();
+  const [itemFailed, attemptItem] = useAttempt();
   const nameField = useRef<HTMLInputElement>(null);
   const edit = (changes: Partial<GameMap>) => store.edit(document.id, changes);
 
@@ -33,8 +45,12 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
     if (isNew) nameField.current?.select();
   }, [isNew]);
 
-  const image = images.find((media) => media.id === document.imageId);
-  const sortedImages = [...images].sort((a, b) => a.name.localeCompare(b.name, locale, { numeric: true }));
+  const image = medias.entries.find((one) => one.document.id === document.imageId)?.document;
+  const sortedItems = [...items].sort((a, b) => a.document.name.localeCompare(b.document.name, locale, { numeric: true }));
+  const laid = items.find((one) => one.document.id === tool)?.document;
+  const edited = items.find((one) => one.document.id === editedId);
+  const selected = tool === 'objets' ? document.items.find((placed) => placed.id === selectedId) : undefined;
+  const selectedItem = items.find((one) => one.document.id === selected?.itemId)?.document;
   const moved = tokens.find((token) => token.id === tool);
 
   const editRoom = (id: string, changes: Partial<MapRoom>) =>
@@ -52,6 +68,9 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
       if (room) editRoom(room.id, { visible: !room.visible });
     } else if (tool === 'depart') {
       edit({ start: corner });
+    } else if (laid) {
+      const at = cornerAround(cellAt(point, document), turned(laid.shape, turns), document);
+      edit({ items: [...document.items, { id: newId(), itemId: laid.id, ...at, turns, hidden: false }] });
     } else {
       edit({ tokens: tokens.map((token) => (token.id === tool ? { ...token, ...corner } : token)) });
     }
@@ -60,16 +79,65 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
   const addToken = (event: FormEvent) => {
     event.preventDefault();
     if (!tokenName.trim()) return;
-    const token = { id: newId(), name: tokenName.trim(), ...pointOf(cellAt({ x: 0.5, y: 0.5 }, document), document) };
+    const name = tokenName.trim();
+    const token: MapToken = {
+      id: newId(),
+      name,
+      ...pointOf(cellAt({ x: 0.5, y: 0.5 }, document), document),
+      entryId: characterNamed(name)?.id ?? null,
+      hidden: false,
+    };
     edit({ tokens: [...tokens, token] });
     setTokenName('');
     setTool(token.id);
   };
 
-  const changeImage = (imageId: string) =>
+  /** « Goule 2 » stands for the entry « Goule ». */
+  const characterNamed = (name: string) => {
+    const same = (wanted: string) =>
+      characters.find((entry) => entry.name.localeCompare(wanted, locale, { sensitivity: 'base' }) === 0);
+    return same(name) ?? same(name.replace(/\s*\d+$/, ''));
+  };
+
+  // A token from before the entries were remembered only has its name, as on the table.
+  const pawnOf = ({ entryId, name }: MapToken) => {
+    const pawnId = (entryId ? characters.find((entry) => entry.id === entryId) : characterNamed(name))?.pawnId;
+    return medias.entries.some(({ document: media }) => media.id === pawnId && media.path) ? pawnId! : null;
+  };
+
+  const editPlaced = (id: string, changes: Partial<PlacedItem>) =>
+    edit({ items: document.items.map((placed) => (placed.id === id ? { ...placed, ...changes } : placed)) });
+
+  const turnSelected = () => {
+    if (!selected || !selectedItem) return;
+    const before = turned(selectedItem.shape, selected.turns);
+    const middle = cellAt(
+      { x: selected.x + (Math.floor(before[0].length / 2) + 0.5) / columns, y: selected.y + (Math.floor(before.length / 2) + 0.5) / rows },
+      document,
+    );
+    const next = (selected.turns + 1) % 4;
+    editPlaced(selected.id, { turns: next, ...cornerAround(middle, turned(selectedItem.shape, next), document) });
+  };
+
+  const addItem = (event: FormEvent) => {
+    event.preventDefault();
+    const name = itemName.trim();
+    if (!name) return;
+    const model = commonItems.find((one) => one.name.localeCompare(name, locale, { sensitivity: 'base' }) === 0);
+    void attemptItem(async () => {
+      const item = await itemStore.create({ name, shape: model?.shape ?? ['#'], blocking: model?.blocking ?? true });
+      setItemName('');
+      setTurns(0);
+      setTool(item.id);
+      setEditedId(item.id);
+    });
+  };
+
+  const changeImage = (imageId: string | null) =>
     attemptImage(async () => {
       const ratio = imageId ? await ratioOf(imageId) : DEFAULT_RATIO;
-      edit({ imageId: imageId || null, rows: rowsFor(columns, ratio) });
+      edit({ imageId, rows: rowsFor(columns, ratio) });
+      if (imageId) setChoosingImage(false);
     });
 
   const changeColumns = (wanted: number) =>
@@ -89,13 +157,67 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
       <SaveProblem store={store} entry={entry} />
       <div className="map">
         <div className="map-area">
-          <MapBoard map={document} imageId={image?.path ? image.id : null} tool={tool} onPress={press} onRoom={addRoom} />
+          <MapBoard
+            map={document}
+            imageId={image?.path ? image.id : null}
+            tool={tool}
+            onPress={press}
+            onRoom={addRoom}
+            items={items.map((one) => one.document)}
+            brush={laid ? { item: laid, turns } : null}
+            selectedId={selected?.id ?? null}
+            onSelect={setSelectedId}
+            onMove={editPlaced}
+            pawnOf={pawnOf}
+          />
           <p className="quiet" role="status">
             {tool === 'montrer' && t`Clique sur une pièce pour décider si les joueurs la voient dès le départ.`}
             {tool === 'piece' && t`Fais glisser la souris d’un coin à l’autre de la pièce, ou clique sur les deux coins.`}
             {tool === 'depart' && t`Clique sur la case où les joueurs commencent.`}
             {moved && t`Clique sur la case où placer « ${moved.name} ».`}
+            {laid && t`Clique sur chaque case où poser « ${laid.name} ».`}
+            {tool === 'objets' && t`Fais glisser un objet pour le déplacer, ou clique dessus pour le tourner, le cacher ou le retirer.`}
           </p>
+          {laid && (
+            <div className="row">
+              <button onClick={() => setTurns((turns + 1) % 4)}>{t`Tourner avant de poser`}</button>
+              <button onClick={() => setEditedId(laid.id)}>{t`Modifier l’objet`}</button>
+            </div>
+          )}
+          {selected && selectedItem && (
+            <div className="row">
+              <strong>{selectedItem.name}</strong>
+              <button onClick={turnSelected}>{t`Tourner`}</button>
+              <label className="inline">
+                <input
+                  type="checkbox"
+                  checked={selected.hidden}
+                  onChange={(event) => editPlaced(selected.id, { hidden: event.target.checked })}
+                />
+                {t`Caché aux joueurs au départ`}
+              </label>
+              <button onClick={() => edit({ items: document.items.filter((placed) => placed !== selected) })}>{t`Retirer de la carte`}</button>
+              <button onClick={() => setEditedId(selectedItem.id)}>{t`Modifier l’objet`}</button>
+            </div>
+          )}
+          {moved && (
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={moved.hidden ?? false}
+                onChange={(event) =>
+                  edit({ tokens: tokens.map((token) => (token === moved ? { ...token, hidden: event.target.checked } : token)) })
+                }
+              />
+              {t`Caché aux joueurs au départ`}
+            </label>
+          )}
+          {rooms.length === 0 && (
+            <p className="quiet">{t`Sans pièces, les joueurs voient toute la carte d’un coup, sauf les pions et les objets cachés.`}</p>
+          )}
+          {edited && (
+            <ItemSheet key={`${edited.document.id}:${edited.epoch}`} entry={edited} store={itemStore} medias={medias} onClose={() => setEditedId(null)} />
+          )}
         </div>
         <aside className="map-side" aria-label={t`Réglages de la carte`}>
           <label>
@@ -107,23 +229,20 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
               onChange={(event) => edit({ name: event.target.value })}
             />
           </label>
-          <label>
-            {t`Image de fond`}
-            <select value={document.imageId ?? ''} onChange={(event) => changeImage(event.target.value)}>
-              <option value="">{t`Aucune, plan simple`}</option>
-              {document.imageId && !image && <option value={document.imageId}>{t`Image retirée de la campagne`}</option>}
-              {sortedImages.map((media) => (
-                <option key={media.id} value={media.id} disabled={!media.path}>
-                  {media.path ? media.name : t`${media.name} (fichier absent)`}
-                </option>
-              ))}
-            </select>
-          </label>
-          {images.length === 0 && (
-            <Link href={`${root}/media`} className="text-link start">
-              {t`Ajouter des images à la campagne`}
-            </Link>
-          )}
+          <fieldset className="tools">
+            <legend>{t`Image de fond`}</legend>
+            {image?.path && <img className="map-background" src={thumbnailAddress(image.id)} alt={image.name} />}
+            {image && !image.path && <span className="quiet">{t`${image.name} (fichier absent)`}</span>}
+            {document.imageId && !image && <span className="quiet">{t`Image retirée de la campagne`}</span>}
+            {!document.imageId && <span className="quiet">{t`Aucune, plan simple`}</span>}
+            <div className="row">
+              <button aria-expanded={choosingImage} onClick={() => setChoosingImage(!choosingImage)}>
+                {choosingImage ? t`Fermer` : document.imageId ? t`Changer l’image` : t`Mettre une image`}
+              </button>
+              {document.imageId && <button onClick={() => void changeImage(null)}>{t`Retirer l’image`}</button>}
+            </div>
+            {choosingImage && <ImageChoice medias={medias} chosenId={document.imageId} onChoose={(id) => void changeImage(id)} />}
+          </fieldset>
           <ColumnsField key={columns} columns={columns} onChange={changeColumns} />
           {imageFailed && <p role="alert">{t`Impossible de lire cette image. Réessaie.`}</p>}
 
@@ -160,12 +279,42 @@ export function MapSheet({ entry, store, images, characters, scenes, root, isNew
                 onChange={(event) => setTokenName(event.target.value)}
               />
               <datalist id="personnages">
-                {characters.map((name) => (
+                {characters.map(({ id, name }) => (
+                  <option key={id} value={name} />
+                ))}
+              </datalist>
+              <button type="submit">{t`Ajouter`}</button>
+            </form>
+          </fieldset>
+
+          <fieldset className="tools">
+            <legend>{t`Objets à poser`}</legend>
+            {document.items.length > 0 && toolButton('objets', t`Déplacer ou changer un objet posé`)}
+            {sortedItems.map(({ document: item }) => (
+              <div key={item.id} className="map-item">
+                {toolButton(item.id, item.name || t`Sans nom`)}
+                <button aria-label={t`Modifier ${item.name}`} aria-expanded={item.id === editedId} onClick={() => setEditedId(item.id)}>
+                  …
+                </button>
+              </div>
+            ))}
+            <form className="map-item" onSubmit={addItem}>
+              <input
+                value={itemName}
+                maxLength={200}
+                list="objets"
+                aria-label={t`Nom du nouvel objet`}
+                placeholder={t`Nouvel objet`}
+                onChange={(event) => setItemName(event.target.value)}
+              />
+              <datalist id="objets">
+                {commonItems.map(({ name }) => (
                   <option key={name} value={name} />
                 ))}
               </datalist>
               <button type="submit">{t`Ajouter`}</button>
             </form>
+            {itemFailed && <p role="alert">{t`Le serveur ne répond pas. Réessaie.`}</p>}
           </fieldset>
 
           <fieldset className="tools">

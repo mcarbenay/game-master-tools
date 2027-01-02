@@ -21,7 +21,7 @@ export function useRemote() {
   const [sounds, setSounds] = useState<Sound[]>([]);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [table, setTable] = useState<TableStatus | null>(null);
-  const [maps, setMaps] = useState<MapsState>({ maps: [], open: null });
+  const [maps, setMaps] = useState<MapsState>({ maps: [], open: null, items: [], states: [] });
   const [characters, setCharacters] = useState<CharactersState>({
     system: null,
     sheets: [],

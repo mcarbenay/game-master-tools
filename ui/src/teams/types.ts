@@ -14,6 +14,8 @@ export interface Media {
   seconds: number | null;
   /** Whether it stands for the character. */
   portrait: boolean;
+  /** Whether it was chosen for the maps, where the portrait is used otherwise. */
+  pawn: boolean;
 }
 
 /** Someone who plays with a team. */

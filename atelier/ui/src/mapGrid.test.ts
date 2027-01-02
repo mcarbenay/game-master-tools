@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { MapRoom } from './api';
-import { areaBetween, cellAt, pointOf, roomAt, rowsFor, shortName } from './mapGrid';
+import type { MapItem, MapRoom } from './api';
+import { areaBetween, cellAt, cornerAround, itemAt, pointOf, roomAt, rowsFor, shortName, trimmed, turned } from './mapGrid';
 
 const grid = { columns: 16, rows: 10 };
 
@@ -47,4 +47,28 @@ test.each([
   ['Le', 'Le'],
 ])('shortens %s to %s', (name, expected) => {
   expect(shortName(name)).toBe(expected);
+});
+
+test('turns a shape clockwise, back to itself after four quarters', () => {
+  expect(turned(['##', '#.'], 1)).toEqual(['##', '.#']);
+  expect(turned(['###'], 1)).toEqual(['#', '#', '#']);
+  expect(turned(['##', '#.'], 4)).toEqual(['##', '#.']);
+});
+
+test('lays an item around a cell without leaving the map', () => {
+  expect(cornerAround({ column: 5, row: 5 }, ['###'], grid)).toEqual(pointOf({ column: 4, row: 5 }, grid));
+  expect(cornerAround({ column: 15, row: 9 }, ['##', '##'], grid)).toEqual(pointOf({ column: 14, row: 8 }, grid));
+});
+
+test('finds the item above the others, by the cells it takes', () => {
+  const items = [{ id: 'corner', shape: ['##', '#.'] }] as MapItem[];
+  const laid = (id: string, column: number) => ({ id, itemId: 'corner', ...pointOf({ column, row: 2 }, grid), turns: 0, hidden: false });
+  const at = (column: number, row: number) =>
+    itemAt([laid('a', 2), laid('b', 3)], items, pointOf({ column: column + 0.5, row: row + 0.5 }, grid), grid)?.id;
+  expect([at(2, 2), at(3, 2), at(3, 3), at(4, 3)]).toEqual(['a', 'b', 'b', undefined]);
+});
+
+test('removes the empty borders of a shape', () => {
+  expect(trimmed(['....', '.#..', '....', '.##.'])).toEqual(['#.', '..', '##']);
+  expect(trimmed(['..'])).toBeNull();
 });

@@ -12,6 +12,7 @@ using Atelier.Server.Systems;
 namespace Atelier.Server.Exchange;
 
 /// <summary>Everything a campaign is made of, as written in the exchange file. The media files come next to it.</summary>
+/// <param name="MapItems">Null in a file from before they existed.</param>
 /// <param name="System">The pack of its game: the table needs nothing else to play it.</param>
 public sealed partial record CampaignContent(
     int Format,
@@ -23,12 +24,13 @@ public sealed partial record CampaignContent(
     List<Session> Sessions,
     List<Scene> Scenes,
     List<Media> Medias,
-    SystemPack? System = null)
+    SystemPack? System = null,
+    List<MapItem>? MapItems = null)
 {
     /// <summary>To raise when an older application would misread the file.</summary>
     public const int CurrentFormat = 1;
 
-    private IEnumerable<CampaignDocument> Documents => [.. Lore, .. Ambiances, .. Maps, .. Sessions, .. Scenes];
+    private IEnumerable<CampaignDocument> Documents => [.. Lore, .. Ambiances, .. Maps, .. MapItems ?? [], .. Sessions, .. Scenes];
 
     public static async Task<CampaignContent?> ReadAsync(
         AtelierDatabase database, MediaCatalog catalog, SystemCatalog systems, string campaignId, CancellationToken cancellation)
@@ -49,7 +51,8 @@ public sealed partial record CampaignContent(
             // The scenes of a deleted session are only kept to come back with it.
             [.. scenes.Where(scene => scene.SessionId is null || sessionIds.Contains(scene.SessionId))],
             await catalog.GetAsync(campaign.MediaIds, cancellation),
-            await systems.FindAsync(campaign.Game, cancellation));
+            await systems.FindAsync(campaign.Game, cancellation),
+            await database.MapItems.ListAsync(CampaignCollection.In<MapItem>(campaignId), cancellation));
     }
 
     /// <summary>Whether the identifiers are safe to use in addresses, paths and links.</summary>
@@ -61,6 +64,7 @@ public sealed partial record CampaignContent(
             && PackFile.IsIdentifier(Campaign.Game)
             && (System is null || System.Id == Campaign.Game)
             && Documents.All(document => document.CampaignId == Campaign.Id)
+            && (MapItems ?? []).All(item => MapItem.IsShape(item.Shape))
             && Medias.All(media => MediaIdentifier().IsMatch(media.Id));
     }
 

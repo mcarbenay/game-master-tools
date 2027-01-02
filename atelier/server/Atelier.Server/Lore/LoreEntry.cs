@@ -37,4 +37,7 @@ public sealed class LoreEntry : CampaignDocument
 
     /// <summary>Pictures among the medias of the campaign, in order.</summary>
     public List<string> ImageIds { get; init; } = [];
+
+    /// <summary>The one of these pictures that stands for it on the maps, or null.</summary>
+    public string? PawnId { get; init; }
 }

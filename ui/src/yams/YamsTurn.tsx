@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AskRoom } from '../people/useRoom';
-import { FlatDie } from './FlatDie';
+import { FlatDie } from '../dice/FlatDie';
 import { lineOf, lowerLines, upperLines, type YamsBox, type YamsState } from './types';
 import { t } from '../i18n';
 

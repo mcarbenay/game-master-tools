@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
-import { PlayingCard } from './PlayingCard';
-import { DealerButton, statusOf } from './PokerSeats';
+import { DealerButton } from '../games/DealerButton';
+import { PlayingCard } from '../games/PlayingCard';
+import { statusOf } from './PokerSeats';
 import { blindsOf, winsOf, type PokerState } from './types';
 import { useBoard } from './useBoard';
 import { t } from '../i18n';
@@ -21,8 +22,8 @@ export function PokerCommonScreen({ poker, joinAddress, onClick }: Props) {
   const champion = over && seats.find((seat) => seat.id === winnerId);
 
   return (
-    <main className="poker-common vg vg-screen" onClick={onClick}>
-      <div className="poker-felt" />
+    <main className="felt-screen vg vg-screen" onClick={onClick}>
+      <div className="felt-cloth" />
       <section>
         {champion && <h1 className="vg-name">{t`${champion.name} gagne la partie !`}</h1>}
         <div className="poker-board">
@@ -30,11 +31,11 @@ export function PokerCommonScreen({ poker, joinAddress, onClick }: Props) {
             board[place] ? (
               <PlayingCard key={`${place} ${board[place]}`} card={board[place]} dim={best !== null && !best.includes(board[place])} />
             ) : (
-              <span key={place} className="poker-card is-empty" />
+              <span key={place} className="playing-card is-empty" />
             ),
           )}
         </div>
-        <div className="poker-told" role="status">
+        <div className="felt-told" role="status">
           {over ? winsOf(poker).map((line) => <strong key={line}>{line}</strong>) : <strong>{t`Pot : ${pot}`}</strong>}
         </div>
         <p className="vg-quiet">{blindsOf(poker)}</p>
@@ -44,7 +45,7 @@ export function PokerCommonScreen({ poker, joinAddress, onClick }: Props) {
         const style = { left: `${50 + 40.5 * Math.cos(angle)}%`, top: `${50 + 38.5 * Math.sin(angle)}%` } as CSSProperties;
         const state = winners.includes(seat.id) ? 'is-winner' : seat.playing ? '' : 'is-out';
         return (
-          <article key={seat.id} className={`poker-seat ${state}`} style={style} aria-current={(ready && seat.id === turnId) || undefined}>
+          <article key={seat.id} className={`felt-seat ${state}`} style={style} aria-current={(ready && seat.id === turnId) || undefined}>
             {seat.playing && (
               <div className="poker-pair">
                 {(seat.cards ?? [null, null]).map((card, index) => (
@@ -53,16 +54,16 @@ export function PokerCommonScreen({ poker, joinAddress, onClick }: Props) {
               </div>
             )}
             <div>
-              <span className="poker-name">
+              <span className="felt-name">
                 <span>{seat.name}</span> {seat.id === dealerId && <DealerButton />}
               </span>
               <strong>{seat.stack}</strong>
-              <span className="poker-bet">{[statusOf(seat), seat.bet > 0 && t`mise ${seat.bet}`].filter(Boolean).join(', ') || '\u00a0'}</span>
+              <span className="felt-note">{[statusOf(seat), seat.bet > 0 && t`mise ${seat.bet}`].filter(Boolean).join(', ') || '\u00a0'}</span>
             </div>
           </article>
         );
       })}
-      <p className="poker-address vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</p>
+      <p className="felt-address vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</p>
     </main>
   );
 }

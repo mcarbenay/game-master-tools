@@ -7,12 +7,24 @@ namespace GameMaster.Server.Extras;
 
 /// <summary>The packages on this table, sent to the game master.</summary>
 /// <param name="Address">Of a game server being written on another machine, or null.</param>
-public sealed record ExtrasState(IReadOnlyList<ShownPackage> Packages, string? Address);
+public sealed record ExtrasState(IReadOnlyList<ShownPackage> Packages, string? Address)
+{
+    /// <summary>For a device that has not given the code: nothing says that something is missing.</summary>
+    public ExtrasState WithoutPrivate() => this with
+    {
+        Packages = [.. Packages
+            .Select(package => package with { Games = [.. package.Games.Where(game => !game.Private)] })
+            .Where(package => package.Games.Count > 0)],
+    };
+}
 
 /// <param name="Remote">It runs at the address above, not on the table.</param>
 public sealed record ShownPackage(string Id, string Name, string? Version, bool Remote, IReadOnlyList<ShownGame> Games);
 
-public sealed record ShownGame(string Id, string Name, int MinPlayers, int MaxPlayers, string? Note, IReadOnlyList<ShownOption> Options);
+/// <param name="Thumbnail">Address of its small picture, or null. The same goes for the image and for the text.</param>
+public sealed record ShownGame(
+    string Id, string Name, int MinPlayers, int MaxPlayers, string? Note, IReadOnlyList<ShownOption> Options,
+    string? Thumbnail, string? Image, string? Description, int? MinAge, string? Category, bool Private);
 
 public sealed record ShownOption(string Id, string Name, string Start, IReadOnlyList<ShownChoice> Choices);
 
@@ -35,7 +47,7 @@ public sealed class ExtraLibrary : IDisposable
     private readonly HttpClient _http = new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(5),
-        MaxResponseContentBufferSize = 1_000_000,
+        MaxResponseContentBufferSize = 10_000_000,
     };
     private readonly Lock _lock = new();
     private readonly Dictionary<string, ExtraManifest> _installed = [];
@@ -83,15 +95,37 @@ public sealed class ExtraLibrary : IDisposable
 
     private ExtraSource? Source => _settings.Read(s => s.ExtraSource);
 
+    public static CampaignException Unknown() => new(Texts.Say($"Ce jeu n'est plus sur la table."));
+
     public ExtraGame Require(string packageId, string gameId) =>
-        Find(packageId)?.Find(gameId) ?? throw new CampaignException(Texts.Say($"Ce jeu n'est plus sur la table."));
+        Find(packageId)?.Find(gameId) ?? throw Unknown();
+
+    public bool IsPrivate(string packageId, string gameId) => Find(packageId)?.Find(gameId)?.Private == true;
+
+    /// <summary>What a game shows of itself before it is played, without starting its server. Null when there is none.</summary>
+    /// <param name="what">One of those of <see cref="ExtraAbout"/>.</param>
+    public async Task<(string Name, byte[] Content)?> AboutAsync(string packageId, string gameId, string what, CancellationToken cancellation)
+    {
+        if (Find(packageId)?.Find(gameId) is not { } game || ExtraAbout.FileOf(game, what) is not { } path)
+            return null;
+        try
+        {
+            return Source is { } source && source.Manifest.Id == packageId
+                ? (path, await _http.GetByteArrayAsync($"{source.Address}/{path}", cancellation))
+                : (path, await File.ReadAllBytesAsync(Path.Combine(FolderOf(packageId), path), cancellation));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>The address of the game server, started if it has to be.</summary>
     public async Task<Uri> ReachAsync(string packageId, CancellationToken cancellation)
     {
         if (Source is { } source && source.Manifest.Id == packageId)
             return new Uri(source.Address + "/");
-        ExtraManifest manifest = Find(packageId) ?? throw new CampaignException(Texts.Say($"Ce jeu n'est plus sur la table."));
+        ExtraManifest manifest = Find(packageId) ?? throw Unknown();
         string folder = FolderOf(packageId);
         await _starting.WaitAsync(cancellation);
         try
@@ -271,5 +305,9 @@ public sealed class ExtraLibrary : IDisposable
             game.Id, game.Name.ToString(), game.MinPlayers, game.MaxPlayers, game.Note?.ToString(),
             [.. (game.Options ?? []).Select(option => new ShownOption(
                 option.Id, option.Name.ToString(), option.Start,
-                [.. option.Choices.Select(choice => new ShownChoice(choice.Value, choice.Name.ToString()))]))]))]);
+                [.. option.Choices.Select(choice => new ShownChoice(choice.Value, choice.Name.ToString()))]))],
+            ExtraAbout.AddressOf(manifest, game, ExtraAbout.Thumbnail),
+            ExtraAbout.AddressOf(manifest, game, ExtraAbout.Image),
+            ExtraAbout.AddressOf(manifest, game, ExtraAbout.Description),
+            game.MinAge, game.Category, game.Private))]);
 }

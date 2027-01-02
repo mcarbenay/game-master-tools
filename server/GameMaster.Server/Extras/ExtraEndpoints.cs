@@ -1,5 +1,9 @@
+using System.Security.Cryptography;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Net.Http.Headers;
 
 namespace GameMaster.Server.Extras;
 
@@ -13,9 +17,34 @@ public static class ExtraEndpoints
     public static void MapExtras(this WebApplication app)
     {
         // Under this path, only the game master gets an answer. The file is the raw body.
-        app.MapPost(TableEndpoints.Path + "/extras", (HttpRequest request, ExtraLibrary library, CancellationToken cancellation) =>
-            TableEndpoints.ExplainAsync(async () => new { Name = await library.InstallAsync(request.Body, cancellation) }))
+        app.MapPost(ExtraAbout.Path, (HttpRequest request, ExtraLibrary library, TableLocks locks, CancellationToken cancellation) =>
+            TableEndpoints.ExplainAsync(async () =>
+            {
+                string name = await library.InstallAsync(request.Body, cancellation);
+                // Otherwise they would seem to have vanished.
+                bool hidden = !locks.IsPrivateOpen(request.HttpContext)
+                    && library.State.Packages.Any(package => package.Name == name && package.Games.Any(game => game.Private));
+                return new { Name = name, Hidden = hidden };
+            }))
             .WithMetadata(new DisableRequestSizeLimitAttribute());
+
+        app.MapGet(ExtraAbout.Path + "/{package}/{game}/{what}", async (
+            string package, string game, string what, HttpContext context, ExtraLibrary library, TableLocks locks) =>
+        {
+            // The same answer as for a game that is not there.
+            bool hidden = library.IsPrivate(package, game);
+            if (hidden && !locks.IsPrivateOpen(context))
+                return Results.NotFound();
+            if (await library.AboutAsync(package, game, what, context.RequestAborted) is not { } about)
+                return Results.NotFound();
+            string type = new FileExtensionContentTypeProvider().TryGetContentType(about.Name, out string? known) && known.StartsWith("image/", StringComparison.Ordinal)
+                ? known
+                : "text/plain; charset=utf-8";
+            context.Response.Headers.CacheControl = hidden ? "no-store" : "private, no-cache";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.ContentSecurityPolicy = "sandbox"; // An SVG file may hold a script.
+            return Results.Bytes(about.Content, type, entityTag: new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(about.Content))}\""));
+        });
 
         // The pages hold no secret: those of a match come through the live link.
         app.MapGet(PagesPath + "/{match}/{**path}", async (string match, string path, HttpContext context, ExtraTable extra) =>

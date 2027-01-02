@@ -1,3 +1,4 @@
+import { DealerButton } from '../games/DealerButton';
 import type { PokerSeat } from './types';
 import { t } from '../i18n';
 
@@ -17,7 +18,7 @@ interface Props {
 /** Everyone's chips, for the phones. */
 export function PokerSeats({ seats, dealerId, turnId }: Props) {
   return (
-    <ul className="poker-seats">
+    <ul className="game-seats">
       {seats.map((seat) => (
         <li key={seat.id} className={seat.playing ? undefined : 'is-out'} aria-current={seat.id === turnId || undefined}>
           <span>
@@ -30,9 +31,3 @@ export function PokerSeats({ seats, dealerId, turnId }: Props) {
     </ul>
   );
 }
-
-export const DealerButton = () => (
-  <abbr className="poker-dealer" title={t`Donneur`}>
-    D
-  </abbr>
-);

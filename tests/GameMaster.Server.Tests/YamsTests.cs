@@ -124,6 +124,8 @@ public sealed class YamsTests : IAsyncDisposable
         Assert.Equal(other.Id, State.TurnId);
 
         YamsState before = State;
+        // The application may still be closing on its own thread when this returns: its settings are saved before.
+        Get<SettingsStore>().Dispose();
         await _application.DisposeAsync();
         await using WebApplicationFactory<Program> restarted = Start();
         YamsState after = restarted.Services.GetRequiredService<Room>().State.Yams!;

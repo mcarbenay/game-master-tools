@@ -3,12 +3,17 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using GameMaster.Server.Ambiance.Audio;
+using GameMaster.Server.Belote;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Extras;
+using GameMaster.Server.Horses;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
+using GameMaster.Server.Tarot;
 using GameMaster.Server.Teams;
+using GameMaster.Server.Tricks;
 using GameMaster.Server.Updates;
 using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
@@ -28,7 +33,11 @@ public sealed class Room : IDisposable
     private readonly TableTools _tools;
     private readonly YamsTable _yams;
     private readonly PokerTable _poker;
+    private readonly BeloteTable _belote;
+    private readonly TarotTable _tarot;
+    private readonly HorseTable _horses;
     private readonly ExtraTable _extra;
+    private readonly TableLocks _locks;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -41,7 +50,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, ExtraTable extra, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, BeloteTable belote, TarotTable tarot, HorseTable horses, ExtraTable extra, TableLocks locks, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -54,7 +63,11 @@ public sealed class Room : IDisposable
         _tools = tools;
         _yams = yams;
         _poker = poker;
+        _belote = belote;
+        _tarot = tarot;
+        _horses = horses;
         _extra = extra;
+        _locks = locks;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -66,13 +79,19 @@ public sealed class Room : IDisposable
         _tools.Changed += Send;
         _yams.Changed += Send;
         _poker.Changed += SendCards;
+        _belote.Changed += SendHands;
+        _tarot.Changed += SendHands;
+        _horses.Changed += Send;
         _extra.Changed += SendViews;
+        _locks.Changed += OnLocksChanged;
     }
 
     public RoomState State
     {
         get
         {
+            if (_locks.Closed)
+                return new RoomState(_version, Texts.Language, false, true, null, ScreenMode.Join, null, null, [], null, [], JoinAddress, [], [], null, null, null, null, null, null);
             IReadOnlyList<Person> people = _people.All;
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
@@ -81,6 +100,7 @@ public sealed class Room : IDisposable
                 _version,
                 Texts.Language,
                 _people.NeedsGameMaster,
+                false,
                 Playing(),
                 screen == ScreenMode.Map && map is null ? ScreenMode.Scene : screen,
                 Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
@@ -93,6 +113,9 @@ public sealed class Room : IDisposable
                 _characters.LastRolls,
                 _yams.State,
                 _poker.State,
+                _belote.State,
+                _tarot.State,
+                _horses.State,
                 _extra.State);
         }
     }
@@ -174,13 +197,30 @@ public sealed class Room : IDisposable
         _tools.Changed -= Send;
         _yams.Changed -= Send;
         _poker.Changed -= SendCards;
+        _belote.Changed -= SendHands;
+        _tarot.Changed -= SendHands;
+        _horses.Changed -= Send;
         _extra.Changed -= SendViews;
+        _locks.Changed -= OnLocksChanged;
     }
 
     private void WriteWhoIsThere()
     {
         HashSet<string?> present = [.. _connections.Values];
         _journal.Arrive([.. _people.All.Where(person => !person.GameMaster && present.Contains(person.Id)).Select(person => person.Name)]);
+    }
+
+    private void OnLocksChanged()
+    {
+        // Those who arrived before the code know nothing yet.
+        if (!_locks.Closed)
+        {
+            SendSheets();
+            SendCards();
+            SendHands();
+            SendViews();
+        }
+        Send();
     }
 
     private void Send() => _ = SendAsync();
@@ -199,6 +239,18 @@ public sealed class Room : IDisposable
         Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
         foreach ((string connection, string? personId) in _connections)
             _ = _hub.Clients.Client(connection).Cards(_poker.CardsOf(people.GetValueOrDefault(personId ?? "")));
+        Send();
+    }
+
+    /// <summary>For the games of tricks: one of them at most is being played.</summary>
+    public OwnHand? HandOf(Person? person) => _belote.HandOf(person) ?? _tarot.HandOf(person);
+
+    private void SendHands()
+    {
+        // Like the above.
+        Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
+        foreach ((string connection, string? personId) in _connections)
+            _ = _hub.Clients.Client(connection).Hand(HandOf(people.GetValueOrDefault(personId ?? "")));
         Send();
     }
 

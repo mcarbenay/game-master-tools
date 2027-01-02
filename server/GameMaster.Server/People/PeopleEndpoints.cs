@@ -17,6 +17,10 @@ public static class PeopleEndpoints
     public static Person? Person(this HttpContext context) =>
         context.RequestServices.GetRequiredService<PeopleStore>().Find(context.Request.Cookies[Cookie]);
 
+    /// <summary>What tells this device from the others of the same person, or null for a stranger.</summary>
+    public static string? Device(this HttpContext context) =>
+        context.Person() is null ? null : PeopleStore.Hash(context.Request.Cookies[Cookie]!);
+
     public static bool IsGameMaster(this HttpContext context) => context.Person() is { GameMaster: true };
 
     /// <summary>A picture of a campaign, or "not found" without one.</summary>

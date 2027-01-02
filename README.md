@@ -55,7 +55,9 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Minuteur et compteurs** : le MJ lance une durée, la suspend ou ajoute une minute, et compte
   ce qu'il veut (une alarme, des jours). Les joueurs ne voient que ce qu'il leur montre, sur
   l'écran partagé et leurs téléphones. Les compteurs sont gardés avec l'équipe.
-- **Yams** : un jeu de société, depuis « Autres jeux » à l'accueil. De 1 à 8 joueurs, MJ compris,
+- **Autres jeux** : les jeux de société s'ouvrent depuis l'accueil, rangés par catégorie, avec une recherche. Chacun a sa fiche :
+  une image, un texte, le nombre de joueurs et l'âge conseillé. Les jeux ajoutés y déclarent la leur.
+- **Yams** : de 1 à 8 joueurs, MJ compris,
   chacun sur son téléphone : il lance, touche les dés à garder et choisit sa case. L'écran partagé montre
   la feuille de scores et les dés qui roulent. On peut aussi saisir de vrais dés, et le MJ peut jouer pour
   quelqu'un qui n'a pas de téléphone. La partie reprend où elle en était après un redémarrage.
@@ -66,6 +68,17 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   montre le tapis, les mises et les cartes communes. La table distribue, compte les pots, même quand
   plusieurs joueurs sont à tapis, et fait monter les blindes. Le MJ peut passer le tour d'un téléphone
   qui ne répond pas, sans voir ses cartes.
+- **Belote** : la classique, à quatre, en deux équipes, en 500 à 2000 points, avec ou sans les annonces.
+  Chacun a son jeu sur son téléphone, où seules les cartes permises se jouent ; l'écran partagé montre le
+  tapis, l'atout et les scores. La table compte le dix de der, la belote, le capot, le dedans et les litiges.
+- **Tarot** : à quatre ou à cinq, avec les quatre contrats. À cinq, le preneur appelle un roi, et son
+  associé reste secret jusqu'à ce que la carte tombe. La table gère le chien, l'écart, l'Excuse, les
+  poignées, le petit au bout et le chelem, puis compte les points.
+- **Petits chevaux** : de 2 à 4 joueurs, avec 1 à 4 chevaux chacun. L'écran partagé montre le plateau, le dé qui
+  roule et les chevaux qui avancent case par case ; chacun lance et choisit son cheval sur son téléphone. Un 6 sort
+  un cheval et rejoue, on ne saute pas par-dessus un autre, et tomber dessus le renvoie à l'écurie. L'échelle
+  se monte vite, du nombre du dé, ou à l'ancienne, marche par marche. Un vrai dé marche aussi, et le MJ peut
+  jouer pour quelqu'un qui n'a pas de téléphone.
 - **Jeux ajoutés** : d'autres applications peuvent fournir leurs propres jeux, installés depuis un fichier
   dans les réglages. La table garde les joueurs, les écrans et la partie en cours.
   [Comment en écrire un](https://github.com/viginti-app/game-server-template).
@@ -157,7 +170,19 @@ toujours détectés : utiliser « Relire les dossiers de sons » dans les régla
 
 ## Sécurité
 
-Il n'y a pas encore de mot de passe. La table reconnaît chaque appareil, et seul le MJ
+Deux codes de 4 à 8 chiffres, facultatifs, se choisissent dans les réglages :
+
+- **Code de la table** : demandé à chaque démarrage, ou après « Verrouiller la table ». Tant qu'il n'est
+  pas donné, le Pi ne répond à rien d'autre. N'importe quel appareil de la maison peut le donner.
+- **Code du contenu privé** : il montre, sur la tablette du MJ où il est donné et pendant 15 minutes, les jeux
+  ajoutés qui se déclarent privés (`"private": true` dans leur `games.json`). Sans lui, rien ne dit qu'ils
+  existent.
+
+Après cinq erreurs, il faut attendre une minute entre deux essais. Un code oublié s'efface depuis le Pi :
+`touch ~/game-master-tools/reset-codes`, puis redémarrer le service. Les deux codes sont alors retirés.
+Ils protègent des curieux de la maison, pas de quelqu'un qui a accès au Pi.
+
+La table reconnaît chaque appareil, et seul le MJ
 peut lancer une partie, piloter le son ou mettre à jour. Mais tant qu'il n'y a pas de MJ,
 le premier appareil du réseau local peut prendre ce rôle. Ne pas exposer le port 5080
 sur Internet.
@@ -191,6 +216,7 @@ augmente à chaque fusion (`tools/version.sh`).
 - `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.
 - `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
+- `server/GameMaster.Server/Locks` : les codes de la table et du contenu privé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/storyteller` : l'écran du MJ, avec ses six zones. Ce qui n'existe pas encore

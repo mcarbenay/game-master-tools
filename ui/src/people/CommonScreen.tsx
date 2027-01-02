@@ -6,6 +6,9 @@ import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState, ShownPicture } from './types';
+import { BeloteCommonScreen } from '../belote/BeloteCommonScreen';
+import { TarotCommonScreen } from '../tarot/TarotCommonScreen';
+import { HorseCommonScreen } from '../horses/HorseCommonScreen';
 import { ExtraCommonScreen } from '../extras/ExtraScreen';
 import type { ExtraView } from '../extras/types';
 import { PokerCommonScreen } from '../poker/PokerCommonScreen';
@@ -29,6 +32,20 @@ export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView 
 
   if (playing !== null && screen === 'black') return <main className="common-black" aria-label={t`Écran noir`} />;
 
+  if (room.locked) {
+    return (
+      <main className="common vg vg-screen" onClick={fullScreen}>
+        <img className="common-logo" src="/viginti.svg" alt="Viginti" />
+        <QrCode text={joinAddress} label={t`QR code pour ouvrir la table`} />
+        <p>
+          {t`La table est verrouillée. Scanne ce code pour entrer celui de la table.`}
+          <br />
+          <span className="vg-quiet">{joinAddress.replace(/^http:\/\/|\/$/g, '')}</span>
+        </p>
+      </main>
+    );
+  }
+
   if (playing === null || screen === 'join') {
     return (
       <main className="common vg vg-screen" onClick={fullScreen}>
@@ -45,6 +62,9 @@ export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView 
     );
   }
 
+  if (room.belote) return <BeloteCommonScreen belote={room.belote} joinAddress={joinAddress} onClick={fullScreen} />;
+  if (room.tarot) return <TarotCommonScreen tarot={room.tarot} joinAddress={joinAddress} onClick={fullScreen} />;
+  if (room.horses) return <HorseCommonScreen horses={room.horses} joinAddress={joinAddress} onClick={fullScreen} />;
   if (room.extra) return <ExtraCommonScreen extra={room.extra} view={view} onClick={fullScreen} />;
   if (room.poker) return <PokerCommonScreen poker={room.poker} joinAddress={joinAddress} onClick={fullScreen} />;
   if (room.yams) return <YamsCommonScreen yams={room.yams} joinAddress={joinAddress} onClick={fullScreen} />;

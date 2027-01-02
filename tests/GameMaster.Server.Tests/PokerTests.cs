@@ -216,6 +216,8 @@ public sealed class PokerTests : IAsyncDisposable
         Assert.Equal(other.Id, poker.State!.TurnId);
 
         PokerState before = poker.State;
+        // The application may still be closing on its own thread when this returns: its settings are saved before.
+        Get<SettingsStore>().Dispose();
         await _application.DisposeAsync();
         await using WebApplicationFactory<Program> restarted = Start();
         PokerTable again = restarted.Services.GetRequiredService<PokerTable>();

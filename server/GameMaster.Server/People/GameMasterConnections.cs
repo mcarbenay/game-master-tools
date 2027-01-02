@@ -12,6 +12,15 @@ public sealed class GameMasterConnections
 
     public void Remove(HubCallerContext connection) => _connections.TryRemove(connection.ConnectionId, out _);
 
+    public IEnumerable<HubCallerContext> All => _connections.Values;
+
+    /// <summary>The table is locked.</summary>
+    public void CloseAll()
+    {
+        foreach (HubCallerContext connection in _connections.Values)
+            connection.Abort();
+    }
+
     /// <summary>Cuts those who are no longer the game master.</summary>
     public void CloseOthers()
     {

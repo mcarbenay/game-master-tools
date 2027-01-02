@@ -41,9 +41,14 @@ public sealed partial record ExtraManifest(int Format, string Id, LocalText Name
 
     private static bool Valid(ExtraGame game) => IsIdentifier(game.Id) && IsNamed(game.Name)
         && game.MinPlayers >= 1 && game.MaxPlayers >= game.MinPlayers && game.MaxPlayers <= MostPlayers
-        && game.Page is not null && game.Page.Split('/').All(part => FileNames().IsMatch(part))
+        && game.Page is not null && IsFile(game.Page)
+        && IsFile(game.Thumbnail) && IsFile(game.Image) && IsFile(game.Description?.Fr) && IsFile(game.Description?.En)
+        && game.MinAge is null or (>= 0 and <= 99)
         && (game.Options ?? []).All(option => option.Id is { Length: > 0 } && IsNamed(option.Name)
             && option.Choices is { Count: > 0 } && option.Choices.All(choice => choice.Value is not null && IsNamed(choice.Name)));
+
+    /// <summary>A path inside the package, or nothing.</summary>
+    private static bool IsFile(string? path) => path is null || path.Split('/').All(part => FileNames().IsMatch(part));
 
     private static bool IsNamed(LocalText? name) => name is { Fr.Length: > 0, En.Length: > 0 };
     private static bool IsIdentifier(string? id) => id is not null && Identifiers().IsMatch(id);
@@ -58,8 +63,14 @@ public sealed partial record ExtraManifest(int Format, string Id, LocalText Name
 
 /// <param name="Page">Under the pages/ of the game server. The same one for the phones and for the common screen.</param>
 /// <param name="Note">A word to whoever prepares the match.</param>
+/// <param name="Thumbnail">A file of the package, like those that follow: its small picture, in a list.</param>
+/// <param name="Image">Its wide picture.</param>
+/// <param name="Description">One text in Markdown for each language.</param>
+/// <param name="Category">One of those the table knows. Any other is shown among the rest.</param>
+/// <param name="Private">Hidden until the code of the private content is given.</param>
 public sealed record ExtraGame(
-    string Id, LocalText Name, int MinPlayers, int MaxPlayers, string Page, LocalText? Note = null, List<ExtraOption>? Options = null)
+    string Id, LocalText Name, int MinPlayers, int MaxPlayers, string Page, LocalText? Note = null, List<ExtraOption>? Options = null,
+    string? Thumbnail = null, string? Image = null, LocalText? Description = null, int? MinAge = null, string? Category = null, bool Private = false)
 {
     /// <summary>One known value for each option, whatever was asked for.</summary>
     public Dictionary<string, string> Complete(IReadOnlyDictionary<string, string> chosen) => (Options ?? []).ToDictionary(

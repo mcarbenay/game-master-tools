@@ -4,6 +4,7 @@ import { whoAmI } from './api';
 import type { SheetState } from '../characters/types';
 import type { ExtraView } from '../extras/types';
 import type { OwnCards } from '../poker/types';
+import type { OwnHand } from '../tricks/types';
 import { received } from '../table/useTimeLeft';
 import type { Person, RoomState } from './types';
 import { speak, t } from '../i18n';
@@ -21,6 +22,7 @@ export function useRoom() {
   const [me, setMe] = useState<Person | null | undefined>(undefined);
   const [sheet, setSheet] = useState<SheetState>({ system: null, sheet: null, characters: [], team: null, journal: 0, teamMedias: [], voices: { muted: false, wait: 0 }, mine: [] });
   const [cards, setCards] = useState<OwnCards | null>(null);
+  const [hand, setHand] = useState<OwnHand | null>(null);
   const [view, setView] = useState<ExtraView | null>(null);
   const [problem, setProblem] = useState('');
   const [connected, setConnected] = useState(false);
@@ -35,6 +37,7 @@ export function useRoom() {
     link.current = connection;
     connection.on('Sheet', setSheet);
     connection.on('Cards', setCards);
+    connection.on('Hand', setHand);
     connection.on('Extra', setView);
 
     connection.on('Room', (next: RoomState) => {
@@ -98,5 +101,5 @@ export function useRoom() {
     }
   }, []);
 
-  return { room, me, sheet, cards, view, ask, problem, connected, reconnect };
+  return { room, me, sheet, cards, hand, view, ask, problem, connected, reconnect };
 }

@@ -25,20 +25,42 @@ export function LampSettings({ lights, send, ask }: { lights: LightsState; send:
   };
 
   return (
-    <section aria-labelledby="lamps">
-      <h2 id="lamps">{t`Lumière`}</h2>
+    <>
       <p className="vg-quiet">{t`Les lampes WLED de la table, et le rôle de chacune. L'éclairage d'ambiance suit les scènes, puis tout revient comme avant à la fin de la partie.`}</p>
       {lights.lamps.length > 0 && (
         <ul className="people lamps">
           {lights.lamps.map((lamp) => (
-            <LampRow key={lamp.id} lamp={lamp} send={send} />
+            <LampRow key={lamp.id} lamp={lamp} glow={lights.on ? (lights.light?.color ?? null) : null} send={send} />
           ))}
         </ul>
       )}
-      <div>
+      <div className="lamp-adding">
         <button type="button" className="vg-button" disabled={searching} onClick={() => void search()}>
           {searching ? t`Recherche…` : t`Chercher des lampes`}
         </button>
+        <form
+          className="lamp-address"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void add(address).then((added) => added && setAddress(''));
+          }}
+        >
+          <label className="vg-field">
+            {t`Ou son adresse`}
+            <input
+              className="vg-input"
+              value={address}
+              placeholder="192.168.1.50"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(event) => setAddress(event.target.value)}
+            />
+          </label>
+          <button type="submit" className="vg-button" disabled={!address.trim()}>
+            {t`Ajouter`}
+          </button>
+        </form>
       </div>
       <div role="status">
         {found?.length === 0 && (
@@ -51,7 +73,12 @@ export function LampSettings({ lights, send, ask }: { lights: LightsState; send:
                 <span>
                   {lamp.name} <span className="vg-quiet">{lamp.address}</span>
                 </span>
-                <button type="button" className="vg-button" aria-label={t`Ajouter ${lamp.name}`} onClick={() => void add(lamp.address)}>
+                <button
+                  type="button"
+                  className="vg-button"
+                  aria-label={t`Ajouter ${lamp.name}`}
+                  onClick={() => void add(lamp.address)}
+                >
                   {t`Ajouter`}
                 </button>
               </li>
@@ -59,29 +86,6 @@ export function LampSettings({ lights, send, ask }: { lights: LightsState; send:
           </ul>
         )}
       </div>
-      <form
-        className="lamp-address"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void add(address).then((added) => added && setAddress(''));
-        }}
-      >
-        <label className="vg-field">
-          {t`Ou son adresse`}
-          <input
-            className="vg-input"
-            value={address}
-            placeholder="192.168.1.50"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(event) => setAddress(event.target.value)}
-          />
-        </label>
-        <button type="submit" className="vg-button" disabled={!address.trim()}>
-          {t`Ajouter`}
-        </button>
-      </form>
-    </section>
+    </>
   );
 }

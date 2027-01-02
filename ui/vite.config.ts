@@ -1,6 +1,7 @@
 import { cpSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { olderTelevisions } from './olderTelevisions';
 
 const out = '../server/GameMaster.Server/wwwroot';
 
@@ -12,7 +13,13 @@ const shareDesign = {
 
 export default defineConfig({
   plugins: [react(), shareDesign],
-  build: { outDir: out, emptyOutDir: true },
+  css: { postcss: { plugins: [olderTelevisions] } },
+  build: {
+    // The shared screen also runs on televisions, with the web engine of their year.
+    target: 'chrome76',
+    outDir: out,
+    emptyOutDir: true,
+  },
   server: {
     fs: { allow: ['.', '../design-system'] },
     proxy: {
@@ -20,6 +27,7 @@ export default defineConfig({
       '/room': { target: 'http://localhost:5080', ws: true },
       '/accounts': 'http://localhost:5080',
       '/extras': 'http://localhost:5080',
+      '/lock': 'http://localhost:5080',
       '/table': 'http://localhost:5080',
       '/updates': 'http://localhost:5080',
     },

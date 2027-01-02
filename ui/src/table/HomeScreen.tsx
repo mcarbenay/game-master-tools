@@ -4,10 +4,11 @@ import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
+import { Icon } from '../ambiance/Icon';
 import type { RoomState } from '../people/types';
-import { ExtraSetup } from '../extras/ExtraSetup';
-import { PokerSetup } from '../poker/PokerSetup';
-import { YamsSetup } from '../yams/YamsSetup';
+import { allGames } from '../games/catalog';
+import { GamePicture } from '../games/GamePicture';
+import { GamesScreen } from '../games/GamesScreen';
 import type { TableStatus } from './types';
 import { t } from '../i18n';
 
@@ -23,29 +24,27 @@ interface Props {
 export function HomeScreen({ table, room, remote, updateReady, onSettings }: Props) {
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
-  const [game, setGame] = useState<'yams' | 'poker' | null>(null);
-  /** A game of another application, by the ids of its package and its own. */
-  const [extraId, setExtraId] = useState<[string, string] | null>(null);
-  const extra = extraId && remote.extras.packages.find((one) => one.id === extraId[0])?.games.find((one) => one.id === extraId[1]);
+  const [choosing, setChoosing] = useState(false);
   const team = table.teams.find((one) => one.id === teamId);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [teamId, game, extraId]);
+  }, [teamId, choosing]);
 
   if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
 
-  if (extraId && extra) return <ExtraSetup packageId={extraId[0]} game={extra} room={room} remote={remote} onClose={() => setExtraId(null)} />;
-
-  if (game) {
-    const Setup = game === 'yams' ? YamsSetup : PokerSetup;
-    return <Setup room={room} remote={remote} onClose={() => setGame(null)} />;
-  }
+  if (choosing) return <GamesScreen room={room} remote={remote} onClose={() => setChoosing(false)} />;
 
   return (
     <div className="home vg">
       <header className="vg-tablebar">
         <img className="vg-emblem" src="/emblem.svg" alt="" />
         <span className="vg-name">Viginti</span>
+        {remote.locks.tableCode && (
+          <button type="button" className="vg-button" onClick={() => void send('LockTable')}>
+            <Icon name="lock" />
+            {t`Verrouiller la table`}
+          </button>
+        )}
         <button type="button" className="vg-button" onClick={onSettings}>
           {updateReady ? t`Réglages : mise à jour disponible` : t`Réglages`}
         </button>
@@ -84,24 +83,17 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
           <TeamsPanel table={table} onOpen={setTeamId} />
           <section aria-labelledby="later">
             <h2 id="later">{t`Autres jeux`}</h2>
-            <div className="home-later">
-              <button type="button" className="vg-button" onClick={() => setGame('yams')}>
-                {t`Yams`}
-              </button>
-              <button type="button" className="vg-button" onClick={() => setGame('poker')}>
-                {t`Poker Texas Hold'em`}
-              </button>
-              {remote.extras.packages.flatMap((one) =>
-                one.games.map(({ id, name }) => (
-                  <button key={`${one.id} ${id}`} type="button" className="vg-button" onClick={() => setExtraId([one.id, id])}>
-                    {name}
-                  </button>
-                )),
-              )}
-              <button type="button" className="vg-button" disabled>
-                {t`Jeux de plateau : plus tard`}
-              </button>
-            </div>
+            <button type="button" className="home-later" onClick={() => setChoosing(true)}>
+              <span className="game-pictures">
+                {allGames(remote.extras)
+                  .slice(-5)
+                  .map((game) => (
+                    <GamePicture key={game.key} game={game} />
+                  ))}
+              </span>
+              <strong>{t`Choisir un jeu`}</strong>
+              <span className="vg-quiet">{t`Cartes, dés, plateau : ${allGames(remote.extras).length} jeux sur la table.`}</span>
+            </button>
           </section>
         </div>
         <p className="vg-quiet version">{t`Version ${room.version}`}</p>

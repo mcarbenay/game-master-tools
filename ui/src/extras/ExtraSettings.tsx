@@ -17,8 +17,12 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
     setResult('');
     setProblem('');
     try {
-      const { name } = await call<{ name: string }>('/extras', { method: 'POST', body: file });
-      setResult(t`« ${name} » est sur la table.`);
+      const { name, hidden } = await call<{ name: string; hidden: boolean }>('/extras', { method: 'POST', body: file });
+      setResult(
+        hidden
+          ? t`« ${name} » est sur la table. Ses jeux privés n'apparaissent qu'avec le code du contenu privé.`
+          : t`« ${name} » est sur la table.`,
+      );
     } catch (error) {
       setProblem(error instanceof Error ? error.message : t`L'installation n'a pas abouti.`);
     }
@@ -35,8 +39,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
   };
 
   return (
-    <section aria-labelledby="extras">
-      <h2 id="extras">{t`Jeux ajoutés`}</h2>
+    <>
       <p className="vg-quiet">
         {t`Un fichier de jeux contient un programme, que la table fait tourner. N'installe que les tiens, ou ceux de quelqu'un de confiance.`}
       </p>
@@ -98,7 +101,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
           </div>
         </form>
       </details>
-    </section>
+    </>
   );
 }
 
@@ -109,8 +112,7 @@ function PackageRow({ one, send }: { one: ExtraPackage; send: Send }) {
     <li>
       <div>
         <strong>{name}</strong> {version && <span className="vg-quiet">{version}</span>}
-        <br />
-        <span className="vg-quiet">
+        <span className="vg-quiet package-games">
           {games.map((game) => game.name).join(', ')}
           {remote && ` ${t`(depuis l'ordinateur)`}`}
         </span>

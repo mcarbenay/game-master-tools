@@ -1,4 +1,4 @@
-import { DOTS } from '../dice/dots';
+import { DOTS } from './dots';
 
 /** A die drawn flat. Without a face, it is still rolling. */
 export function FlatDie({ face }: { face: number | null }) {

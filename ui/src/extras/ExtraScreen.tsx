@@ -10,8 +10,7 @@ interface Props extends GameFrameProps {
 }
 
 export function ExtraScreen({ extra, view, ask, ...frame }: Props) {
-  // A command without an answer gives undefined, and null when it was refused.
-  const play = async (move: unknown) => (await ask('PlayExtra', extra.id, move)) !== null;
+  const play = async (move: unknown) => (await ask<boolean>('PlayExtra', extra.id, move)) === true;
   return (
     <GameFrame {...frame} title={extra.title} finished={extra.finished} aside={null}>
       <ExtraPage key={extra.id} extra={extra} view={view} me={frame.me} onPlay={play} />

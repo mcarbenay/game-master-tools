@@ -132,11 +132,13 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void DealPoker(int step) => Explain(() => poker.NextHand(Anyone, step));
     public void PlayPokerAgain(int step) => Explain(() => poker.PlayAgain(Anyone, step));
 
-    public async Task PlayExtra(string matchId, JsonElement move)
+    /// <returns>Always true: a command that answers nothing looks like a refusal to the page.</returns>
+    public async Task<bool> PlayExtra(string matchId, JsonElement move)
     {
         try
         {
             await extra.PlayAsync(Anyone, matchId, move);
+            return true;
         }
         catch (CampaignException refusal)
         {

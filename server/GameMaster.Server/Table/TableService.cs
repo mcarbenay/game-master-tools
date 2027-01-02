@@ -6,6 +6,7 @@ using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Teams;
+using GameMaster.Server.Yams;
 
 namespace GameMaster.Server.Table;
 
@@ -106,7 +107,11 @@ public sealed class TableService(
         }
         audio.LeaveScenes();
         lights.LeaveScenes(playing: true);
-        settings.Update(s => s.Active = new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId));
+        settings.Update(s =>
+        {
+            s.Active = new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId);
+            s.Yams = null;
+        });
         if (campaignId is not null)
         {
             CampaignContent content = Require(campaignId);
@@ -123,11 +128,27 @@ public sealed class TableService(
         ShowActive();
     }
 
+    public void LaunchYams(YamsMatch match)
+    {
+        audio.LeaveScenes();
+        lights.LeaveScenes(playing: false);
+        settings.Update(s =>
+        {
+            s.Active = new ActiveGame(null, null, BoardGame: ActiveGame.Yams);
+            s.Yams = match;
+        });
+        ShowActive();
+    }
+
     public void Close()
     {
         audio.LeaveScenes();
         lights.LeaveScenes(playing: false);
-        settings.Update(s => s.Active = null);
+        settings.Update(s =>
+        {
+            s.Active = null;
+            s.Yams = null;
+        });
         ShowActive();
     }
 

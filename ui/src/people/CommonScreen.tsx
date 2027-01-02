@@ -6,6 +6,7 @@ import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
 import type { RoomState, ShownPicture } from './types';
+import { YamsCommonScreen } from '../yams/YamsCommonScreen';
 import { t } from '../i18n';
 
 /** Seconds a roll stays. The phones and the journal keep it. */
@@ -40,6 +41,8 @@ export function CommonScreen({ room }: { room: RoomState }) {
       </main>
     );
   }
+
+  if (room.yams) return <YamsCommonScreen yams={room.yams} joinAddress={joinAddress} onClick={fullScreen} />;
 
   // What is shown takes the whole screen. The rest lies over it, smaller.
   return (

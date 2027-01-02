@@ -8,6 +8,7 @@ using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
 using GameMaster.Server.Updates;
+using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.People;
@@ -23,6 +24,7 @@ public sealed class Room : IDisposable
     private readonly TeamStore _teams;
     private readonly AudioService _audio;
     private readonly TableTools _tools;
+    private readonly YamsTable _yams;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -35,7 +37,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -46,6 +48,7 @@ public sealed class Room : IDisposable
         _teams = teams;
         _audio = audio;
         _tools = tools;
+        _yams = yams;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -55,6 +58,7 @@ public sealed class Room : IDisposable
         _characters.Changed += SendSheets;
         _audio.Changed += OnAudioChanged;
         _tools.Changed += Send;
+        _yams.Changed += Send;
     }
 
     public RoomState State
@@ -78,7 +82,8 @@ public sealed class Room : IDisposable
                 [.. (_tools.Counters ?? []).Where(counter => counter.Shown).Select(counter => new ShownCounter(counter.Id, counter.Name, counter.Value))],
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
-                _characters.LastRolls);
+                _characters.LastRolls,
+                _yams.State);
         }
     }
 
@@ -157,6 +162,7 @@ public sealed class Room : IDisposable
         _characters.Changed -= SendSheets;
         _audio.Changed -= OnAudioChanged;
         _tools.Changed -= Send;
+        _yams.Changed -= Send;
     }
 
     private void WriteWhoIsThere()

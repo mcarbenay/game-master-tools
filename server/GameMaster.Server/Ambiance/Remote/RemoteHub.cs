@@ -8,6 +8,7 @@ using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
+using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.Ambiance.Remote;
@@ -52,6 +53,7 @@ public sealed class RemoteHub(
     Journal journal,
     PeopleStore people,
     TableTools tools,
+    YamsTable yams,
     Room room,
     GameMasterConnections connections,
     StateBroadcaster broadcaster,
@@ -120,6 +122,8 @@ public sealed class RemoteHub(
 
     public Task Launch(string? campaignId, string? sessionId, string? teamId) =>
         TellErrors(() => Do(() => table.Launch(campaignId, sessionId, teamId)));
+
+    public Task StartYams(string[] personIds) => TellErrors(() => Do(() => yams.Start(personIds)));
 
     public Task<string> CreateTeam(string name, string game) => TellErrors(() => Task.FromResult(teams.Create(name, game)));
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));

@@ -4,6 +4,7 @@ using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using GameMaster.Server.Yams;
 
 namespace GameMaster.Server.Ambiance.Settings;
 
@@ -34,6 +35,9 @@ public sealed class AppSettings
 
     /// <summary>What is being played, or null when the table is free.</summary>
     public ActiveGame? Active { get; set; }
+
+    /// <summary>The match being played, when <see cref="Active"/> says so.</summary>
+    public YamsMatch? Yams { get; set; }
 
     /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>
     public Dictionary<string, string> LastSessions { get; set; } = [];

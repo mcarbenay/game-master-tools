@@ -12,6 +12,9 @@ public sealed class CharacterTable
     public const string SystemAddress = "/room/system";
     private const int MaxJournal = 50;
 
+    /// <summary>One for each player of a large table, when the game master asks everyone.</summary>
+    private const int MaxLastRolls = 8;
+
     private readonly SettingsStore _settings;
     private readonly TableService _table;
     private readonly TeamStore _teams;
@@ -56,8 +59,8 @@ public sealed class CharacterTable
         TeamId is { } own ? _teams.Read(all => all.GetValueOrDefault(own) is { } team ? ShownMedia.Of(team) : []) : [],
         _voices.State);
 
-    public IReadOnlyList<PublicRoll> LastRolls => [.. _journal.Rolls(5, withSecrets: false).Select(entry => new PublicRoll(
-        entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone, entry.Reading.Dice, entry.Reading.ForPlayers().Expected, entry.Age))];
+    public IReadOnlyList<PublicRoll> LastRolls => [.. _journal.Rolls(MaxLastRolls, withSecrets: false).Select(entry => new PublicRoll(
+        entry.Id, entry.Who, entry.Roll, entry.Reading.Total, entry.Reading.Verdict, entry.Reading.Tone, entry.Reading.Dice, entry.Reading.ForPlayers().Expected, entry.Age, entry.Reading.Thrown))];
 
     public SheetState SheetFor(Person? person)
     {

@@ -1315,6 +1315,93 @@ a.vg-button {
   font-size: 0.85em;
 }
 
+/* Dice on the shared screen: they roll over the scene, one column for each thrower */
+
+.dice-columns {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.5vw;
+  padding: 0 2vw 2.5vh;
+  pointer-events: none;
+}
+
+/* Beside the timer and the counters. */
+.common-game > aside:not(:empty) + .dice-columns {
+  padding-right: calc(max(170px, 25vmin) + 4vmin);
+}
+
+/* The results are under: a die that comes close passes over them. */
+.dice-columns > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dice-column {
+  display: flex;
+  flex: 0 1 21vw;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dice-lane {
+  flex: 1;
+  min-height: 0;
+}
+
+.dice-result {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  /* The same for everyone, so that the names stay in line. */
+  min-height: 24.5vmin;
+  padding: 1.2vmin 1.5vmin;
+  border: 1px solid var(--brand-gold);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--map-ground) 86%, transparent);
+  font-size: max(13px, 2vmin);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.dice-result > .vg-name {
+  font-size: max(16px, 2.8vmin);
+}
+
+.dice-result > p {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+
+/* Already has its place while the dice roll. */
+.dice-result > p[hidden] {
+  visibility: hidden;
+}
+
+.dice-result b {
+  color: var(--brand-gold);
+  font-size: 7vmin;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.dice-result .vg-verdict {
+  font-size: max(15px, 2.6vmin);
+}
+
+.dice-column[data-tone='good'] .vg-verdict {
+  color: var(--ready);
+}
+
+.dice-column[data-tone='disaster'] .vg-verdict {
+  color: var(--alert);
+}
+
 /* A hand of cards, half under the edge so as not to cover the map. It closes up when there are many. A large card
    comes whole to the middle and the rest darkens, except the dice. */
 .picture-card {

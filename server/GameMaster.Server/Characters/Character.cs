@@ -77,7 +77,8 @@ public sealed record JournalEntry(string Id, string Who, string Roll, Reading Re
 
 /// <summary>What everyone may see of a roll.</summary>
 /// <param name="Age">In seconds, when this was sent.</param>
-public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone, IReadOnlyList<Die>? Dice, string? Expected, double Age);
+public sealed record PublicRoll(string Id, string Who, string Roll, string Total, string Verdict, RollTone Tone, IReadOnlyList<Die>? Dice, string? Expected, double Age,
+    IReadOnlyList<ThrownDie>? Thrown = null);
 
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
 /// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>

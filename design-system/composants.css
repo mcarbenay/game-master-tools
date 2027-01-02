@@ -358,7 +358,7 @@ a.vg-chip:hover { text-decoration: underline; }
 
 /* Cadran : --fill (0 à 100 %) allume les vingt crans dans le sens des aiguilles. */
 .vg-dial { --tone: var(--brand-gold); position: relative; flex: none; display: grid; place-items: center; width: 180px; aspect-ratio: 1; }
-.vg-dial::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from -4deg, var(--tone) var(--fill, 100%), var(--line) 0); mask: repeating-conic-gradient(from -1.6deg, #000 0 3.2deg, transparent 0 18deg) intersect, radial-gradient(closest-side, transparent 84%, #000 84.6% 98.5%, transparent 99.5%); }
+.vg-dial::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from -4deg, var(--tone) var(--fill, 100%), var(--line) 0); -webkit-mask: repeating-conic-gradient(from -1.6deg, #000 0 3.2deg, transparent 0 18deg), radial-gradient(closest-side, transparent 84%, #000 84.6% 98.5%, transparent 99.5%); -webkit-mask-composite: source-in; mask: repeating-conic-gradient(from -1.6deg, #000 0 3.2deg, transparent 0 18deg) intersect, radial-gradient(closest-side, transparent 84%, #000 84.6% 98.5%, transparent 99.5%); }
 .vg-dial::after { content: ''; position: absolute; inset: 11%; border: 1.5px solid var(--tone); border-radius: 50%; opacity: 0.45; }
 .vg-dial strong { font-size: 52px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 

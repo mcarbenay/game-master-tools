@@ -1432,6 +1432,32 @@ a.vg-button {
   border-radius: 0;
 }
 
+/* Televisions from before 2024 cannot measure the frame. Here it is the whole screen. */
+@supports not (container-type: size) {
+  .common-game > .map-frame > .vg-map.board {
+    width: min(100vw, 100vh * var(--columns) / var(--rows));
+    height: min(100vh, 100vw * var(--rows) / var(--columns));
+  }
+  .common-game .token > .vg-pawn {
+    font-size: max(11px, 36vw / var(--columns));
+  }
+}
+
+/* Those from before 2023 do not know this word either. */
+@supports not (aspect-ratio: 1) {
+  .common-game .token > .vg-pawn {
+    height: min(84vw / var(--columns), 84vh / var(--rows));
+  }
+
+  .common-game > aside > .timer {
+    height: 17vmin;
+  }
+
+  .common-game > aside .vg-result .vg-dial {
+    height: 5.5vmin;
+  }
+}
+
 .common-game > .vg-name,
 .common-game > aside {
   position: absolute;

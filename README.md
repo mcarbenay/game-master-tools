@@ -97,6 +97,8 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   refuse un pion, sauf si le MJ insiste. Un pion montre l'image choisie pour lui, sinon le portrait, et peut
   être caché aux joueurs. Ses états se lisent en pastilles sur son bord, les bonus en haut, les malus en
   bas : seize sont fournis, le MJ ajoute les siens. Ceux d'un personnage de joueur le suivent de carte en carte.
+  Ils se donnent aussi sans carte, depuis sa fiche : ils restent alors d'une séance à l'autre, jusqu'à ce que le MJ
+  les retire, avec un compteur si besoin (doses, charges, gravité). Le joueur les lit sur son téléphone.
   Il dévoile aussi la carte à la main, au pinceau ou en entourant une zone, mesure une distance, un cercle, un cône ou
   une ligne, montre un point du doigt et cadre l'écran partagé sur une partie de la carte.
 - **Combats** : l'ordre de tour s'affiche sur l'écran partagé, le pion qui agit est entouré. L'initiative vient du

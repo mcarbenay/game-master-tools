@@ -233,6 +233,9 @@ public sealed class RemoteHub(
     public Task SetState(string mapId, string tokenId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetState(mapId, tokenId, stateId, on)));
     public Task AddState(string mapId, string tokenId, string name, bool good) => TellErrors(() => Do(() => maps.AddState(mapId, tokenId, name, good)));
     public Task RemoveState(string stateId) => TellErrors(() => Do(() => maps.RemoveState(stateId)));
+    public Task SetCharacterState(string characterId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetCharacterState(characterId, stateId, on)));
+    public Task AddCharacterState(string characterId, string name, bool good) => TellErrors(() => Do(() => maps.AddCharacterState(characterId, name, good)));
+    public Task CountState(string characterId, string stateId, int? count) => TellErrors(() => Do(() => maps.CountState(characterId, stateId, count)));
     public Task StartFight(string mapId, string[] tokenIds) => TellErrors(() => Do(() => maps.StartFight(mapId, tokenIds)));
     public Task AddFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.AddFighter(mapId, tokenId)));
     public Task RemoveFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.RemoveFighter(mapId, tokenId)));

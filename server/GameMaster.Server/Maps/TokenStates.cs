@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using GameMaster.Server.Characters;
+using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Maps;
 
@@ -10,12 +12,18 @@ public sealed record TokenState(string Id, string Name, bool Good, bool Own = fa
     /// <summary>The rounds that remain, on a token. Null when nobody counts them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Left { get; init; }
+
+    /// <summary>What the game master counts with it on a character: doses, charges, a severity. Null without a counter.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Count { get; init; }
 }
 
 public static class TokenStates
 {
     /// <summary>More would not be told apart around a token.</summary>
     public const int MaxPerToken = 8;
+
+    public const int MaxCount = 999;
 
     /// <summary>In the language of the table. The screens draw each one by its id.</summary>
     public static IReadOnlyList<TokenState> Common =>
@@ -37,4 +45,16 @@ public static class TokenStates
         new("bewitched", Texts.Say($"Ensorcelé"), false),
         new("unconscious", Texts.Say($"Inconscient"), false),
     ];
+
+    /// <summary>All those that can be given in a team.</summary>
+    public static IEnumerable<TokenState> For(Team team) => Common.Concat(team.States);
+
+    /// <summary>Those that a character carries, in the order in which they came.</summary>
+    public static IReadOnlyList<TokenState> Of(Team team, Character character)
+    {
+        TokenState[] known = [.. For(team)];
+        return [.. character.States
+            .Select(id => Array.Find(known, state => state.Id == id)).OfType<TokenState>()
+            .Select(state => state with { Count = character.CountOf(state.Id) })];
+    }
 }

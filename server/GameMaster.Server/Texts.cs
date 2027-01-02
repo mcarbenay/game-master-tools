@@ -190,7 +190,7 @@ public static class Texts
         ["Cet objet n'existe plus."] = "This item no longer exists.",
         ["Il y a déjà un objet sur cette case : {0}."] = "There is already an item in this cell: {0}.",
         ["Il y a déjà trop d'objets sur cette carte."] = "There are already too many items on this map.",
-        ["Un pion porte {0} états au plus. Retires-en un d'abord."] = "A token has {0} states at most. Remove one first.",
+        ["Un personnage porte {0} états au plus. Retires-en un d'abord."] = "A character has {0} states at most. Remove one first.",
         ["Cet état n'existe plus."] = "This state no longer exists.",
         ["Donne un nom de {0} lettres au plus à cet état."] = "Give this state a name of {0} letters at most.",
         ["Il y a déjà {0} états à toi. Retires-en un d'abord."] = "There are already {0} states of your own. Remove one first.",

@@ -1,3 +1,4 @@
+import type { TokenState } from '../people/types';
 import type { Media, PlayerRef } from '../teams/types';
 
 /** Same in every language, or one text for each. */
@@ -122,6 +123,8 @@ export interface CharacterSheet {
   ask: AskedRoll | null;
   medias: Media[];
   lists: Record<string, SheetEntry[]>;
+  /** What helps or hinders them, until the game master takes it away. */
+  states: TokenState[];
 }
 
 /** The roll that the game master waits for. */

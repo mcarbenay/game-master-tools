@@ -1168,6 +1168,67 @@ button.token > .pawn {
   font-weight: 700;
 }
 
+.state-badge > .state-count > rect {
+  fill: var(--map-ground);
+}
+
+.state-count > text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.states-carried,
+.states-edited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.states-carried > li,
+.states-edited > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.states-carried > li {
+  padding: 4px 12px 4px 6px;
+  border: 1px solid #ff9d8f;
+  border-radius: 99px;
+}
+
+.states-carried > .is-good {
+  border-color: #7fe0a8;
+}
+
+.states-carried .pawn,
+.states-edited .pawn {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
+.states-edited {
+  display: grid;
+  max-width: 560px;
+}
+
+.states-edited > li {
+  flex-wrap: wrap;
+}
+
+.states-edited > li > span:not(.steps) {
+  flex: 1 1 130px;
+}
+
+.character > .states-carried {
+  margin-top: 8px;
+}
+
 .map-object {
   padding: 0;
   border: 0;

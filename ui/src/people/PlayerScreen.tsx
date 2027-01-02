@@ -3,6 +3,7 @@ import { Icon } from '../ambiance/Icon';
 import { GaugeTile } from '../characters/GaugeTile';
 import { RollPanel } from '../characters/RollPanel';
 import { RollResult } from '../characters/RollResult';
+import { StatesCarried } from '../characters/States';
 import { SheetEditor, type SheetActions } from '../characters/SheetEditor';
 import type { RollAnswer, SheetState } from '../characters/types';
 import { choicesOf, say, signed, useSystem } from '../characters/useSystem';
@@ -218,6 +219,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                 </button>
               </div>
             )}
+            {sheet.states.length > 0 && <StatesCarried states={sheet.states} />}
             <div className="gauges">
               {system.gauges.map((gauge) => (
                 <GaugeTile

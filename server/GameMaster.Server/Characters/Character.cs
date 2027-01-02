@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GameMaster.Server.Maps;
 using GameMaster.Server.Teams;
 
 namespace GameMaster.Server.Characters;
@@ -41,6 +42,11 @@ public sealed class Character
     /// <summary>Ids of what helps or hinders them, from one map to the next. See <see cref="Maps.TokenStates"/>.</summary>
     public List<string> States { get; set; } = [];
 
+    /// <summary>The counters of some of them, by state id.</summary>
+    public Dictionary<string, int> StateCounts { get; set; } = [];
+
+    public int? CountOf(string stateId) => StateCounts.TryGetValue(stateId, out int count) ? count : null;
+
     [JsonIgnore]
     public Media? PawnMedia => Medias.Find(media => media.Id == Pawn && media.Kind == MediaKind.Image) ?? PortraitMedia;
 
@@ -62,10 +68,12 @@ public sealed record SheetEntry(string Id, string Name, IReadOnlyDictionary<stri
 /// <summary>A sheet with every value filled in, for its player and for the game master.</summary>
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
+/// <param name="States">What helps or hinders them, until the game master takes it away.</param>
 public sealed record CharacterSheet(
     string Id, string Name, string Role, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
-    IReadOnlyList<ShownMedia> Medias, IReadOnlyDictionary<string, IReadOnlyList<SheetEntry>> Lists);
+    IReadOnlyList<ShownMedia> Medias, IReadOnlyDictionary<string, IReadOnlyList<SheetEntry>> Lists,
+    IReadOnlyList<TokenState> States);
 
 /// <param name="Difficulty">Only when the player needs it to choose their risk, and when it is not hidden.
 /// In the other games, the players learn it with the result.</param>
@@ -101,7 +109,8 @@ public sealed record CharactersState(
 
 /// <summary>To fill in a sheet away from the game.</summary>
 /// <param name="System">Address of the pack.</param>
-public sealed record OpenSheet(string System, CharacterSheet Sheet);
+/// <param name="States">All those that can be given to them.</param>
+public sealed record OpenSheet(string System, CharacterSheet Sheet, IReadOnlyList<TokenState> States);
 
 /// <param name="Secret">Made by the game master, for nobody else.</param>
 /// <param name="Age">In seconds, when this was sent: the clock of a screen may be wrong.</param>

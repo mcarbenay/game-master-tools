@@ -295,6 +295,48 @@ public sealed class MapTests : IAsyncDisposable
             [.. Maps.State.Open!.Tokens.Single(token => token.Id == tokenId).States.Select(state => state.Id)];
     }
 
+    [Fact]
+    public async Task What_lasts_on_a_character_needs_no_map_and_outlives_the_fight()
+    {
+        string bob = await FightAsync("ars-magica");
+        CharacterTable characters = _application.Services.GetRequiredService<CharacterTable>();
+        Person person = _application.Services.GetRequiredService<PeopleStore>().All.Single(one => one.Id == bob);
+        string flambeau = characters.SheetFor(person).Sheet!.Id;
+        Maps.NextTurn("m1");
+
+        // First for two rounds, then for good.
+        Maps.SetState("m1", bob, "poisoned", true);
+        Maps.LimitState("m1", bob, "poisoned", 2);
+        Maps.SetCharacterState(flambeau, "poisoned", true);
+        int told = 0;
+        characters.Changed += () => told++;
+        Maps.CountState(flambeau, "poisoned", 3);
+        Assert.True(told > 0);
+        Maps.AddCharacterState(flambeau, "Malédiction", good: false);
+        Maps.EndFight("m1");
+        Assert.Equal([("Empoisonné", 3), ("Malédiction", null)], OnSheet());
+        Assert.Equal(3, Maps.State.Open!.Tokens.Single(token => token.Id == bob).States[0].Count);
+
+        Maps.CountState(flambeau, "poisoned", -5);
+        Assert.Equal(0, OnSheet()[0].Count);
+        Assert.Throws<CampaignException>(() => Maps.CountState(flambeau, "blessed", 1));
+        Assert.Throws<CampaignException>(() => Maps.SetCharacterState("unknown", "blessed", true));
+
+        // A counter goes with its state.
+        Maps.SetCharacterState(flambeau, "poisoned", false);
+        Maps.SetCharacterState(flambeau, "poisoned", true);
+        Assert.Equal([("Malédiction", null), ("Empoisonné", null)], OnSheet());
+
+        // Another evening, without any game.
+        Maps.CountState(flambeau, "poisoned", 2);
+        _application.Services.GetRequiredService<TableService>().Close();
+        string curse = characters.Open(flambeau, _ => "").States.Single(state => state.Own).Id;
+        Maps.RemoveState(curse);
+        Assert.Equal(("Empoisonné", 2), Assert.Single(characters.Open(flambeau, _ => "").Sheet.States.Select(state => (state.Name, state.Count))));
+
+        (string Name, int? Count)[] OnSheet() => [.. characters.SheetFor(person).Sheet!.States.Select(state => (state.Name, state.Count))];
+    }
+
     /// <summary>With a character, and a fight against the ghoul.</summary>
     private async Task<string> FightAsync(string? system)
     {

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using GameMaster.Server.Ambiance.Settings;
+using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
@@ -43,6 +44,9 @@ public sealed class CharacterTable
     }
 
     public event Action? Changed;
+
+    /// <summary>The states that they carry also change on the maps.</summary>
+    public void TellStates() => Changed?.Invoke();
 
     /// <summary>A player has rolled: the character, the roll and the result.</summary>
     public event Action<string, string, Reading>? Rolled;
@@ -137,7 +141,7 @@ public sealed class CharacterTable
     {
         (string teamId, SystemPack system) = SystemOf(characterId);
         return _teams.Read(all => all.GetValueOrDefault(teamId) is { } team && team.Characters.Find(one => one.Id == characterId) is { } character
-            ? new OpenSheet($"{systemAddress(teamId)}?v={system.Id}-{system.Version}", SheetOf(system, team, character))
+            ? new OpenSheet($"{systemAddress(teamId)}?v={system.Id}-{system.Version}", SheetOf(system, team, character), [.. TokenStates.For(team)])
             : throw TeamStore.NoCharacter());
     }
 
@@ -332,7 +336,8 @@ public sealed class CharacterTable
             character.Id, character.Name, character.Role, _teams.PlayersOf(character), allTraits, allGauges,
             system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id),
             ShownMedia.Of(team, character),
-            (system.Lists ?? []).ToDictionary(list => list.Id, list => (IReadOnlyList<SheetEntry>)[.. character.Lists.GetValueOrDefault(list.Id) ?? []]));
+            (system.Lists ?? []).ToDictionary(list => list.Id, list => (IReadOnlyList<SheetEntry>)[.. character.Lists.GetValueOrDefault(list.Id) ?? []]),
+            TokenStates.Of(team, character));
     }
 
     /// <summary>A state in words, for the journal.</summary>

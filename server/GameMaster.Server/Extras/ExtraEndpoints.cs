@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Net.Http.Headers;
 
 namespace GameMaster.Server.Extras;
 
@@ -13,9 +16,23 @@ public static class ExtraEndpoints
     public static void MapExtras(this WebApplication app)
     {
         // Under this path, only the game master gets an answer. The file is the raw body.
-        app.MapPost(TableEndpoints.Path + "/extras", (HttpRequest request, ExtraLibrary library, CancellationToken cancellation) =>
+        app.MapPost(ExtraAbout.Path, (HttpRequest request, ExtraLibrary library, CancellationToken cancellation) =>
             TableEndpoints.ExplainAsync(async () => new { Name = await library.InstallAsync(request.Body, cancellation) }))
             .WithMetadata(new DisableRequestSizeLimitAttribute());
+
+        app.MapGet(ExtraAbout.Path + "/{package}/{game}/{what}", async (
+            string package, string game, string what, HttpContext context, ExtraLibrary library) =>
+        {
+            if (await library.AboutAsync(package, game, what, context.RequestAborted) is not { } about)
+                return Results.NotFound();
+            string type = new FileExtensionContentTypeProvider().TryGetContentType(about.Name, out string? known) && known.StartsWith("image/", StringComparison.Ordinal)
+                ? known
+                : "text/plain; charset=utf-8";
+            context.Response.Headers.CacheControl = "private, no-cache";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.ContentSecurityPolicy = "sandbox"; // An SVG file may hold a script.
+            return Results.Bytes(about.Content, type, entityTag: new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(about.Content))}\""));
+        });
 
         // The pages hold no secret: those of a match come through the live link.
         app.MapGet(PagesPath + "/{match}/{**path}", async (string match, string path, HttpContext context, ExtraTable extra) =>

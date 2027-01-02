@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using GameMaster.Server.Ambiance.Settings;
@@ -130,6 +131,33 @@ public sealed class ExtraTests : IAsyncDisposable
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_data.Path, "extras")));
     }
 
+    [Fact]
+    public async Task A_game_presents_itself_to_the_game_master_alone()
+    {
+        await InstallAsync(MakePackage(manifest =>
+        {
+            JsonNode game = manifest["games"]![0]!;
+            game["thumbnail"] = "about/small.svg";
+            game["image"] = "about/missing.webp";
+            game["description"] = new JsonObject { ["fr"] = "about/fr.md", ["en"] = "about/en.md" };
+            (game["minAge"], game["category"], game["private"]) = (8, "cards", true);
+        }));
+        ShownGame shown = Assert.Single(Assert.Single(Library.State.Packages).Games);
+        Assert.Equal((8, "cards", true), (shown.MinAge, shown.Category, shown.Private));
+
+        using HttpClient client = _application.CreateClient();
+        CancellationToken cancellation = TestContext.Current.CancellationToken;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(shown.Thumbnail, cancellation)).StatusCode);
+        (await client.PostAsJsonAsync("/accounts/game-master", new { name = "Ada" }, cancellation)).EnsureSuccessStatusCode();
+        using HttpResponseMessage small = await client.GetAsync(shown.Thumbnail, cancellation);
+        Assert.Equal("image/svg+xml", small.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("**Bonjour**", await client.GetStringAsync(shown.Description, cancellation));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(shown.Image, cancellation)).StatusCode);
+
+        await Assert.ThrowsAsync<CampaignException>(() =>
+            InstallAsync(MakePackage(manifest => manifest["games"]![0]!["thumbnail"] = "../../reglages.json")));
+    }
+
     private static Dictionary<string, string> Options => new() { ["cards"] = "5", ["unknown"] = "x" };
 
     private static JsonElement Move(int round, int card) => JsonSerializer.SerializeToElement(new { round, card });
@@ -156,6 +184,8 @@ public sealed class ExtraTests : IAsyncDisposable
             change?.Invoke(manifest);
             Write(ExtraManifest.FileName, manifest.ToJsonString());
             Write("pages/index.html", "<p>Ici</p>");
+            Write("about/small.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>");
+            Write("about/fr.md", "**Bonjour**");
 
             void Write(string name, string text)
             {

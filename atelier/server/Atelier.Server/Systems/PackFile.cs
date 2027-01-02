@@ -64,7 +64,8 @@ public static partial class PackFile
             && pack.Dice.Values.All(dice => dice is not null && dice.Levels?.Contains(null!) != true && dice.Fumble?.Contains(null!) != true
                 && dice.Risk?.Levels.Contains(null!) != true && dice.Risk?.Complications.Contains(null!) != true)
             && pack.Rolls.All(roll => roll is not null && roll.Add.All(part => part is not null && !part.From.Contains(null!)))
-            && pack.Groups?.Contains(null!) != true;
+            && pack.Groups?.Contains(null!) != true
+            && pack.Lists?.All(list => list is not null && list.Fields?.Contains(null!) != true) != false;
         Require(whole, pack.Id, Texts.Say($"une liste contient un élément vide"));
         Require(pack.Format is >= 1 and <= SystemPack.CurrentFormat, "format", OutOfRange());
         Require(pack.Version >= 1, "version", OutOfRange());
@@ -91,12 +92,15 @@ public static partial class PackFile
         }
         foreach ((Gauge gauge, int index) in pack.Gauges.Select((gauge, index) => (gauge, index)))
             CheckGauge(gauge, $"gauges[{index}]", ids);
+        CheckLists(pack, ids);
         foreach ((string id, DiceMethod dice) in pack.Dice)
         {
             CheckId(id, $"dice.{id}");
             CheckDice(dice, $"dice.{id}");
             if (dice.RerollWith is { } gauge)
                 Require(pack.Gauges.Any(one => one.Id == gauge && one.Type == GaugeType.Points), $"dice.{id}.rerollWith", Unknown(gauge));
+            if (dice.Risk?.ReductionFrom is { } source)
+                CheckSource(pack, source, $"dice.{id}.risk.reductionFrom", withValue: true);
         }
 
         Require(pack.Groups is null or { Count: > 0 and <= 20 }, "groups", OutOfRange());
@@ -130,12 +134,46 @@ public static partial class PackFile
             {
                 CheckName(bonus.Name, $"{place}.bonus.name");
                 Require(bonus.Value is >= -99 and <= 99, $"{place}.bonus.value", OutOfRange());
+                if (bonus.From is { } source)
+                    CheckSource(pack, source, $"{place}.bonus.from", withValue: false);
             }
             if (roll.Limit is { } limit)
                 Require(pack.Traits.Any(group => group.Id == limit || group.Traits.Any(trait => trait.Id == limit)), $"{place}.limit", Unknown(limit));
         }
         if (pack.Initiative is { } initiative)
             Require(rolls.Contains(initiative) || pack.Traits.Any(group => group.Traits.Any(trait => trait.Id == initiative)), "initiative", Unknown(initiative));
+    }
+
+    private static void CheckLists(SystemPack pack, HashSet<string> ids)
+    {
+        Require(pack.Lists is null or { Count: > 0 and <= 20 }, "lists", OutOfRange());
+        foreach ((EntryList list, int index) in (pack.Lists ?? []).Select((list, index) => (list, index)))
+        {
+            string place = $"lists[{index}]";
+            CheckNew(ids, list.Id, $"{place}.id");
+            CheckName(list.Name, $"{place}.name");
+            Require(list.Fields is null or { Count: <= 10 }, $"{place}.fields", OutOfRange());
+            HashSet<string> fields = [];
+            foreach ((EntryField field, int rank) in (list.Fields ?? []).Select((field, rank) => (field, rank)))
+            {
+                CheckNew(fields, field.Id, $"{place}.fields[{rank}].id");
+                CheckName(field.Name, $"{place}.fields[{rank}].name");
+                Require(field.Max is null || (field.Type == EntryFieldType.Number && field.Max is >= 1 and <= 10_000), $"{place}.fields[{rank}].max", OutOfRange());
+                Require(field.Type == EntryFieldType.Trait ? field.From is { Count: > 0 } : field.From is null, $"{place}.fields[{rank}].from", OutOfRange());
+                foreach (string from in field.From ?? [])
+                    Require(pack.Traits.Any(group => group.Id == from), $"{place}.fields[{rank}].from", Unknown(from));
+            }
+        }
+    }
+
+    private static void CheckSource(SystemPack pack, EntrySource source, string place, bool withValue)
+    {
+        EntryList? list = pack.Lists?.Find(list => list.Id == source.List);
+        Require(list is not null, $"{place}.list", Unknown(source.List));
+        Require(list!.Fields?.Exists(field => field.Id == source.Trait && field.Type == EntryFieldType.Trait) == true, $"{place}.trait", Unknown(source.Trait));
+        Require(withValue == source.Value is not null, $"{place}.value", OutOfRange());
+        if (source.Value is { } value)
+            Require(list.Fields!.Exists(field => field.Id == value && field.Type == EntryFieldType.Number), $"{place}.value", Unknown(value));
     }
 
     private static void CheckGauge(Gauge gauge, string place, HashSet<string> ids)

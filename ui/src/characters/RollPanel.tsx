@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { NumberSteps } from './NumberSteps';
 import { useRisk } from './RiskFields';
 import { RollResult } from './RollResult';
-import type { CharacterSheet, Roll, RollAnswer, RollRequest, SystemPack } from './types';
+import type { CharacterSheet, EntrySource, Roll, RollAnswer, RollRequest, SystemPack } from './types';
 import { choicesOf, say, signed } from './useSystem';
 
 interface Props {
@@ -40,7 +40,17 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   const bonus = roll.bonus ? (claimed ? roll.bonus.value : 0) : freeBonus;
   const score = picks.reduce((sum, id) => sum + valueOf(id), 0) + bonus + (dice.method === 'under' ? 0 : sheet.penalty);
   const hinders = dice.advantage ? system.gauges.filter((gauge) => gauge.hinders && sheet.gauges[gauge.id].value > 0) : [];
-  const risk = useRisk(dice, Math.max(0, score), hinders.length > 0);
+  /** Lines of the sheet that fit what is rolled. */
+  const linesOf = (source: EntrySource | null | undefined) =>
+    source ? (sheet.lists[source.list] ?? []).filter((entry) => picks.includes(entry.values[source.trait])) : [];
+  const source = dice.risk?.reductionFrom;
+  const texts = system.lists?.find((list) => list.id === source?.list)?.fields?.filter((field) => field.type === 'text') ?? [];
+  const reducers = linesOf(source).flatMap((entry) => {
+    const value = Number(entry.values[source?.value ?? ''] ?? 0);
+    return value > 0 ? [{ id: entry.id, name: entry.name, detail: entry.values[texts[0]?.id] ?? '', value }] : [];
+  });
+  const claims = linesOf(roll.bonus?.from).map((entry) => entry.name);
+  const risk = useRisk(dice, Math.max(0, score), hinders.length > 0, reducers);
   // The request is over once it is answered, and the dice may still be thrown again.
   const [needed] = useState(sheet.ask?.rollId === roll.id ? (sheet.ask.difficulty ?? null) : null);
 
@@ -152,7 +162,10 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
       {roll.bonus ? (
         <label className="check">
           <input type="checkbox" checked={claimed} onChange={(event) => setClaimed(event.target.checked)} />
-          {`${say(roll.bonus.name)} (${signed(roll.bonus.value)})`}
+          <span>
+            {`${say(roll.bonus.name)} (${signed(roll.bonus.value)})`}
+            {claims.length > 0 && <small className="vg-quiet">{claims.join(', ')}</small>}
+          </span>
         </label>
       ) : (
         <div className="gauge-line">

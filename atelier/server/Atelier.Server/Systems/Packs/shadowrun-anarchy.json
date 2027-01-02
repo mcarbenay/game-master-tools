@@ -90,6 +90,7 @@
         "hits": 2,
         "complicationOn": 1,
         "maxReduction": 3,
+        "reductionFrom": { "list": "assets", "trait": "applies", "value": "reduction" },
         "start": 1,
         "levels": [
           { "name": {"fr": "Faible", "en": "Low"}, "dice": [1, 3, 5, 8] },
@@ -105,146 +106,262 @@
       }
     }
   },
+  "lists": [
+    { "id": "keywords", "name": {"fr": "Mots-clés", "en": "Keywords"} },
+    {
+      "id": "specializations",
+      "name": { "fr": "Spécialisations", "en": "Specializations" },
+      "fields": [{"id": "skill", "name": {"fr": "Compétence", "en": "Skill"}, "type": "trait", "from": ["skills"]}]
+    },
+    {
+      "id": "assets",
+      "name": { "fr": "Atouts", "en": "Assets" },
+      "fields": [
+        { "id": "effect", "name": {"fr": "Effet", "en": "Effect"} },
+        { "id": "reduction", "name": {"fr": "Réduction du risque", "en": "Risk reduction"}, "type": "number", "max": 3 },
+        {
+          "id": "applies",
+          "name": { "fr": "Pour les jets de", "en": "For rolls of" },
+          "type": "trait",
+          "from": ["skills", "attributes"]
+        },
+        { "id": "level", "name": {"fr": "Niveau", "en": "Level"}, "type": "number", "max": 99 }
+      ]
+    },
+    {
+      "id": "weapons",
+      "name": { "fr": "Armes et sorts", "en": "Weapons and spells" },
+      "fields": [
+        { "id": "damage", "name": {"fr": "VD", "en": "DV"} },
+        { "id": "ranges", "name": {"fr": "Portées", "en": "Ranges"} },
+        { "id": "notes", "name": "Notes" }
+      ]
+    },
+    { "id": "gear", "name": {"fr": "Équipement", "en": "Gear"} },
+    { "id": "knowledge", "name": {"fr": "Connaissances", "en": "Knowledge"} },
+    { "id": "behaviors", "name": {"fr": "Comportements", "en": "Behaviors"} },
+    { "id": "quotes", "name": {"fr": "Répliques", "en": "Quotes"} }
+  ],
   "rolls": [
     {
       "id": "skill",
       "name": { "fr": "Attribut + compétence", "en": "Attribute + skill" },
       "dice": "pool",
       "add": ["attributes", "skills"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "ranged-weapons-test",
       "name": { "fr": "Armes à distance", "en": "Ranged weapons" },
       "dice": "pool",
       "add": ["agility", "ranged-weapons"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "ranged-defense",
       "name": { "fr": "Défense à distance", "en": "Ranged defense" },
       "dice": "pool",
       "add": ["agility", "athletics"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "close-combat-test",
       "name": { "fr": "Combat rapproché", "en": "Close combat" },
       "dice": "pool",
       "add": ["agility", "close-combat"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "athletics-test",
       "name": { "fr": "Athlétisme (force)", "en": "Athletics (strength)" },
       "dice": "pool",
       "add": ["strength", "athletics"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "stealth-test",
       "name": { "fr": "Furtivité", "en": "Stealth" },
       "dice": "pool",
       "add": ["agility", "stealth"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "perception-test",
       "name": "Perception",
       "dice": "pool",
       "add": ["logic", "perception"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "piloting-test",
       "name": { "fr": "Pilotage", "en": "Piloting" },
       "dice": "pool",
       "add": ["agility", "piloting"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "influence-test",
       "name": "Influence",
       "dice": "pool",
       "add": ["charisma", "influence"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "networking-test",
       "name": { "fr": "Réseau", "en": "Networking" },
       "dice": "pool",
       "add": ["charisma", "networking"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "electronics-test",
       "name": { "fr": "Électronique", "en": "Electronics" },
       "dice": "pool",
       "add": ["logic", "electronics"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "hacking-test",
       "name": { "fr": "Piratage", "en": "Hacking" },
       "dice": "pool",
       "add": ["logic", "hacking"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "cybercombat",
       "name": "Cybercombat",
       "dice": "pool",
       "add": ["willpower", "hacking"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "engineering-test",
       "name": { "fr": "Ingénierie", "en": "Engineering" },
       "dice": "pool",
       "add": ["logic", "engineering"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "survival-test",
       "name": { "fr": "Survie, premiers soins", "en": "Survival, first aid" },
       "dice": "pool",
       "add": ["logic", "survival"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "composure",
       "name": { "fr": "Sang-froid", "en": "Composure" },
       "dice": "pool",
       "add": ["willpower", "survival"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "sorcery-test",
       "name": { "fr": "Sorcellerie", "en": "Sorcery" },
       "dice": "pool",
       "add": ["willpower", "sorcery"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "conjuring-logic",
       "name": { "fr": "Conjuration (Logique)", "en": "Conjuring (Logic)" },
       "dice": "pool",
       "add": ["logic", "conjuring"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "conjuring-charisma",
       "name": { "fr": "Conjuration (Charisme)", "en": "Conjuring (Charisma)" },
       "dice": "pool",
       "add": ["charisma", "conjuring"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     },
     {
       "id": "astral-combat",
       "name": { "fr": "Combat astral", "en": "Astral combat" },
       "dice": "pool",
       "add": ["willpower", "close-combat"],
-      "bonus": { "name": {"fr": "Spécialisation", "en": "Specialization"}, "value": 2 }
+      "bonus": {
+        "name": { "fr": "Spécialisation", "en": "Specialization" },
+        "value": 2,
+        "from": { "list": "specializations", "trait": "skill" }
+      }
     }
   ]
 }

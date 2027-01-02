@@ -11,6 +11,8 @@ public sealed class CharacterTable
 {
     public const string SystemAddress = "/room/system";
     private const int MaxJournal = 50;
+    private const int MaxEntries = 100;
+    private const int MaxEntryText = 500;
 
     /// <summary>One for each player of a large table, when the game master asks everyone.</summary>
     private const int MaxLastRolls = 8;
@@ -167,6 +169,45 @@ public sealed class CharacterTable
         told?.Invoke();
     }
 
+    /// <summary>Writes a line of a list, or adds it when it has no id.</summary>
+    public void SetEntry(string characterId, string listId, SheetEntry entry) => Change(characterId, (character, system) =>
+    {
+        EntryList list = system.Lists?.Find(one => one.Id == listId) ?? throw Unknown();
+        string name = Short(entry.Name);
+        if (name.Length == 0)
+            throw new CampaignException(Texts.Say($"Donne un nom à cette ligne."));
+        Dictionary<string, string> values = [];
+        foreach (EntryField field in list.Fields ?? [])
+        {
+            string value = Short(entry.Values.GetValueOrDefault(field.Id) ?? "");
+            if (field.Type == EntryFieldType.Number)
+                value = int.TryParse(value, out int number) && number > 0 ? $"{Math.Min(number, field.Max ?? 10_000)}" : "";
+            else if (field.Type == EntryFieldType.Trait && !system.Traits.Any(group => field.From!.Contains(group.Id) && group.Traits.Any(trait => trait.Id == value)))
+                value = "";
+            if (value.Length > 0)
+                values[field.Id] = value;
+        }
+
+        if (!character.Lists.TryGetValue(listId, out List<SheetEntry>? entries))
+            character.Lists[listId] = entries = [];
+        if (entry.Id.Length == 0)
+        {
+            if (entries.Count >= MaxEntries)
+                throw new CampaignException(Texts.Say($"Cette liste est pleine."));
+            entries.Add(new SheetEntry(Guid.NewGuid().ToString("N"), name, values));
+            return;
+        }
+        int index = entries.FindIndex(one => one.Id == entry.Id);
+        if (index < 0)
+            throw Unknown();
+        entries[index] = new SheetEntry(entry.Id, name, values);
+    });
+
+    public void RemoveEntry(string characterId, string listId, string entryId) =>
+        Change(characterId, (character, _) => character.Lists.GetValueOrDefault(listId)?.RemoveAll(one => one.Id == entryId));
+
+    private static string Short(string text) => text.Trim() is { Length: > MaxEntryText } tooLong ? tooLong[..MaxEntryText] : text.Trim();
+
     /// <summary>The roll appears on the phone of those who play them.</summary>
     /// <param name="difficulty">In the terms of the dice: a total to reach, a degree of success, or a number of hits. Null when any result will do.</param>
     /// <param name="hidden">Whether the players never learn the difficulty.</param>
@@ -290,7 +331,8 @@ public sealed class CharacterTable
         return new CharacterSheet(
             character.Id, character.Name, character.Role, _teams.PlayersOf(character), allTraits, allGauges,
             system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id),
-            ShownMedia.Of(team, character));
+            ShownMedia.Of(team, character),
+            (system.Lists ?? []).ToDictionary(list => list.Id, list => (IReadOnlyList<SheetEntry>)[.. character.Lists.GetValueOrDefault(list.Id) ?? []]));
     }
 
     /// <summary>A state in words, for the journal.</summary>

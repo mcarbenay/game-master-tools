@@ -139,6 +139,8 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void PlayCharacter(string characterId) => Explain(() => characters.Play(Me, characterId));
     public void SetTrait(string traitId, int value) => Explain(() => characters.SetTrait(characters.CharacterOf(Me), traitId, value));
     public void SetGauge(string gaugeId, GaugeState state) => Explain(() => characters.SetGauge(characters.CharacterOf(Me), gaugeId, state));
+    public void SetEntry(string listId, SheetEntry entry) => Explain(() => characters.SetEntry(characters.CharacterOf(Me), listId, entry));
+    public void RemoveEntry(string listId, string entryId) => Explain(() => characters.RemoveEntry(characters.CharacterOf(Me), listId, entryId));
     public void WriteNote(string text) => Explain(() => journal.Note(Me, text, secret: false));
     public void ChangeNote(string lineId, string text) => Explain(() => journal.ChangeNote(Me, lineId, text));
     public void RemoveNote(string lineId) => Explain(() => journal.RemoveNote(Me, lineId));

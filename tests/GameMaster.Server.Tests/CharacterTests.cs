@@ -120,6 +120,36 @@ public sealed class CharacterTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Lines_are_written_changed_and_removed_on_a_sheet()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        IReadOnlyList<SheetEntry> Assets() => Characters.SheetFor(bob).Sheet!.Lists["assets"];
+        Characters.SetEntry(id, "assets", new SheetEntry("", " Smartlink ", new Dictionary<string, string>
+        {
+            ["reduction"] = "9", ["applies"] = "ranged-weapons", ["level"] = "beaucoup", ["inconnu"] = "x",
+        }));
+        SheetEntry entry = Assert.Single(Assets());
+        Assert.Equal("Smartlink", entry.Name);
+        Assert.Equal(new Dictionary<string, string> { ["reduction"] = "3", ["applies"] = "ranged-weapons" }, entry.Values);
+
+        Characters.SetEntry(id, "assets", entry with { Name = "Yeux", Values = new Dictionary<string, string> { ["applies"] = "armor" } });
+        Assert.Equal("Yeux", Assert.Single(Assets()).Name);
+        Assert.Empty(Assets()[0].Values); // an armor is no skill
+        Assert.Throws<CampaignException>(() => Characters.SetEntry(id, "assets", entry with { Name = " " }));
+        Assert.Throws<CampaignException>(() => Characters.SetEntry(id, "assets", entry with { Id = "parti" }));
+        Assert.Throws<CampaignException>(() => Characters.SetEntry(id, "sorts", entry));
+
+        _application.Services.GetRequiredService<SettingsStore>().Dispose(); // Writes at once.
+        _application.Services.GetRequiredService<TeamStore>().Dispose();
+        await using WebApplicationFactory<Program> restarted = Start();
+        CharacterTable characters = restarted.Services.GetRequiredService<CharacterTable>();
+        Assert.Equal("Yeux", Assert.Single(characters.SheetFor(bob).Sheet!.Lists["assets"]).Name);
+        characters.RemoveEntry(id, "assets", entry.Id);
+        Assert.Empty(characters.SheetFor(bob).Sheet!.Lists["assets"]);
+    }
+
+    [Fact]
     public async Task The_game_master_has_no_sheet()
     {
         await PlayAsync("ars-magica");

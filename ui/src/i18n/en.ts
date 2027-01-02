@@ -548,6 +548,8 @@ export const en: Record<string, string> = {
   "Avantage": "Advantage",
   "Aucun des deux": "Neither",
   "Réduction du risque": "Risk reduction",
+  "{0} (réduction {1})": "{0} (reduction {1})",
+  "Ajouter : {0}": "Add: {0}",
   "Prise de risque": "Risk taken",
   "Dés de risque": "Risk dice",
   "Désavantage d'office : {0}.": "Disadvantage by default: {0}.",

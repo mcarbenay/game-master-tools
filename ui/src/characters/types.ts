@@ -10,6 +10,37 @@ export interface SystemPack {
   gauges: Gauge[];
   dice: Record<string, DiceMethod>;
   rolls: Roll[];
+  lists?: EntryList[] | null;
+}
+
+/** A part of the sheet where lines are added as needed. */
+export interface EntryList {
+  id: string;
+  name: LocalText;
+  fields?: EntryField[] | null;
+}
+
+export interface EntryField {
+  id: string;
+  name: LocalText;
+  type: 'text' | 'number' | 'trait';
+  max?: number | null;
+  /** The groups where a trait is picked. */
+  from?: string[] | null;
+}
+
+/** values: by field. A trait is its id. */
+export interface SheetEntry {
+  id: string;
+  name: string;
+  values: Record<string, string>;
+}
+
+/** Lines of a list that matter to the rolls made with a trait. trait and value: names of fields. */
+export interface EntrySource {
+  list: string;
+  trait: string;
+  value?: string | null;
 }
 
 /** A kind of character: the mages, their companions… */
@@ -58,6 +89,7 @@ export interface RiskDice {
   levels: { name: LocalText; dice: number[] }[];
   /** Rank of the usual level. */
   start: number;
+  reductionFrom?: EntrySource | null;
 }
 
 export interface Roll {
@@ -68,7 +100,7 @@ export interface Roll {
   add: (string | string[])[];
   limit: string | null;
   /** Claimed by the player or not. It replaces the free bonus. */
-  bonus?: { name: LocalText; value: number } | null;
+  bonus?: { name: LocalText; value: number; from?: EntrySource | null } | null;
 }
 
 export interface GaugeState {
@@ -89,6 +121,7 @@ export interface CharacterSheet {
   penalty: number;
   ask: AskedRoll | null;
   medias: Media[];
+  lists: Record<string, SheetEntry[]>;
 }
 
 /** The roll that the game master waits for. */

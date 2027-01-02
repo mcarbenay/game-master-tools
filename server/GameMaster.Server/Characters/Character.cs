@@ -27,6 +27,9 @@ public sealed class Character
     /// <summary>By gauge id.</summary>
     public Dictionary<string, GaugeState> Gauges { get; set; } = [];
 
+    /// <summary>What was written in each list, by list id.</summary>
+    public Dictionary<string, List<SheetEntry>> Lists { get; set; } = [];
+
     public List<Media> Medias { get; set; } = [];
 
     /// <summary>Id of the chosen picture, or null for the first one.</summary>
@@ -51,13 +54,18 @@ public sealed class Character
 /// <param name="Counts">How many wounds of each level.</param>
 public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? Counts = null);
 
+/// <summary>A line of a list: a weapon, a contact…</summary>
+/// <param name="Id">Empty for a new one.</param>
+/// <param name="Values">By field id. A trait is its id. A field left empty is not there.</param>
+public sealed record SheetEntry(string Id, string Name, IReadOnlyDictionary<string, string> Values);
+
 /// <summary>A sheet with every value filled in, for its player and for the game master.</summary>
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 public sealed record CharacterSheet(
     string Id, string Name, string Role, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
-    IReadOnlyList<ShownMedia> Medias);
+    IReadOnlyList<ShownMedia> Medias, IReadOnlyDictionary<string, IReadOnlyList<SheetEntry>> Lists);
 
 /// <param name="Difficulty">Only when the player needs it to choose their risk, and when it is not hidden.
 /// In the other games, the players learn it with the result.</param>

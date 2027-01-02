@@ -55,6 +55,8 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
     rename: (name) => void ask('RenameCharacter', name),
     setTrait: (id, value) => void ask('SetTrait', id, value),
     setGauge: (id, state) => void ask('SetGauge', id, state),
+    setEntry: (list, entry) => done(ask('SetEntry', list, entry)),
+    removeEntry: (list, id) => void ask('RemoveEntry', list, id),
   };
 
   const notes = playing !== null && team && (

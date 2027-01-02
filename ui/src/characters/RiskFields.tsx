@@ -4,11 +4,26 @@ import { NumberSteps } from './NumberSteps';
 import type { DiceMethod, RiskOptions } from './types';
 import { say } from './useSystem';
 
+/** A line of the sheet that reduces the risk. */
+export interface Reducer {
+  id: string;
+  name: string;
+  /** What it does, in words. */
+  detail: string;
+  value: number;
+}
+
+const none: Reducer[] = [];
+
 /** What the player chooses before the throw, in the games that have advantages or risk dice. */
-export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = false) {
+export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = false, reducers = none) {
   const risk = dice?.risk;
   const [advantage, setAdvantage] = useState(hindered && dice?.advantage ? -1 : 0);
-  const [reduction, setReduction] = useState(0);
+  /** Ids of the lines of the sheet that help this time. */
+  const [helping, setHelping] = useState<string[]>([]);
+  const [more, setMore] = useState(0);
+  const helped = reducers.filter((one) => helping.includes(one.id)).reduce((sum, one) => sum + one.value, 0);
+  const reduction = Math.max(0, Math.min(risk?.maxReduction ?? 0, helped + more));
   const [chosen, setChosen] = useState<number | null>(null);
   const level = chosen ?? risk?.start ?? 0;
   /** Chosen one by one, instead of a level. */
@@ -28,6 +43,24 @@ export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = f
           ))}
         </div>
       )}
+      {risk &&
+        reducers.map((one) => (
+          <label key={one.id} className="check">
+            <input
+              type="checkbox"
+              checked={helping.includes(one.id)}
+              onChange={(event) => {
+                setHelping(event.target.checked ? [...helping, one.id] : helping.filter((id) => id !== one.id));
+                setMore(0);
+                setCount(null);
+              }}
+            />
+            <span>
+              {t`${one.name} (réduction ${one.value})`}
+              {one.detail && <small className="vg-quiet">{one.detail}</small>}
+            </span>
+          </label>
+        ))}
       {risk && risk.maxReduction > 0 && (
         <div className="gauge-line">
           <span>{t`Réduction du risque`}</span>
@@ -37,7 +70,7 @@ export function useRisk(dice: DiceMethod | undefined, pool: number, hindered = f
             min={0}
             max={risk.maxReduction}
             onChange={(value) => {
-              setReduction(value);
+              setMore(value - helped);
               setCount(null);
             }}
           />

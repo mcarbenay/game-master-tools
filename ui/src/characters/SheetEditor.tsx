@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { NumberSteps } from './NumberSteps';
+import { SheetLists, type ListActions } from './SheetLists';
 import type { CharacterSheet, GaugeState, SystemPack } from './types';
 import { say } from './useSystem';
 
 /** What can be changed on a sheet, by its player or by the game master. */
-export interface SheetActions {
+export interface SheetActions extends ListActions {
   rename: (name: string) => void;
   setTrait: (id: string, value: number) => void;
   setGauge: (id: string, state: GaugeState) => void;
@@ -53,6 +54,7 @@ export function SheetEditor({ system, sheet, actions }: Props) {
           ))}
         </details>
       ))}
+      <SheetLists system={system} sheet={sheet} actions={actions} />
       {sized.length > 0 && (
         <details>
           <summary>{t`Maximum des jauges`}</summary>

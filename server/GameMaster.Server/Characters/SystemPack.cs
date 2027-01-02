@@ -10,6 +10,7 @@ namespace GameMaster.Server.Characters;
 /// <param name="Dice">The ways to throw dice, by id.</param>
 /// <param name="Initiative">The roll, or the trait, that tells who acts first in a fight. Null for the roll called "initiative".</param>
 /// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
+/// <param name="Lists">What is written on the sheet in words, such as weapons. Null for nothing.</param>
 public sealed record SystemPack(
     int Format,
     string Id,
@@ -20,7 +21,8 @@ public sealed record SystemPack(
     Dictionary<string, DiceMethod> Dice,
     List<Roll> Rolls,
     List<CharacterGroup>? Groups = null,
-    string? Initiative = null)
+    string? Initiative = null,
+    List<EntryList>? Lists = null)
 {
     public IEnumerable<Trait> AllTraits => Traits.SelectMany(group => group.Traits);
 
@@ -42,6 +44,32 @@ public sealed record LocalText(string Fr, string En)
 }
 
 public sealed record CharacterGroup(string Id, LocalText Name);
+
+/// <summary>A part of the sheet where the player adds as many lines as needed. Each has a name, and these fields.</summary>
+public sealed record EntryList(string Id, LocalText Name, List<EntryField>? Fields = null);
+
+/// <param name="Max">Of a number.</param>
+/// <param name="From">The groups where a trait is picked.</param>
+public sealed record EntryField(string Id, LocalText Name, EntryFieldType Type = EntryFieldType.Text, int? Max = null, List<string>? From = null);
+
+[JsonConverter(typeof(JsonStringEnumConverter<EntryFieldType>))]
+public enum EntryFieldType
+{
+    [JsonStringEnumMemberName("text")]
+    Text,
+
+    [JsonStringEnumMemberName("number")]
+    Number,
+
+    /// <summary>One of the traits of the sheet, or none.</summary>
+    [JsonStringEnumMemberName("trait")]
+    Trait,
+}
+
+/// <summary>Lines of a list that matter to the rolls made with a trait.</summary>
+/// <param name="Trait">The field that names this trait.</param>
+/// <param name="Value">The field that holds the number, or null when there is none.</param>
+public sealed record EntrySource(string List, string Trait, string? Value = null);
 
 public sealed record TraitGroup(string Id, LocalText Name, List<Trait> Traits, int Min = 0, int Max = 100, int Start = 0);
 
@@ -130,9 +158,11 @@ public sealed record DiceMethod(
 /// <param name="MaxReduction">How many complications a character may ignore at most.</param>
 /// <param name="Levels">How many dice to take, from the most careful.</param>
 /// <param name="Start">Rank of the usual level.</param>
+/// <param name="ReductionFrom">Lines of the sheet that reduce the risk, offered with the rolls that they fit.</param>
 /// <param name="Complications">What happens with one, two… From the last one on, it no longer gets worse.</param>
 public sealed record RiskDice(
-    int ComplicationOn, List<Complication> Complications, List<RiskLevel> Levels, int Hits = 2, int MaxReduction = 0, int Start = 0);
+    int ComplicationOn, List<Complication> Complications, List<RiskLevel> Levels, int Hits = 2, int MaxReduction = 0, int Start = 0,
+    EntrySource? ReductionFrom = null);
 
 /// <param name="Dice">How many dice, for each reduction of the risk, from none. Past the end, all of them.</param>
 public sealed record RiskLevel(LocalText Name, List<int> Dice);
@@ -154,7 +184,8 @@ public sealed record Fumble(int From, int? Below = null);
 public sealed record Roll(
     string Id, LocalText Name, string Dice, List<RollPart> Add, string? Limit = null, int Divide = 1, RollBonus? Bonus = null);
 
-public sealed record RollBonus(LocalText Name, int Value);
+/// <param name="From">Lines of the sheet that remind the player of this bonus.</param>
+public sealed record RollBonus(LocalText Name, int Value, EntrySource? From = null);
 
 /// <summary>Written as one id, or as a list of groups to pick from.</summary>
 [JsonConverter(typeof(RollPartConverter))]

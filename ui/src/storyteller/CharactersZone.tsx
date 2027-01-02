@@ -190,6 +190,8 @@ function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, se
                   rename: (next) => void send('RenameCharacter', id, next),
                   setTrait: (trait, value) => void send('SetTrait', id, trait, value),
                   setGauge,
+                  setEntry: (list, entry) => send('SetEntry', id, list, entry),
+                  removeEntry: (list, entry) => void send('RemoveEntry', id, list, entry),
                 }}
               />
               <CharacterOwners id={id} name={name} players={sheet.players} people={people} send={send} />

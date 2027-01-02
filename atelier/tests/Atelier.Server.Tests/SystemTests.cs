@@ -69,11 +69,14 @@ public sealed class SystemTests(AtelierFixture atelier)
     }
 
     [Theory]
-    [InlineData("\"start\": 1}", "\"start\": 9}", "« dice.pool.risk.start »")]
+    [InlineData("\"start\": 1, \"reductionFrom\"", "\"start\": 9, \"reductionFrom\"", "« dice.pool.risk.start »")]
     [InlineData("\"rerollWith\": \"anarchy\"", "\"rerollWith\": \"light\"", "« dice.pool.rerollWith »")]
     [InlineData("\"advantage\": 1", "\"advantage\": 2", "« dice.pool.advantage »")]
     [InlineData("\"dice\": [6, 10, 13]", "\"dice\": [6, 10, 13, 15, 17]", "« dice.pool.risk.levels[3].dice »")]
-    public async Task A_mistake_about_risk_is_located(string before, string after, string expected)
+    [InlineData("\"trait\": \"applies\"", "\"trait\": \"effect\"", "« dice.pool.risk.reductionFrom.trait »")]
+    [InlineData("\"list\": \"specializations\"", "\"list\": \"weapon\"", "« rolls[0].bonus.from.list »")]
+    [InlineData("\"from\": [\"skills\"]", "\"from\": [\"talents\"]", "« lists[1].fields[0].from »")]
+    public async Task A_mistake_about_risk_or_lists_is_located(string before, string after, string expected)
     {
         string json = await _client.GetStringAsync("/api/systems/shadowrun-anarchy/file", Cancellation);
         Assert.Equal(json, PackFile.WriteForPeople(PackFile.Read(json)));
@@ -85,7 +88,7 @@ public sealed class SystemTests(AtelierFixture atelier)
 
     [Fact]
     public void An_ordinary_pack_can_still_be_read_by_an_older_workshop() =>
-        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|bonus\"", PackFile.Write(PackFile.Read(Pack())));
+        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|lists|bonus\"", PackFile.Write(PackFile.Read(Pack())));
 
     [Fact]
     public void A_pack_survives_being_written_and_read()

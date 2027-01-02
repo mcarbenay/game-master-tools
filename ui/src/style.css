@@ -1386,6 +1386,24 @@ a.vg-button {
   min-height: 44px;
 }
 
+.roll-panel .check small {
+  display: block;
+}
+
+.sheet-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.sheet-entry .vg-quiet {
+  display: block;
+}
+
 .faces {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

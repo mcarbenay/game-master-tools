@@ -9,7 +9,7 @@ Pas de texte de règles : le pack ne contient que des noms et des nombres.
 
 ```jsonc
 {
-  "format": 1,            // 2 avec « risk », « advantage », « rerollWith », « hinders » ou « bonus »
+  "format": 1,            // 2 avec « risk », « advantage », « rerollWith », « hinders », « bonus » ou « lists »
   "id": "mon-jeu",        // réimporter le même identifiant remplace le pack
   "version": 1,           // à augmenter à chaque changement
   "name": "Mon jeu",
@@ -47,6 +47,19 @@ joueur peut corriger avant de lancer. Cela ne sert qu'avec des dés qui ont `adv
 Le maximum des points et des cases se change sur chaque fiche. Les malus s'appliquent aux
 méthodes `sum` et `pool`, pas à `under`.
 
+## Listes (`lists`)
+
+Facultatif : ce qui s'écrit avec des mots sur la fiche, ligne par ligne (armes, contacts…). Chaque ligne a un
+nom, et les champs (`fields`) que le pack prévoit :
+
+```jsonc
+"lists": [{ "id": "weapons", "name": "Armes", "fields": [
+  { "id": "damage", "name": "Dégâts" },                                          // un texte
+  { "id": "range", "name": "Portée", "type": "number", "max": 500 },
+  { "id": "skill", "name": "Compétence", "type": "trait", "from": ["skills"] }   // à choisir dans un groupe
+] }]
+```
+
 ## Dés (`dice`)
 
 | `method` | Lecture | Réglages |
@@ -71,7 +84,9 @@ complications restent celles du premier jet.
   rater le jet quel que soit le nombre de succès ;
 - `levels` : les prises de risque proposées. `dice` donne le nombre de dés pour chaque réduction du risque,
   à partir de zéro ; s'il en manque, tous les dés sont de risque ;
-- `start` : le rang du niveau proposé d'office, à partir de zéro.
+- `start` : le rang du niveau proposé d'office, à partir de zéro ;
+- `reductionFrom` : les lignes d'une liste qui réduisent le risque, proposées avec les jets qui leur vont :
+  `{ "list": "assets", "trait": "applies", "value": "reduction" }`, où `trait` et `value` sont des champs.
 
 Le joueur voit alors la difficulté demandée avant de lancer, sauf si le MJ la cache.
 
@@ -83,6 +98,7 @@ Le joueur voit alors la difficulté demandée avant de lancer, sauf si le MJ la 
 - `limit` : le nombre de succès à ne pas dépasser, une caractéristique ou un groupe.
 - `divide` : ce par quoi le total est divisé.
 - `bonus` : une case à cocher à la place du bonus libre : `{ "name": "Spécialisation", "value": 2 }`.
+  Avec `"from": { "list": "…", "trait": "…" }`, les lignes qui vont avec le jet sont rappelées à côté.
 
 ## Ordre de tour (`initiative`)
 

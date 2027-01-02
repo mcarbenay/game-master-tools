@@ -181,6 +181,13 @@ public sealed class CharacterTable
         Changed?.Invoke();
     }
 
+    /// <summary>Only when that roll is the one they wait for.</summary>
+    public void CancelAsk(string characterId, string rollId)
+    {
+        if (_asked.TryGetValue(characterId, out (string RollId, int?, bool) asked) && asked.RollId == rollId)
+            CancelAsk(characterId);
+    }
+
     public RollAnswer Roll(Person person, RollRequest request)
     {
         SystemPack system = Require();

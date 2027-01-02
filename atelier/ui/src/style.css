@@ -1688,6 +1688,12 @@ select.add {
   object-fit: cover;
 }
 
+.map-side .row > input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+
 .map-side .row > button {
   flex: 1;
   padding-inline: 8px;

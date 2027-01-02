@@ -66,6 +66,8 @@ public static class Texts
         ["Trop de pièces, de pions ou d’objets."] = "Too many rooms, tokens or items.",
         ["Un nom dépasse {0} caractères."] = "A name is longer than {0} characters.",
         ["Une position est hors de la carte."] = "A position is outside the map.",
+        ["La taille d’une case n’est pas valable."] = "The size of a square is not valid.",
+        ["Ce fichier n’est pas une carte Universal VTT, ou il n’a pas d’image."] = "This file is not a Universal VTT map, or it has no picture.",
         ["Trop de liens."] = "Too many links.",
         ["Cette équipe est trop grosse."] = "This team is too big.",
         ["Ce fichier n’est pas une équipe, ou il vient d’une version plus récente de Viginti."] = "This file is not a team, or it comes from a newer version of Viginti.",

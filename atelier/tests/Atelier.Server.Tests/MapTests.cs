@@ -91,8 +91,91 @@ public sealed class MapTests(AtelierFixture atelier) : IAsyncLifetime
         Assert.Equal(expected != HttpStatusCode.OK, (bool)read["blocking"]!);
     }
 
+    [Fact]
+    public async Task An_imported_map_brings_its_picture_its_grid_and_what_it_knows()
+    {
+        JsonNode map = await ImportAsync(UniversalMap(), HttpStatusCode.Created);
+        Assert.Equal("Crypte 2", (string?)map["name"]);
+        Assert.Equal((20, 10, true), ((int)map["columns"]!, (int)map["rows"]!, (bool)map["covered"]!));
+        // The origin of the file is its own affair.
+        Assert.Equal(
+            """[{"points":[{"x":0,"y":0},{"x":0.5,"y":0.5}],"object":false},{"points":[{"x":0.1,"y":0.1},{"x":0.2,"y":0.1}],"object":true}]""",
+            map["walls"]!.ToJsonString());
+        Assert.Equal("""[{"from":{"x":0.5,"y":0},"to":{"x":0.5,"y":0.1},"closed":false}]""", map["doors"]!.ToJsonString());
+        Assert.Equal("""[{"x":0.25,"y":0.5,"range":4.5,"intensity":1,"color":"#eccd8b","shadows":true}]""", map["lights"]!.ToJsonString());
+
+        string campaign = _maps[.._maps.LastIndexOf('/')];
+        JsonNode media = Assert.Single((await _client.GetFromJsonAsync<JsonArray>($"{campaign}/media", Cancellation))!)!;
+        Assert.Equal((string?)media["id"], (string?)map["imageId"]);
+        Assert.Equal(Picture, await _client.GetByteArrayAsync($"/api/media/{media["id"]}/file", Cancellation));
+    }
+
+    [Fact]
+    public async Task Changing_an_imported_map_keeps_its_walls()
+    {
+        _map = await ImportAsync(UniversalMap(), HttpStatusCode.Created);
+        foreach (string field in (string[])["walls", "doors", "lights", "covered"])
+            _map.AsObject().Remove(field);
+        _map["cellSize"] = 1.5;
+        _map["unit"] = "m";
+        Assert.Equal(HttpStatusCode.OK, await SaveAsync());
+        JsonNode read = (await _client.GetFromJsonAsync<JsonArray>(_maps, Cancellation))!.Single(map => (string?)map!["id"] == (string?)_map["id"])!;
+        Assert.Equal((2, 1, 1), (read["walls"]!.AsArray().Count, read["doors"]!.AsArray().Count, read["lights"]!.AsArray().Count));
+        Assert.Equal((true, 1.5, "m"), ((bool)read["covered"]!, (double)read["cellSize"]!, (string?)read["unit"]));
+    }
+
+    [Fact]
+    public async Task A_file_with_only_a_grid_and_a_picture_is_enough()
+    {
+        JsonObject file = UniversalMap();
+        foreach (string field in (string[])["line_of_sight", "objects_line_of_sight", "portals", "lights"])
+            file.Remove(field);
+        file["resolution"]!.AsObject().Remove("map_origin");
+        file["image"] = $"data:image/png;base64,{file["image"]}";
+        JsonNode map = await ImportAsync(file, HttpStatusCode.Created);
+        Assert.Empty(map["walls"]!.AsArray());
+    }
+
+    [Theory]
+    [InlineData("resolution", "{}")]
+    [InlineData("resolution", """{"map_size":{"x":100000,"y":2}}""")]
+    [InlineData("image", "null")]
+    [InlineData("image", "\"bm90IGEgcGljdHVyZQ==\"")]
+    public async Task What_is_not_a_map_is_refused(string field, string value)
+    {
+        JsonObject file = UniversalMap();
+        file[field] = JsonNode.Parse(value);
+        await ImportAsync(file, HttpStatusCode.BadRequest);
+        Assert.Single((await _client.GetFromJsonAsync<JsonArray>(_maps, Cancellation))!);
+    }
+
+    private static readonly byte[] Picture = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    private static JsonObject UniversalMap() => JsonNode.Parse($$"""
+        {
+          "format": 0.3,
+          "resolution": { "map_origin": { "x": 2, "y": 1 }, "map_size": { "x": 20, "y": 10 }, "pixels_per_grid": 70 },
+          "line_of_sight": [[{ "x": 2, "y": 1 }, { "x": 12, "y": 6 }], [{ "x": 3, "y": 3 }]],
+          "objects_line_of_sight": [[{ "x": 4, "y": 2 }, { "x": 6, "y": 2 }]],
+          "portals": [{ "position": { "x": 12, "y": 1.5 }, "bounds": [{ "x": 12, "y": 1 }, { "x": 12, "y": 2 }], "rotation": 0, "closed": false }],
+          "lights": [{ "position": { "x": 7, "y": 6 }, "range": 4.5, "intensity": 1, "color": "ffeccd8b", "shadows": true }],
+          "image": "{{Convert.ToBase64String(Picture)}}"
+        }
+        """)!.AsObject();
+
+    private async Task<JsonNode> ImportAsync(JsonObject file, HttpStatusCode expected)
+    {
+        HttpResponseMessage answer = await _client.PostAsync($"{_maps}/import?name=Crypte%202.dd2vtt", new StringContent(file.ToJsonString()), Cancellation);
+        Assert.Equal(expected, answer.StatusCode);
+        return expected == HttpStatusCode.Created ? (await answer.Content.ReadFromJsonAsync<JsonNode>(Cancellation))! : new JsonObject();
+    }
+
     private void Fill()
     {
+        _map["covered"] = true;
+        _map["cellSize"] = 1.5;
+        _map["unit"] = "m";
         _map["imageId"] = "i1";
         _map["columns"] = 30;
         _map["rows"] = 21;

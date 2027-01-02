@@ -25,7 +25,9 @@ il tourne sur un serveur de la maison, la table sur le Raspberry Pi.
   de lieux au choix des joueurs. Chaque scène réunit texte, fiches, ambiance et
   illustration ou carte, et signale ce qui lui manque.
 - **Cartes** : une image ou un plan simple, découpé en pièces que l'écran commun dévoilera
-  une à une, avec le départ des joueurs et les pions à placer.
+  une à une, avec le départ des joueurs et les pions à placer. Une carte de Dungeondraft ou d'un autre outil
+  s'importe au format Universal VTT (`.dd2vtt`, `.df2vtt`, `.uvtt`) : l'image et la grille sont prêtes, et les murs,
+  portes et lumières du fichier sont gardés pour plus tard.
 - **Objets** à poser sur les cartes (table, lampe, chaise…) : une forme en cases, une image si on veut, et
   traversable ou non. L'image d'un PNJ peut servir de pion.
 - **Étapes génériques** : des scènes proposées dans toutes les sessions.

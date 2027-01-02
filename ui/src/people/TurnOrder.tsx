@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Pawn, StateIcon } from './Pawn';
 import type { ShownMap } from './types';
 import { t } from '../i18n';
@@ -23,7 +24,10 @@ export function TurnOrder({ map: { tokens, fight } }: { map: ShownMap }) {
             {token.states.length > 0 && (
               <span className="turn-states">
                 {token.states.map((state) => (
-                  <StateIcon key={state.id} state={state} />
+                  <Fragment key={state.id}>
+                    <StateIcon state={state} />
+                    {state.left !== undefined && <b>{state.left}</b>}
+                  </Fragment>
                 ))}
               </span>
             )}

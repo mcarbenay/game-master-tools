@@ -57,8 +57,15 @@ public sealed partial class MapTable
     });
 
     /// <param name="value">Null when it is no longer known.</param>
-    public void SetInitiative(string mapId, string tokenId, int? value) => ChangeFighter(mapId, tokenId, fighter =>
-        fighter with { Initiative = value is { } given ? Math.Clamp(given, -MaxInitiative, MaxInitiative) : null });
+    public void SetInitiative(string mapId, string tokenId, int? value)
+    {
+        ChangeFighter(mapId, tokenId, fighter =>
+            fighter with { Initiative = value is { } given ? Math.Clamp(given, -MaxInitiative, MaxInitiative) : null });
+        // Their phone stops asking for what the game master has typed.
+        if (value is not null && characters.System?.InitiativeRoll is { } roll && TeamId is { } teamId
+            && teams.Read(all => all.GetValueOrDefault(teamId) is { } team ? CharacterOf(team, tokenId)?.Id : null) is { } characterId)
+            characters.CancelAsk(characterId, roll.Id);
+    }
 
     public void SetInitiativeBonus(string mapId, string tokenId, int bonus) => ChangeFighter(mapId, tokenId, fighter =>
         fighter with { Bonus = Math.Clamp(bonus, -MaxInitiative, MaxInitiative) });

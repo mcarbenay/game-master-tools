@@ -926,12 +926,13 @@ button.token {
   font-size: max(18px, 2.8vmin);
 }
 
-.measure-inside {
+.tool-layer > .measure-inside {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  top: 8px;
   left: 8px;
+  max-width: calc(100% - 16px);
   margin: 0;
+  padding: 4px 10px;
   pointer-events: none;
 }
 
@@ -1029,6 +1030,7 @@ button.token {
 }
 
 .state-limits > label {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1071,17 +1073,29 @@ button.token {
 }
 
 .turn-order li > span:not(.turn-states) {
-  flex: 1;
+  flex: 1 0 62%;
+  width: 62%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.turn-states {
+  display: flex;
+  align-items: center;
+  margin-left: 5.1vmin;
+  font-size: 1.9vmin;
+}
+
 .turn-states > .pawn {
   width: 2.6vmin;
   height: 2.6vmin;
-  margin-left: 0.3vmin;
+  margin-right: 0.5vmin;
+}
+
+.turn-states > b {
+  margin-right: 0.8vmin;
 }
 
 /* The badges of the states go a little beyond the cell. */

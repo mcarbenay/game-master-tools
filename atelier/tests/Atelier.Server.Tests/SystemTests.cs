@@ -53,7 +53,7 @@ public sealed class SystemTests(AtelierFixture atelier)
     [InlineData("\"die\": 20", "\"die\": 1", "« dice.d20.die »")]
     [InlineData("\"die\": 20", "\"die\": \"vingt\"", "dice.d20.die")]
     [InlineData("\"type\": \"points\"", "\"type\": \"vies\"", "gauges[0].type")]
-    [InlineData("\"format\": 1", "\"format\": 3", "version plus récente")]
+    [InlineData("\"format\": 1", "\"format\": 4", "version plus récente")]
     [InlineData("\"id\": \"hp\"", "\"id\": \"str\"", "« str » sert déjà")]
     [InlineData("\"gauges\": [", "\"gauges\": [null, ", "élément vide")]
     [InlineData("\"name\": \"Essai\",", "", "name")]
@@ -76,11 +76,21 @@ public sealed class SystemTests(AtelierFixture atelier)
     [InlineData("\"trait\": \"applies\"", "\"trait\": \"effect\"", "« dice.pool.risk.reductionFrom.trait »")]
     [InlineData("\"list\": \"specializations\"", "\"list\": \"weapon\"", "« rolls[0].bonus.from.list »")]
     [InlineData("\"from\": [\"skills\"]", "\"from\": [\"talents\"]", "« lists[1].fields[0].from »")]
+    [InlineData("\"strength\": 6", "\"stregth\": 6", "« kinds.options[4].max »")]
+    [InlineData("\"start\": { \"anarchy\"", "\"start\": { \"strength\"", "« kinds.options[0].start »")]
+    [InlineData("\"standsFor\": \"anarchy\"", "\"standsFor\": \"light\"", "« teamGauges[0].standsFor »")]
+    [InlineData("\"gauge\": \"severe\", \"over\": 3", "\"gauge\": \"severe\", \"over\": 0", "« damage[0].wounds[1].over »")]
+    [InlineData("\"gives\": { \"light\": 1", "\"gives\": { \"lihgt\": 1", "« rules[0].complications[1].gives »")]
+    [InlineData("\"minRisk\": \"matrix-risk\"", "\"minRisk\": \"light\"", "« rules[2].minRisk »")]
+    [InlineData("\"trait\": \"essence\", \"atMost\": 1", "\"trait\": \"anarchy\", \"atMost\": 1", "« rules[5].when.trait »")]
+    [InlineData("\"gives\": \"planning\"", "\"gives\": \"anarchy\"", "« rolls[1].gives »")]
+    [InlineData("\"over\": [\"structure\", \"plating\"]", "\"over\": [\"structure\", \"fittings\"]", "« lists[4].fields[6].over »")]
+    [InlineData("\"only\": \"only\"", "\"only\": \"level\"", "« dice.pool.risk.reductionFrom.only »")]
     public async Task A_mistake_about_risk_or_lists_is_located(string before, string after, string expected)
     {
         string json = await _client.GetStringAsync("/api/systems/shadowrun-anarchy/file", Cancellation);
         Assert.Equal(json, PackFile.WriteForPeople(PackFile.Read(json)));
-        string compact = PackFile.Write(PackFile.Read(json)).Replace(":", ": ").Replace(",", ", ");
+        string compact = PackFile.Write(PackFile.Read(json)).Replace(":", ": ").Replace(",", ", ").Replace("{", "{ ");
         string wrong = compact.Replace(before, after);
         Assert.NotEqual(compact, wrong);
         Assert.Contains(expected, Assert.Throws<PackException>(() => PackFile.Read(wrong)).Message);
@@ -88,7 +98,7 @@ public sealed class SystemTests(AtelierFixture atelier)
 
     [Fact]
     public void An_ordinary_pack_can_still_be_read_by_an_older_workshop() =>
-        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|lists|bonus\"", PackFile.Write(PackFile.Read(Pack())));
+        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|lists|bonus\"|kinds|teamGauges|damage|rules|limit|gives", PackFile.Write(PackFile.Read(Pack())));
 
     [Fact]
     public void A_pack_survives_being_written_and_read()

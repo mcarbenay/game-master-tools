@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { Remote } from '../ambiance/useRemote';
+import { Damage } from '../characters/Damage';
 import { GaugeTile } from '../characters/GaugeTile';
 import { StatesEditor } from '../characters/States';
 import { SheetEditor } from '../characters/SheetEditor';
 import type { CharacterSheet, GaugeState } from '../characters/types';
 import type { TokenState } from '../people/types';
-import { useSystem } from '../characters/useSystem';
+import { gaugesOf, useSystem } from '../characters/useSystem';
 import { call } from '../table/api';
 import { t } from '../i18n';
 import { GroupField } from './AddCharacter';
@@ -138,7 +139,7 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
   return (
     <>
       <div className="gauges">
-        {system.gauges.map((gauge) => (
+        {gaugesOf(system, read.sheet).map((gauge) => (
           <GaugeTile
             key={gauge.id}
             gauge={gauge}
@@ -147,6 +148,7 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
           />
         ))}
       </div>
+      <Damage system={system} sheet={read.sheet} onTake={(damage, value) => void change('TakeDamage', damage, value)} />
       <StatesEditor
         characterId={id}
         carried={read.sheet.states}
@@ -164,6 +166,7 @@ function Sheet({ character: { id, name }, remote }: { character: TeamCharacter; 
           rename: (next) => void change('RenameCharacter', next),
           setTrait: (trait, value) => void change('SetTrait', trait, value),
           setGauge: (gauge, state) => void change('SetGauge', gauge, state),
+          setKind: (kind) => void change('SetKind', kind),
           setEntry: (list, entry) => change('SetEntry', list, entry),
           removeEntry: (list, entry) => void change('RemoveEntry', list, entry),
         }}

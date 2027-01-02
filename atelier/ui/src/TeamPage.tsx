@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { TeamJournal } from './TeamJournal';
-import { entryText, gaugeText, portraitOf, readPack, say, teams, type Character, type Pack, type Team, type TeamMedia } from './teams';
+import { entryText, gaugeText, kindOf, portraitOf, readPack, say, teams, type Character, type Pack, type Team, type TeamMedia } from './teams';
 import { reasonOf } from './uploads';
 import { useStore } from './documentStore';
 import { campaigns } from './stores';
@@ -45,6 +45,9 @@ function TeamView({ team }: { team: Team }) {
       <section className="panel">
         <h2>{t`Personnages`}</h2>
         {team.characters.length === 0 && <p className="quiet">{t`Aucun personnage.`}</p>}
+        {(pack?.teamGauges ?? []).map((gauge) => (
+          <p key={gauge.id}>{t`${say(gauge.name)} : ${team.gauges?.[gauge.id] ?? 0}`}</p>
+        ))}
         {team.characters.map((character) => (
           <CharacterSheet key={character.id} teamId={team.id} character={character} pack={pack} />
         ))}
@@ -88,6 +91,7 @@ function TeamView({ team }: { team: Team }) {
 
 function CharacterSheet({ teamId, character, pack }: { teamId: string; character: Character; pack: Pack | null }) {
   const portrait = portraitOf(character);
+  const kind = pack && kindOf(pack, character);
   const players = character.players.map((player) => player.name).join(', ');
   return (
     <details className="game">
@@ -99,10 +103,16 @@ function CharacterSheet({ teamId, character, pack }: { teamId: string; character
       {!pack && <p className="quiet">{t`Importe le pack de ce jeu pour lire la fiche.`}</p>}
       {pack && (
         <dl className="character">
+          {pack.kinds && kind && (
+            <div>
+              <dt>{say(pack.kinds.name)}</dt>
+              <dd>{say(kind.name)}</dd>
+            </div>
+          )}
           {pack.gauges.map((gauge) => (
             <div key={gauge.id}>
               <dt>{say(gauge.name)}</dt>
-              <dd>{gaugeText(gauge, character.gauges[gauge.id])}</dd>
+              <dd>{gaugeText(gauge, character.gauges[gauge.id], kind?.start?.[gauge.id])}</dd>
             </div>
           ))}
           {pack.traits.map((group) => {

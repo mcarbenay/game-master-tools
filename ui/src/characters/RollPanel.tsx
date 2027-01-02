@@ -4,11 +4,12 @@ import { NumberSteps } from './NumberSteps';
 import { useRisk } from './RiskFields';
 import { RollResult } from './RollResult';
 import type { CharacterSheet, EntrySource, Roll, RollAnswer, RollRequest, SystemPack } from './types';
-import { choicesOf, say, signed } from './useSystem';
+import { choicesOf, rulesOf, say, signed } from './useSystem';
 
 interface Props {
   system: SystemPack;
   sheet: CharacterSheet;
+  teamGauges: Record<string, number>;
   roll: Roll;
   throwDice: (request: RollRequest) => Promise<RollAnswer | null>;
   onClose: () => void;
@@ -18,7 +19,7 @@ interface Props {
 const MAX_FACES = 20;
 
 /** One roll, from its settings to its result, with the dice of the application or those of the table. */
-export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
+export function RollPanel({ system, sheet, teamGauges, roll, throwDice, onClose }: Props) {
   const parts = roll.add.map((part) => choicesOf(system, part));
   const limits = roll.limit ? choicesOf(system, roll.limit) : null;
   const dice = system.dice[roll.dice];
@@ -34,12 +35,19 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   const [answer, setAnswer] = useState<RollAnswer | null>(null);
   /** The dice of the last result are being thrown again. */
   const [rethrowing, setRethrowing] = useState(false);
+  /** The gauge that pays for it. */
+  const [paying, setPaying] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const valueOf = (id: string) => sheet.traits[id] ?? sheet.gauges[id]?.value ?? 0;
   const bonus = roll.bonus ? (claimed ? roll.bonus.value : 0) : freeBonus;
   const score = picks.reduce((sum, id) => sum + valueOf(id), 0) + bonus + (dice.method === 'under' ? 0 : sheet.penalty);
-  const hinders = dice.advantage ? system.gauges.filter((gauge) => gauge.hinders && sheet.gauges[gauge.id].value > 0) : [];
+  const hinders = dice.advantage ? system.gauges.filter((gauge) => (gauge.hinders && sheet.gauges[gauge.id].value > 0) || sheet.gauges[gauge.id].fresh) : [];
+  const rules = rulesOf(system, sheet, roll.id, picks);
+  const total = (gauge: 'minRisk' | 'harder') => rules.reduce((sum, rule) => sum + (rule[gauge] ? valueOf(rule[gauge]) : 0), 0);
+  const least = dice.risk ? total('minRisk') : 0;
+  const harder = total('harder');
+  const opposed = rules.some((rule) => (rule.advantage ?? 0) < 0);
   /** Lines of the sheet that fit what is rolled. */
   const linesOf = (source: EntrySource | null | undefined) =>
     source ? (sheet.lists[source.list] ?? []).filter((entry) => picks.includes(entry.values[source.trait])) : [];
@@ -47,19 +55,20 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   const texts = system.lists?.find((list) => list.id === source?.list)?.fields?.filter((field) => field.type === 'text') ?? [];
   const reducers = linesOf(source).flatMap((entry) => {
     const value = Number(entry.values[source?.value ?? ''] ?? 0);
-    return value > 0 ? [{ id: entry.id, name: entry.name, detail: entry.values[texts[0]?.id] ?? '', value }] : [];
+    return value > 0 ? [{ id: entry.id, name: entry.name, detail: entry.values[texts[0]?.id] ?? '', only: entry.values[source?.only ?? ''] ?? '', value }] : [];
   });
   const claims = linesOf(roll.bonus?.from).map((entry) => entry.name);
-  const risk = useRisk(dice, Math.max(0, score), hinders.length > 0, reducers);
+  const risk = useRisk(dice, Math.max(0, score), hinders.length > 0 || opposed, reducers, least);
   // The request is over once it is answered, and the dice may still be thrown again.
   const [needed] = useState(sheet.ask?.rollId === roll.id ? (sheet.ask.difficulty ?? null) : null);
 
-  const play = async (faces: number[] | null, rethrow = false) => {
+  const play = async (faces: number[] | null, rethrow = false, price = paying) => {
     setBusy(true);
-    const next = await throwDice({ rollId: roll.id, picks, limit, options: { bonus, botchDice, bonusDice, allOut, ...risk.options }, typed: faces, again: rethrow });
+    const next = await throwDice({ rollId: roll.id, picks, limit, options: { bonus, botchDice, bonusDice, allOut, ...risk.options }, typed: faces, again: rethrow, price });
     setBusy(false);
     if (!next) return;
     setRethrowing(rethrow);
+    setPaying(price);
     setTyped(faces);
     setAnswer(next);
   };
@@ -80,20 +89,27 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
 
   if (answer?.entry) {
     const price = system.gauges.find((gauge) => gauge.id === dice.rerollWith);
+    const prices = price
+      ? [
+          { ...price, left: valueOf(price.id) },
+          ...(system.teamGauges ?? []).filter((gauge) => gauge.standsFor === price.id && teamGauges[gauge.id] > 0).map((gauge) => ({ ...gauge, left: teamGauges[gauge.id] })),
+        ]
+      : [];
     return (
       <section className="roll-panel">
         {head}
         <RollResult {...answer.entry.reading} roll={answer.entry.roll} />
-        {price && (
+        {prices.map((one) => (
           <button
+            key={one.id}
             type="button"
             className="vg-button main-action"
-            disabled={busy || valueOf(price.id) < 1}
-            onClick={() => void play(typed && [], true)}
+            disabled={busy || one.left < 1}
+            onClick={() => void play(typed && [], true, one.id)}
           >
-            {t`Relancer tous les dés (${say(price.name)} : ${valueOf(price.id)}, coûte 1)`}
+            {t`Relancer tous les dés (${say(one.name)} : ${one.left}, coûte 1)`}
           </button>
-        )}
+        ))}
         <button type="button" className="vg-button is-primary main-action" onClick={again}>
           {price ? t`Faire un nouveau jet` : t`Refaire ce jet`}
         </button>
@@ -130,7 +146,16 @@ export function RollPanel({ system, sheet, roll, throwDice, onClose }: Props) {
   return (
     <section className="roll-panel">
       {head}
-      {needed !== null && <p>{t`Succès à obtenir : ${needed}`}</p>}
+      {needed !== null && <p>{t`Succès à obtenir : ${needed + harder}`}</p>}
+      {rules
+        .filter((rule) => !(rule.minRisk || rule.harder) || least > 0 || harder > 0)
+        .map((rule, index) => (
+          <p key={index} className="vg-quiet">
+            {say(rule.name)}
+          </p>
+        ))}
+      {least > 0 && <p>{t`Dés de risque, au moins : ${least}`}</p>}
+      {harder > 0 && <p>{t`Succès à obtenir en plus : ${harder}`}</p>}
       {parts.map((part, index) =>
         part.only ? (
           <div key={index} className="gauge-line">

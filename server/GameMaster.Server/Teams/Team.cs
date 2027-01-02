@@ -31,6 +31,9 @@ public sealed class Team
     /// <summary>By campaign id. Removing a campaign from the table leaves it there.</summary>
     public Dictionary<string, CampaignRun> Campaigns { get; set; } = [];
 
+    /// <summary>What they share, such as the points of a plan, by gauge id.</summary>
+    public Dictionary<string, int> Gauges { get; set; } = [];
+
     /// <summary>States made up by the game master, offered next to the common ones.</summary>
     public List<TokenState> States { get; set; } = [];
 

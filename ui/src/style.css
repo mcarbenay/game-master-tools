@@ -1465,6 +1465,44 @@ a.vg-button {
   display: block;
 }
 
+.line-boxes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.line-boxes button {
+  width: 44px;
+  height: 44px;
+  border: 8px solid transparent;
+  border-radius: 12px;
+  background: var(--control) padding-box;
+}
+
+.line-boxes button[aria-pressed='true'] {
+  background: var(--alert) padding-box;
+}
+
+.team-gauge small {
+  display: block;
+}
+
+.thresholds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thresholds li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.thresholds li[data-reached] {
+  color: var(--alert);
+}
+
 .faces {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

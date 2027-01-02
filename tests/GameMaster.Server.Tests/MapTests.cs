@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
+using Viginti.Rules;
 using Xunit;
 
 namespace GameMaster.Server.Tests;
@@ -434,7 +435,7 @@ public sealed class MapTests : IAsyncDisposable
 
         Maps.AskInitiative("m1");
         Assert.Equal("initiative", characters.SheetFor(person).Sheet!.Ask!.RollId);
-        Reading reading = characters.Roll(person, new RollRequest("initiative", ["qik"], null, new RollOptions(), [7])).Entry!.Reading;
+        Reading reading = characters.Roll(person, new RollRequest("initiative", ["qik"], null, new Chosen(), [7])).Entry!.Reading;
         Assert.Null(reading.Expected);
         Assert.Equal(7, Maps.State.Open!.Fight!.Fighters.Single(fighter => fighter.Id == bob).Initiative);
         Assert.Throws<CampaignException>(() => Maps.AskInitiative("m1"));

@@ -60,7 +60,10 @@ export function SheetEditor({ system, sheet, actions }: Props) {
           <summary>{say(group.name)}</summary>
           {group.traits.map((trait) => (
             <div key={trait.id} className="gauge-line">
-              <span>{say(trait.name)}</span>
+              <span>
+                {say(trait.name)}
+                {typeof trait.start === 'string' && <small className="vg-quiet">{t`Calculé`}</small>}
+              </span>
               <NumberSteps
                 label={say(trait.name)}
                 value={sheet.traits[trait.id]}
@@ -80,7 +83,10 @@ export function SheetEditor({ system, sheet, actions }: Props) {
             const state = sheet.gauges[gauge.id];
             return (
               <div key={gauge.id} className="gauge-line">
-                <span>{say(gauge.name)}</span>
+                <span>
+                  {say(gauge.name)}
+                  {typeof gauge.max === 'string' && <small className="vg-quiet">{t`Calculé`}</small>}
+                </span>
                 <NumberSteps
                   label={t`${say(gauge.name)}, maximum`}
                   value={state.max ?? 1}

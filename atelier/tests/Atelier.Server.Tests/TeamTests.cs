@@ -28,11 +28,24 @@ public sealed class TeamTests(AtelierFixture atelier)
         Assert.Equal("Les mêmes", (string?)summary["name"]);
         Assert.Equal("Gautier", (string?)summary["characters"]![0]);
         Assert.Equal(Campaign, (string?)summary["campaigns"]![0]);
-        Assert.Equal(newer, await _client.GetStringAsync($"/api/teams/{_id}", Cancellation));
+        Assert.Equal("Les mêmes", (string?)(await _client.GetFromJsonAsync<JsonNode>($"/api/teams/{_id}", Cancellation))!["team"]!["name"]);
         Assert.Equal(newer, await _client.GetStringAsync($"/api/teams/{_id}/file", Cancellation));
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/teams/{_id}", Cancellation)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/teams/{_id}", Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    public async Task What_the_rules_calculate_is_added_to_the_sheets()
+    {
+        string team = Team("Ceux du mardi", "2026-12-31T20:00:00+00:00").Replace("\"game\":\"ars-magica\"", "\"game\":\"cthulhu\"")
+            .Replace("\"name\":\"Gautier\"", """
+                "name":"Gautier","traits":{"con":60,"siz":70},"gauges":{"luck":{"value":12}},"adjustments":{"hit-points":1}
+                """);
+        Assert.Equal(HttpStatusCode.NoContent, await SendAsync(team));
+        JsonNode gauges = (await _client.GetFromJsonAsync<JsonNode>($"/api/teams/{_id}", Cancellation))!["team"]!["characters"]![0]!["gauges"]!;
+        Assert.Equal((13, 14, 12), ((int)gauges["hit-points"]!["value"]!, (int)gauges["hit-points"]!["max"]!, (int)gauges["luck"]!["value"]!));
+        Assert.Equal(team, await _client.GetStringAsync($"/api/teams/{_id}/file", Cancellation));
     }
 
     [Theory]

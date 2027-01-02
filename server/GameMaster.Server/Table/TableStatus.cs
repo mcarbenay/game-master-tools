@@ -1,5 +1,6 @@
 using GameMaster.Server.Characters;
 using GameMaster.Server.Teams;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Table;
 

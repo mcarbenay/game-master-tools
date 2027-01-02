@@ -2,6 +2,7 @@ using System.Text;
 using Atelier.Server.Campaigns;
 using Atelier.Server.Data;
 using MongoDB.Driver;
+using Viginti.Rules;
 
 namespace Atelier.Server.Systems;
 

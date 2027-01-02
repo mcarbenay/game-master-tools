@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Atelier.Server.Ambiances;
 using Atelier.Server.Campaigns;
@@ -8,6 +9,7 @@ using Atelier.Server.Lore;
 using Atelier.Server.Maps;
 using Atelier.Server.Sessions;
 using Atelier.Server.Systems;
+using Viginti.Rules;
 
 namespace Atelier.Server.Exchange;
 
@@ -24,7 +26,7 @@ public sealed partial record CampaignContent(
     List<Session> Sessions,
     List<Scene> Scenes,
     List<Media> Medias,
-    SystemPack? System = null,
+    [property: JsonConverter(typeof(CampaignPackConverter))] SystemPack? System = null,
     List<MapItem>? MapItems = null)
 {
     /// <summary>To raise when an older application would misread the file.</summary>

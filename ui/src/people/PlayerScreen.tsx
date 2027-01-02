@@ -7,8 +7,8 @@ import { RollResult } from '../characters/RollResult';
 import { StatesCarried } from '../characters/States';
 import { SheetEditor, type SheetActions } from '../characters/SheetEditor';
 import { TeamGauges } from '../characters/TeamGauges';
-import type { RollAnswer, SheetState } from '../characters/types';
-import { choicesOf, gaugesOf, say, signed, useSystem } from '../characters/useSystem';
+import type { Prepared, RollAnswer, SheetState } from '../characters/types';
+import { choicesOf, difficultyText, gaugesOf, say, signed, useSystem } from '../characters/useSystem';
 import { JournalView } from '../teams/JournalView';
 import { NoteForm } from '../teams/NoteForm';
 import { addOwnMedia } from '../teams/api';
@@ -175,6 +175,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
             sheet={sheet}
             teamGauges={teamGauges}
             roll={roll}
+            prepare={(request) => ask<Prepared>('PrepareRoll', request)}
             throwDice={(request) => ask<RollAnswer>('Roll', request)}
             onClose={() => setRollId(null)}
           />
@@ -190,7 +191,7 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
                   {sheet.ask.difficulty != null && (
                     <>
                       <br />
-                      {t`Succès à obtenir : ${sheet.ask.difficulty}`}
+                      {difficultyText(system.dice[system.rolls.find((one) => one.id === sheet.ask!.rollId)!.dice], sheet.ask.difficulty)}
                     </>
                   )}
                 </span>

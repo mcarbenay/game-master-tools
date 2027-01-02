@@ -110,9 +110,9 @@ export function GaugeTile({ gauge, state, onChange }: Props) {
           </button>
         </div>
       )}
-      {state.fresh && (
+      {state.fresh && gauge.fresh && (
         <div className="gauge-line">
-          <span className="vg-quiet">{t`Désavantage jusqu'à la fin de ta prochaine narration`}</span>
+          <span className="vg-quiet">{say(gauge.fresh)}</span>
           <button type="button" className="vg-button" onClick={() => onChange({ ...state, fresh: false })}>
             {t`C'est fini`}
           </button>

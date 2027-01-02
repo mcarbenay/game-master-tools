@@ -11,6 +11,7 @@
   <!-- The packs of the workshop, to check that the table can play each of them. -->
   <ItemGroup>
     <None Include="../../atelier/server/Atelier.Server/Systems/Packs/*.json" LinkBase="Packs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../atelier/exemples/*.json" LinkBase="Packs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

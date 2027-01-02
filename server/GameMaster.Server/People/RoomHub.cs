@@ -12,6 +12,7 @@ using GameMaster.Server.Teams;
 using GameMaster.Server.Tricks;
 using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
+using Viginti.Rules;
 
 namespace GameMaster.Server.People;
 
@@ -161,6 +162,14 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
     public void SetPortrait(string mediaId) => Explain(() => medias.SetPortrait(medias.TeamOf(mediaId), mediaId, Me));
 
     public void SetPawn(string mediaId, bool chosen) => Explain(() => medias.SetPawn(medias.TeamOf(mediaId), mediaId, chosen, Me));
+
+    /// <summary>The values that go together, each time a choice changes before the throw.</summary>
+    public Prepared PrepareRoll(RollRequest request)
+    {
+        Prepared? prepared = null;
+        Explain(() => prepared = characters.Prepare(Me, request));
+        return prepared!;
+    }
 
     public RollAnswer Roll(RollRequest request)
     {

@@ -9,6 +9,7 @@ const parts = [
   { code: 'ui/src', translations: 'ui/src/i18n/en.ts' },
   { code: 'atelier/ui/src', translations: 'atelier/ui/src/i18n/en.ts' },
   { code: 'server/GameMaster.Server', translations: 'server/GameMaster.Server/Texts.cs' },
+  { code: 'atelier/server/Viginti.Rules', translations: 'atelier/server/Viginti.Rules/Texts.cs' },
   { code: 'atelier/server/Atelier.Server', translations: 'atelier/server/Atelier.Server/Texts.cs' },
 ];
 

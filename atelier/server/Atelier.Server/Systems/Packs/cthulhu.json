@@ -1,8 +1,11 @@
 {
-  "format": 1,
+  "format": 4,
   "id": "cthulhu",
-  "version": 2,
-  "name": { "fr": "L’Appel de Cthulhu 7e", "en": "Call of Cthulhu 7e" },
+  "version": 3,
+  "name": {
+    "fr": "L’Appel de Cthulhu 7e",
+    "en": "Call of Cthulhu 7e"
+  },
   "initiative": "dex",
   "traits": [
     {
@@ -12,14 +15,14 @@
       "max": 200,
       "start": 50,
       "traits": [
-        { "id": "str", "name": {"fr": "Force", "en": "Strength"} },
+        { "id": "str", "name": { "fr": "Force", "en": "Strength" } },
         { "id": "con", "name": "Constitution" },
-        { "id": "siz", "name": {"fr": "Taille", "en": "Size"} },
-        { "id": "dex", "name": {"fr": "Dextérité", "en": "Dexterity"} },
-        { "id": "app", "name": {"fr": "Apparence", "en": "Appearance"} },
+        { "id": "siz", "name": { "fr": "Taille", "en": "Size" } },
+        { "id": "dex", "name": { "fr": "Dextérité", "en": "Dexterity" } },
+        { "id": "app", "name": { "fr": "Apparence", "en": "Appearance" } },
         { "id": "int", "name": "Intelligence" },
-        { "id": "pow", "name": {"fr": "Pouvoir", "en": "Power"} },
-        { "id": "edu", "name": {"fr": "Éducation", "en": "Education"} }
+        { "id": "pow", "name": { "fr": "Pouvoir", "en": "Power" } },
+        { "id": "edu", "name": { "fr": "Éducation", "en": "Education" } }
       ]
     },
     {
@@ -29,55 +32,51 @@
       "max": 200,
       "start": 0,
       "traits": [
-        { "id": "anthropology", "name": {"fr": "Anthropologie", "en": "Anthropology"}, "start": 1 },
-        { "id": "archaeology", "name": {"fr": "Archéologie", "en": "Archaeology"}, "start": 1 },
-        { "id": "art-craft", "name": {"fr": "Arts et métiers", "en": "Art/Craft"}, "start": 5 },
-        { "id": "fast-talk", "name": {"fr": "Baratin", "en": "Fast Talk"}, "start": 5 },
-        { "id": "library-use", "name": {"fr": "Bibliothèque", "en": "Library Use"}, "start": 20 },
-        { "id": "charm", "name": {"fr": "Charme", "en": "Charm"}, "start": 15 },
-        {
-          "id": "handguns",
-          "name": { "fr": "Combat à distance : armes de poing", "en": "Firearms: Handgun" },
-          "start": 20
-        },
-        { "id": "rifles", "name": {"fr": "Combat à distance : fusils", "en": "Firearms: Rifle/Shotgun"}, "start": 25 },
-        { "id": "brawl", "name": {"fr": "Combat rapproché", "en": "Fighting: Brawl"}, "start": 25 },
-        { "id": "accounting", "name": {"fr": "Comptabilité", "en": "Accounting"}, "start": 5 },
-        { "id": "drive", "name": {"fr": "Conduite", "en": "Drive Auto"}, "start": 20 },
-        { "id": "credit-rating", "name": {"fr": "Crédit", "en": "Credit Rating"}, "start": 0 },
-        { "id": "locksmith", "name": {"fr": "Crochetage", "en": "Locksmith"}, "start": 1 },
-        { "id": "stealth", "name": {"fr": "Discrétion", "en": "Stealth"}, "start": 20 },
-        { "id": "law", "name": {"fr": "Droit", "en": "Law"}, "start": 5 },
-        { "id": "listen", "name": {"fr": "Écouter", "en": "Listen"}, "start": 20 },
-        { "id": "electrical-repair", "name": {"fr": "Électricité", "en": "Electrical Repair"}, "start": 10 },
-        { "id": "ride", "name": {"fr": "Équitation", "en": "Ride"}, "start": 5 },
-        { "id": "dodge", "name": {"fr": "Esquive", "en": "Dodge"}, "start": 25 },
-        { "id": "appraise", "name": {"fr": "Estimation", "en": "Appraise"}, "start": 5 },
-        { "id": "climb", "name": {"fr": "Grimper", "en": "Climb"}, "start": 20 },
-        { "id": "history", "name": {"fr": "Histoire", "en": "History"}, "start": 5 },
-        { "id": "disguise", "name": {"fr": "Imposture", "en": "Disguise"}, "start": 5 },
-        { "id": "intimidate", "name": {"fr": "Intimidation", "en": "Intimidate"}, "start": 15 },
-        { "id": "throw", "name": {"fr": "Lancer", "en": "Throw"}, "start": 20 },
-        { "id": "own-language", "name": {"fr": "Langue maternelle", "en": "Own Language"}, "start": 50 },
-        { "id": "other-language", "name": {"fr": "Langue étrangère", "en": "Other Language"}, "start": 1 },
-        { "id": "mechanical-repair", "name": {"fr": "Mécanique", "en": "Mechanical Repair"}, "start": 10 },
-        { "id": "medicine", "name": {"fr": "Médecine", "en": "Medicine"}, "start": 1 },
-        { "id": "mythos", "name": {"fr": "Mythe de Cthulhu", "en": "Cthulhu Mythos"}, "start": 0 },
-        { "id": "swim", "name": {"fr": "Nager", "en": "Swim"}, "start": 20 },
-        { "id": "natural-world", "name": {"fr": "Naturalisme", "en": "Natural World"}, "start": 10 },
-        { "id": "occult", "name": {"fr": "Occultisme", "en": "Occult"}, "start": 5 },
-        { "id": "navigate", "name": {"fr": "Orientation", "en": "Navigate"}, "start": 10 },
-        { "id": "persuade", "name": {"fr": "Persuasion", "en": "Persuade"}, "start": 10 },
-        { "id": "sleight-of-hand", "name": {"fr": "Pickpocket", "en": "Sleight of Hand"}, "start": 10 },
-        { "id": "pilot", "name": {"fr": "Pilotage", "en": "Pilot"}, "start": 1 },
-        { "id": "track", "name": {"fr": "Pister", "en": "Track"}, "start": 10 },
-        { "id": "first-aid", "name": {"fr": "Premiers soins", "en": "First Aid"}, "start": 30 },
-        { "id": "psychoanalysis", "name": {"fr": "Psychanalyse", "en": "Psychoanalysis"}, "start": 1 },
-        { "id": "psychology", "name": {"fr": "Psychologie", "en": "Psychology"}, "start": 10 },
-        { "id": "jump", "name": {"fr": "Sauter", "en": "Jump"}, "start": 20 },
-        { "id": "science", "name": {"fr": "Sciences", "en": "Science"}, "start": 1 },
-        { "id": "survival", "name": {"fr": "Survie", "en": "Survival"}, "start": 10 },
-        { "id": "spot-hidden", "name": {"fr": "Trouver Objet Caché", "en": "Spot Hidden"}, "start": 25 }
+        { "id": "anthropology", "name": { "fr": "Anthropologie", "en": "Anthropology" }, "start": 1 },
+        { "id": "archaeology", "name": { "fr": "Archéologie", "en": "Archaeology" }, "start": 1 },
+        { "id": "art-craft", "name": { "fr": "Arts et métiers", "en": "Art/Craft" }, "start": 5 },
+        { "id": "fast-talk", "name": { "fr": "Baratin", "en": "Fast Talk" }, "start": 5 },
+        { "id": "library-use", "name": { "fr": "Bibliothèque", "en": "Library Use" }, "start": 20 },
+        { "id": "charm", "name": { "fr": "Charme", "en": "Charm" }, "start": 15 },
+        { "id": "handguns", "name": { "fr": "Combat à distance : armes de poing", "en": "Firearms: Handgun" }, "start": 20 },
+        { "id": "rifles", "name": { "fr": "Combat à distance : fusils", "en": "Firearms: Rifle/Shotgun" }, "start": 25 },
+        { "id": "brawl", "name": { "fr": "Combat rapproché", "en": "Fighting: Brawl" }, "start": 25 },
+        { "id": "accounting", "name": { "fr": "Comptabilité", "en": "Accounting" }, "start": 5 },
+        { "id": "drive", "name": { "fr": "Conduite", "en": "Drive Auto" }, "start": 20 },
+        { "id": "credit-rating", "name": { "fr": "Crédit", "en": "Credit Rating" }, "start": 0 },
+        { "id": "locksmith", "name": { "fr": "Crochetage", "en": "Locksmith" }, "start": 1 },
+        { "id": "stealth", "name": { "fr": "Discrétion", "en": "Stealth" }, "start": 20 },
+        { "id": "law", "name": { "fr": "Droit", "en": "Law" }, "start": 5 },
+        { "id": "listen", "name": { "fr": "Écouter", "en": "Listen" }, "start": 20 },
+        { "id": "electrical-repair", "name": { "fr": "Électricité", "en": "Electrical Repair" }, "start": 10 },
+        { "id": "ride", "name": { "fr": "Équitation", "en": "Ride" }, "start": 5 },
+        { "id": "dodge", "name": { "fr": "Esquive", "en": "Dodge" }, "start": 25 },
+        { "id": "appraise", "name": { "fr": "Estimation", "en": "Appraise" }, "start": 5 },
+        { "id": "climb", "name": { "fr": "Grimper", "en": "Climb" }, "start": 20 },
+        { "id": "history", "name": { "fr": "Histoire", "en": "History" }, "start": 5 },
+        { "id": "disguise", "name": { "fr": "Imposture", "en": "Disguise" }, "start": 5 },
+        { "id": "intimidate", "name": { "fr": "Intimidation", "en": "Intimidate" }, "start": 15 },
+        { "id": "throw", "name": { "fr": "Lancer", "en": "Throw" }, "start": 20 },
+        { "id": "own-language", "name": { "fr": "Langue maternelle", "en": "Own Language" }, "start": 50 },
+        { "id": "other-language", "name": { "fr": "Langue étrangère", "en": "Other Language" }, "start": 1 },
+        { "id": "mechanical-repair", "name": { "fr": "Mécanique", "en": "Mechanical Repair" }, "start": 10 },
+        { "id": "medicine", "name": { "fr": "Médecine", "en": "Medicine" }, "start": 1 },
+        { "id": "mythos", "name": { "fr": "Mythe de Cthulhu", "en": "Cthulhu Mythos" }, "start": 0 },
+        { "id": "swim", "name": { "fr": "Nager", "en": "Swim" }, "start": 20 },
+        { "id": "natural-world", "name": { "fr": "Naturalisme", "en": "Natural World" }, "start": 10 },
+        { "id": "occult", "name": { "fr": "Occultisme", "en": "Occult" }, "start": 5 },
+        { "id": "navigate", "name": { "fr": "Orientation", "en": "Navigate" }, "start": 10 },
+        { "id": "persuade", "name": { "fr": "Persuasion", "en": "Persuade" }, "start": 10 },
+        { "id": "sleight-of-hand", "name": { "fr": "Pickpocket", "en": "Sleight of Hand" }, "start": 10 },
+        { "id": "pilot", "name": { "fr": "Pilotage", "en": "Pilot" }, "start": 1 },
+        { "id": "track", "name": { "fr": "Pister", "en": "Track" }, "start": 10 },
+        { "id": "first-aid", "name": { "fr": "Premiers soins", "en": "First Aid" }, "start": 30 },
+        { "id": "psychoanalysis", "name": { "fr": "Psychanalyse", "en": "Psychoanalysis" }, "start": 1 },
+        { "id": "psychology", "name": { "fr": "Psychologie", "en": "Psychology" }, "start": 10 },
+        { "id": "jump", "name": { "fr": "Sauter", "en": "Jump" }, "start": 20 },
+        { "id": "science", "name": { "fr": "Sciences", "en": "Science" }, "start": 1 },
+        { "id": "survival", "name": { "fr": "Survie", "en": "Survival" }, "start": 10 },
+        { "id": "spot-hidden", "name": { "fr": "Trouver Objet Caché", "en": "Spot Hidden" }, "start": 25 }
       ]
     }
   ],
@@ -86,39 +85,70 @@
       "id": "hit-points",
       "name": { "fr": "Points de vie", "en": "Hit points" },
       "type": "points",
-      "start": 10,
-      "max": 10
+      "start": "(con + siz) / 10",
+      "max": "(con + siz) / 10"
     },
-    { "id": "sanity", "name": {"fr": "Santé mentale", "en": "Sanity"}, "type": "points", "start": 50, "max": 99 },
-    { "id": "luck", "name": {"fr": "Chance", "en": "Luck"}, "type": "points", "start": 50, "max": 99 },
+    { "id": "sanity", "name": { "fr": "Santé mentale", "en": "Sanity" }, "type": "points", "start": "pow", "max": "99 - mythos" },
+    { "id": "luck", "name": { "fr": "Chance", "en": "Luck" }, "type": "points", "start": 50, "max": 99 },
     {
       "id": "magic-points",
       "name": { "fr": "Points de magie", "en": "Magic points" },
       "type": "points",
-      "start": 10,
-      "max": 10
+      "start": "pow / 5",
+      "max": "pow / 5"
     }
   ],
   "dice": {
     "percentile": {
       "name": { "fr": "Centile", "en": "Percentile" },
-      "method": "under",
-      "die": 100,
-      "levels": [
-        { "name": {"fr": "Réussite", "en": "Regular success"}, "divide": 1 },
-        { "name": {"fr": "Réussite majeure", "en": "Hard success"}, "divide": 2 },
-        { "name": {"fr": "Réussite extrême", "en": "Extreme success"}, "divide": 5 }
+      "score": { "name": "Score", "value": "max(0, base + bonus)", "usual": 50 },
+      "difficulty": {
+        "name": { "fr": "Difficulté", "en": "Difficulty" },
+        "start": 1,
+        "levels": [
+          { "name": { "fr": "Réussite", "en": "Regular success" }, "value": 1 },
+          { "name": { "fr": "Réussite majeure", "en": "Hard success" }, "value": 2 },
+          { "name": { "fr": "Réussite extrême", "en": "Extreme success" }, "value": 5 }
+        ]
+      },
+      "choices": [
+        {
+          "id": "bonus",
+          "name": { "fr": "Bonus ou malus", "en": "Bonus or penalty" },
+          "type": "number",
+          "min": -99,
+          "max": 99,
+          "playersOnly": true
+        },
+        {
+          "id": "bonus-dice",
+          "name": { "fr": "Dés bonus ou malus", "en": "Bonus or penalty dice" },
+          "type": "number",
+          "min": -2,
+          "max": 2,
+          "playersOnly": true
+        }
       ],
-      "critical": 1,
-      "fumble": [
-        { "from": 100 },
-        { "from": 96, "below": 50 }
+      "throws": [{ "id": "percent", "die": 100, "tens": "abs(bonus-dice)" }],
+      "values": { "target": "floor(score / max(1, difficulty))", "result": "if(bonus-dice > 0, lowest(percent), highest(percent))" },
+      "total": "result",
+      "outcomes": [
+        { "name": { "fr": "Réussite critique", "en": "Critical success" }, "when": "result = 1", "tone": "good" },
+        {
+          "name": { "fr": "Maladresse", "en": "Fumble" },
+          "when": "result = 100 or (result >= 96 and target < 50)",
+          "tone": "disaster"
+        },
+        { "name": { "fr": "Raté", "en": "Failure" }, "when": "result > target", "tone": "bad" },
+        { "name": { "fr": "Réussite extrême", "en": "Extreme success" }, "when": "result <= floor(score / 5)", "tone": "good" },
+        { "name": { "fr": "Réussite majeure", "en": "Hard success" }, "when": "result <= floor(score / 2)", "tone": "good" },
+        { "name": { "fr": "Réussite", "en": "Regular success" }, "tone": "good" }
       ],
-      "bonusDice": 2
+      "expected": { "name": { "fr": "Il fallait {target} ou moins.", "en": "{target} or less was needed." } }
     }
   },
   "rolls": [
-    { "id": "skill", "name": {"fr": "Compétence", "en": "Skill"}, "dice": "percentile", "add": ["skills"] },
+    { "id": "skill", "name": { "fr": "Compétence", "en": "Skill" }, "dice": "percentile", "add": ["skills"] },
     {
       "id": "characteristic",
       "name": { "fr": "Caractéristique", "en": "Characteristic" },
@@ -131,8 +161,8 @@
       "dice": "percentile",
       "add": ["spot-hidden"]
     },
-    { "id": "listen", "name": {"fr": "Écouter", "en": "Listen"}, "dice": "percentile", "add": ["listen"] },
-    { "id": "sanity", "name": {"fr": "Santé mentale", "en": "Sanity"}, "dice": "percentile", "add": ["sanity"] },
-    { "id": "luck", "name": {"fr": "Chance", "en": "Luck"}, "dice": "percentile", "add": ["luck"] }
+    { "id": "listen", "name": { "fr": "Écouter", "en": "Listen" }, "dice": "percentile", "add": ["listen"] },
+    { "id": "sanity", "name": { "fr": "Santé mentale", "en": "Sanity" }, "dice": "percentile", "add": ["sanity"] },
+    { "id": "luck", "name": { "fr": "Chance", "en": "Luck" }, "dice": "percentile", "add": ["luck"] }
   ]
 }

@@ -17,8 +17,10 @@ export interface SystemPack {
   /** Points that the whole team shares. standsFor: the gauge that they may replace. */
   teamGauges?: { id: string; name: LocalText; standsFor?: string | null }[] | null;
   damage?: DamageType[] | null;
-  rules?: RollRule[] | null;
 }
+
+/** A number, or a calculation that only the server makes. */
+export type Formula = number | string;
 
 /** max: by trait, when it is not that of the group. */
 export interface Kind {
@@ -27,25 +29,12 @@ export interface Kind {
   max?: Record<string, number> | null;
 }
 
-/** add: the traits that resist. wounds: from the lightest, each one a gauge. */
+/** wounds: from the lightest, each one a gauge. gives: what it does instead, whatever it reaches. */
 export interface DamageType {
   id: string;
   name: LocalText;
-  add: string[];
-  wounds: { gauge: string; over: number }[];
-}
-
-/** Changes the rolls that it names, by their id or by a trait that they use. Without any, it is only good to know. */
-export interface RollRule {
-  name: LocalText;
-  for?: string[] | null;
-  except?: string[] | null;
-  when?: { trait: string; atMost: number } | null;
-  hits?: number;
-  advantage?: number;
-  /** Gauges: the fewest risk dice, and the hits needed on top. */
-  minRisk?: string | null;
-  harder?: string | null;
+  wounds?: { gauge: string; over: number }[] | null;
+  gives?: Record<string, Formula> | null;
 }
 
 /** A part of the sheet where lines are added as needed. */
@@ -73,15 +62,6 @@ export interface SheetEntry {
   values: Record<string, string>;
 }
 
-/** Lines of a list that matter to the rolls made with a trait. trait, value and only: names of fields. */
-export interface EntrySource {
-  list: string;
-  trait: string;
-  value?: string | null;
-  /** Tells, in words, when the line applies. */
-  only?: string | null;
-}
-
 /** A kind of character: the mages, their companions… */
 export interface CharacterGroup {
   id: string;
@@ -93,7 +73,8 @@ export interface TraitGroup {
   name: LocalText;
   min: number;
   max: number;
-  traits: { id: string; name: LocalText }[];
+  /** start: a calculation for those that follow the others. What the player changes is then added. */
+  traits: { id: string; name: LocalText; start?: Formula | null }[];
 }
 
 export interface Gauge {
@@ -101,42 +82,72 @@ export interface Gauge {
   name: LocalText;
   type: 'points' | 'levels' | 'wounds' | 'boxes';
   levels: { name: LocalText; penalty: number }[] | null;
-  /** A ticked box puts the rolls at a disadvantage. */
-  hinders?: boolean;
-  /** The same, but only until the player says that it is over. */
-  hindersAtFirst?: boolean;
+  /** What to tell when a box was just ticked, until the player says that it is over. */
+  fresh?: LocalText | null;
   /** null for points without a maximum. */
-  max?: number | null;
+  max?: Formula | null;
   /** The most that a character may have as their own maximum. */
   limit?: number | null;
   /** The trait without which it is hidden. */
   for?: string | null;
 }
 
+/** What the screens need of it. The server does the rest. */
 export interface DiceMethod {
   name: LocalText;
-  method: 'sum' | 'under' | 'pool';
-  botchOn: number | null;
-  levels: { name: LocalText }[] | null;
-  bonusDice: number;
-  explodeOn: number | null;
-  /** 0 when the game has neither advantages nor disadvantages. */
-  advantage?: number;
-  risk?: RiskDice | null;
-  /** The gauge that loses a point to throw all the dice again. */
-  rerollWith?: string | null;
+  /** usual: proposed to the game master. */
+  score?: { name: LocalText; usual?: number; signed?: boolean } | null;
+  /** What the game master may ask for, or null. */
+  difficulty?: { name: LocalText; start?: number; levels?: { name: LocalText; value: number }[] | null } | null;
+  choices?: Choice[] | null;
+  /** The gauge that pays to throw all the dice again. */
+  rethrow?: { with: string; cost?: number } | null;
 }
 
-/** Dice of a pool that the player may swap for others, which bring more hits, and trouble. */
-export interface RiskDice {
-  hits: number;
-  complicationOn: number;
-  maxReduction: number;
-  /** dice: how many, for each reduction of the risk. Past the end, all of them. */
-  levels: { name: LocalText; dice: number[] }[];
-  /** Rank of the usual level. */
-  start: number;
-  reductionFrom?: EntrySource | null;
+/** What the player decides before the throw. */
+export interface Choice {
+  id: string;
+  name: LocalText;
+  type: 'check' | 'number' | 'pick';
+  options?: { name: LocalText }[] | null;
+}
+
+/** By choice. options: ranks. lines: ids of the lines of the sheet that help. */
+export interface Chosen {
+  values: Record<string, number>;
+  options: Record<string, number>;
+  lines: Record<string, string[]>;
+}
+
+/** What the server makes of the choices, before the throw. */
+export interface Prepared {
+  score: number;
+  /** null when nothing was asked, or when it is hidden. */
+  difficulty: number | null;
+  /** What changes this roll, in words. */
+  rules: string[];
+  choices: PreparedChoice[];
+}
+
+/** options: what each one is worth now. option: rank of the one in use. */
+export interface PreparedChoice {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  options: number[];
+  option: number | null;
+  lines: PreparedLine[];
+}
+
+/** value: what ticking it adds, or null for a simple reminder. only: when it applies. detail: what it does. */
+export interface PreparedLine {
+  id: string;
+  name: string;
+  value: number | null;
+  ticked: boolean;
+  only: string;
+  detail: string;
 }
 
 export interface Roll {
@@ -146,8 +157,6 @@ export interface Roll {
   /** Each part: an id, or groups where the player picks. */
   add: (string | string[])[];
   limit: string | null;
-  /** Claimed by the player or not. It replaces the free bonus. */
-  bonus?: { name: LocalText; value: number; from?: EntrySource | null } | null;
 }
 
 export interface GaugeState {
@@ -174,13 +183,17 @@ export interface CharacterSheet {
   /** What helps or hinders them, until the game master takes it away. */
   states: TokenState[];
   kind?: string | null;
+  /** What resists each kind of damage. */
+  resists: Record<string, number>;
+  /** Rules that touch no roll, but are good to know. */
+  reminders: string[];
 }
 
 /** The roll that the game master waits for. */
 export interface AskedRoll {
   rollId: string;
   name: string;
-  /** Only when the player needs it to choose their risk. */
+  /** Only when the player needs it to choose. */
   difficulty?: number | null;
 }
 
@@ -280,20 +293,13 @@ export interface RollRequest {
   rollId: string;
   picks: string[];
   limit: string | null;
-  options: { bonus: number; botchDice: number; bonusDice: number; allOut: boolean } & RiskOptions;
+  chosen: Chosen;
   /** Read on real dice so far, or null for the dice of the application. */
   typed: number[] | null;
   /** Throws all the dice of the last roll again, against a point. */
   again: boolean;
   /** The gauge that pays to throw them again. */
   price: string | null;
-}
-
-/** advantage: 1, or -1 for a disadvantage. risk: how many dice. reduction: how many complications are ignored. */
-export interface RiskOptions {
-  advantage: number;
-  risk: number;
-  reduction: number;
 }
 
 export interface RollAnswer {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { Send } from '../ambiance/useRemote';
+import type { Ask, Send } from '../ambiance/useRemote';
+import { Choices, nothingChosen, usePrepared } from '../characters/Choices';
 import { NumberSteps } from '../characters/NumberSteps';
-import { useRisk } from '../characters/RiskFields';
-import type { CharactersState, DiceMethod, SystemPack } from '../characters/types';
+import type { CharactersState, Chosen, Prepared, SystemPack } from '../characters/types';
 import { say } from '../characters/useSystem';
 import { t } from '../i18n';
 import { JournalView } from '../teams/JournalView';
@@ -19,6 +19,7 @@ interface Props {
 }
 
 interface ZoneProps extends Props {
+  ask: Ask;
   counters: Counter[] | null;
   /** The game master, who wrote some of the notes. */
   me: string | undefined;
@@ -27,7 +28,7 @@ interface ZoneProps extends Props {
 }
 
 /** What the game master asks for and throws, and everything that was rolled. */
-export function ActionsZone({ characters, system, send, me, noting, counters }: ZoneProps) {
+export function ActionsZone({ characters, system, send, ask, me, noting, counters }: ZoneProps) {
   const { teamId, journalVersion } = characters;
   return (
     <section className="zone-body" aria-labelledby="zone-title">
@@ -37,7 +38,7 @@ export function ActionsZone({ characters, system, send, me, noting, counters }: 
         {system && (
           <div className="stack">
             <AskRoll characters={characters} system={system} send={send} />
-            <SecretRoll system={system} send={send} />
+            <SecretRoll system={system} send={send} ask={ask} />
           </div>
         )}
         <div className="stack">
@@ -66,14 +67,18 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
   const [rollId, setRollId] = useState(system.rolls[0]?.id ?? '');
   const roll = system.rolls.find((one) => one.id === rollId);
   const dice = roll && system.dice[roll.dice];
-  const [difficulty, setDifficulty] = useState<Record<DiceMethod['method'], number>>({ sum: 9, under: 0, pool: 2 });
+  /** By the way of throwing dice. */
+  const [difficulties, setDifficulties] = useState<Record<string, number>>({});
   const [hidden, setHidden] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const present = chosen.filter((id) => sheets.some((sheet) => sheet.id === id));
   const waiting = sheets.filter((sheet) => sheet.ask);
 
   if (!roll || !dice) return null;
-  const change = (value: number) => setDifficulty({ ...difficulty, [dice.method]: value });
+  const { levels } = dice.difficulty ?? {};
+  const difficulty = difficulties[roll.dice] ?? dice.difficulty?.start ?? 0;
+  const label = dice.difficulty ? say(dice.difficulty.name) : '';
+  const change = (value: number) => setDifficulties({ ...difficulties, [roll.dice]: value });
 
   return (
     <>
@@ -85,25 +90,22 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
           </option>
         ))}
       </select>
-      <div className="gauge-line">
-        <span>{dice.method === 'pool' ? t`Succès à obtenir` : t`Difficulté`}</span>
-        {dice.method === 'under' ? (
-          <select
-            className="vg-input"
-            aria-label={t`Difficulté`}
-            value={difficulty.under}
-            onChange={(event) => change(Number(event.target.value))}
-          >
-            {(dice.levels ?? []).map((level, index) => (
-              <option key={index} value={index}>
-                {say(level.name)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <NumberSteps label={t`Difficulté`} value={difficulty[dice.method]} min={0} max={999} onChange={change} />
-        )}
-      </div>
+      {dice.difficulty && (
+        <div className="gauge-line">
+          <span>{label}</span>
+          {levels ? (
+            <select className="vg-input" aria-label={label} value={difficulty} onChange={(event) => change(Number(event.target.value))}>
+              {levels.map((level) => (
+                <option key={level.value} value={level.value}>
+                  {say(level.name)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <NumberSteps label={label} value={difficulty} min={0} max={999} onChange={change} />
+          )}
+        </div>
+      )}
       <label className="vg-check">
         <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
         {t`Cacher aux joueurs ce qu'il fallait`}
@@ -126,7 +128,7 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
         className="vg-button is-primary main-action"
         disabled={present.length === 0}
         onClick={() => {
-          void send('AskRoll', present, rollId, difficulty[dice.method], hidden);
+          void send('AskRoll', present, rollId, difficulty, hidden);
           setChosen([]);
         }}
       >
@@ -144,14 +146,21 @@ function AskRoll({ characters: { sheets }, system, send }: Props & { system: Sys
   );
 }
 
-function SecretRoll({ system, send }: { system: SystemPack; send: Send }) {
+function SecretRoll({ system, send, ask }: { system: SystemPack; send: Send; ask: Ask }) {
   const ids = Object.keys(system.dice);
   const [diceId, setDiceId] = useState(ids[0] ?? '');
-  const [scores, setScores] = useState<Record<DiceMethod['method'], number>>({ sum: 5, under: 50, pool: 8 });
+  /** Both by the way of throwing dice. */
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const [choices, setChoices] = useState<Record<string, Chosen>>({});
   const dice = system.dice[diceId];
-  const risk = useRisk(dice, dice ? scores[dice.method] : 0);
+  const score = scores[diceId] ?? dice?.score?.usual ?? 0;
+  const chosen = choices[diceId] ?? nothingChosen;
+  const prepared = usePrepared(
+    async () => (dice?.choices ? ask<Prepared>('PrepareInSecret', diceId, score, chosen) : null),
+    [ask, system, diceId, score, chosen],
+  );
   if (!dice) return null;
-  const label = { sum: t`Bonus`, under: t`Score`, pool: t`Dés à lancer` }[dice.method];
+  const label = dice.score ? say(dice.score.name) : t`Score`;
 
   return (
     <>
@@ -169,14 +178,14 @@ function SecretRoll({ system, send }: { system: SystemPack; send: Send }) {
         <span>{label}</span>
         <NumberSteps
           label={label}
-          value={scores[dice.method]}
-          min={dice.method === 'sum' ? -99 : 0}
+          value={score}
+          min={dice.score?.signed ? -99 : 0}
           max={200}
-          onChange={(value) => setScores({ ...scores, [dice.method]: value })}
+          onChange={(value) => setScores({ ...scores, [diceId]: value })}
         />
       </div>
-      {risk.fields}
-      <button type="button" className="vg-button main-action" onClick={() => void send('RollInSecret', diceId, scores[dice.method], risk.options)}>
+      <Choices dice={dice} prepared={prepared} chosen={chosen} onChange={(next) => setChoices({ ...choices, [diceId]: next })} />
+      <button type="button" className="vg-button main-action" onClick={() => void send('RollInSecret', diceId, score, chosen)}>
         {t`Jet secret`}
       </button>
     </>

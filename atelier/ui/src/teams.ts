@@ -77,8 +77,9 @@ export interface Pack {
     id: string;
     name: string | LocalText;
     type: 'points' | 'levels' | 'wounds' | 'boxes';
-    start?: number;
-    max?: number | null;
+    /** In words, both are calculations that the server makes. */
+    start?: number | string | null;
+    max?: number | string | null;
     levels?: { name: string | LocalText }[] | null;
   }[];
   kinds?: { name: string | LocalText; options: { id: string; name: string | LocalText; start?: Record<string, number> | null }[] } | null;
@@ -178,7 +179,7 @@ export const kindOf = (pack: Pack, { kind }: Pick<Character, 'kind'>) =>
 
 /** The state of a gauge in a few words. start: that of the character, when it is not that of the gauge. */
 export function gaugeText(gauge: Pack['gauges'][number], state: Character['gauges'][string] | undefined, start = gauge.start) {
-  const value = state?.value ?? start ?? 0;
+  const value = state?.value ?? (Number(start) || 0);
   switch (gauge.type) {
     case 'levels':
       return say(gauge.levels?.[value]?.name ?? '');
@@ -191,6 +192,6 @@ export function gaugeText(gauge: Pack['gauges'][number], state: Character['gauge
           .join(', ') || '0'
       );
     default:
-      return gauge.max ? `${value} / ${state?.max ?? gauge.max}` : `${value}`;
+      return gauge.max && (state?.max || Number(gauge.max)) ? `${value} / ${state?.max ?? gauge.max}` : `${value}`;
   }
 }

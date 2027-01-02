@@ -1,7 +1,7 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "shadowrun-anarchy",
-  "version": 2,
+  "version": 3,
   "name": "Shadowrun Anarchy 2.0",
   "traits": [
     {
@@ -11,11 +11,11 @@
       "max": 4,
       "start": 1,
       "traits": [
-        { "id": "strength", "name": {"fr": "Force", "en": "Strength"} },
-        { "id": "agility", "name": {"fr": "Agilité", "en": "Agility"} },
-        { "id": "willpower", "name": {"fr": "Volonté", "en": "Willpower"} },
-        { "id": "logic", "name": {"fr": "Logique", "en": "Logic"} },
-        { "id": "charisma", "name": {"fr": "Charisme", "en": "Charisma"} }
+        { "id": "strength", "name": { "fr": "Force", "en": "Strength" } },
+        { "id": "agility", "name": { "fr": "Agilité", "en": "Agility" } },
+        { "id": "willpower", "name": { "fr": "Volonté", "en": "Willpower" } },
+        { "id": "logic", "name": { "fr": "Logique", "en": "Logic" } },
+        { "id": "charisma", "name": { "fr": "Charisme", "en": "Charisma" } }
       ]
     },
     {
@@ -25,20 +25,20 @@
       "max": 8,
       "start": 0,
       "traits": [
-        { "id": "ranged-weapons", "name": {"fr": "Armes à distance", "en": "Ranged weapons"} },
-        { "id": "athletics", "name": {"fr": "Athlétisme", "en": "Athletics"} },
-        { "id": "close-combat", "name": {"fr": "Combat rapproché", "en": "Close combat"} },
-        { "id": "conjuring", "name": {"fr": "Conjuration", "en": "Conjuring"} },
-        { "id": "electronics", "name": {"fr": "Électronique", "en": "Electronics"} },
-        { "id": "stealth", "name": {"fr": "Furtivité", "en": "Stealth"} },
+        { "id": "ranged-weapons", "name": { "fr": "Armes à distance", "en": "Ranged weapons" } },
+        { "id": "athletics", "name": { "fr": "Athlétisme", "en": "Athletics" } },
+        { "id": "close-combat", "name": { "fr": "Combat rapproché", "en": "Close combat" } },
+        { "id": "conjuring", "name": { "fr": "Conjuration", "en": "Conjuring" } },
+        { "id": "electronics", "name": { "fr": "Électronique", "en": "Electronics" } },
+        { "id": "stealth", "name": { "fr": "Furtivité", "en": "Stealth" } },
         { "id": "influence", "name": "Influence" },
-        { "id": "engineering", "name": {"fr": "Ingénierie", "en": "Engineering"} },
+        { "id": "engineering", "name": { "fr": "Ingénierie", "en": "Engineering" } },
         { "id": "perception", "name": "Perception" },
-        { "id": "piloting", "name": {"fr": "Pilotage", "en": "Piloting"} },
-        { "id": "hacking", "name": {"fr": "Piratage", "en": "Hacking"} },
-        { "id": "networking", "name": {"fr": "Réseau", "en": "Networking"} },
-        { "id": "sorcery", "name": {"fr": "Sorcellerie", "en": "Sorcery"} },
-        { "id": "survival", "name": {"fr": "Survie", "en": "Survival"} }
+        { "id": "piloting", "name": { "fr": "Pilotage", "en": "Piloting" } },
+        { "id": "hacking", "name": { "fr": "Piratage", "en": "Hacking" } },
+        { "id": "networking", "name": { "fr": "Réseau", "en": "Networking" } },
+        { "id": "sorcery", "name": { "fr": "Sorcellerie", "en": "Sorcery" } },
+        { "id": "survival", "name": { "fr": "Survie", "en": "Survival" } }
       ]
     },
     {
@@ -48,30 +48,31 @@
       "max": 20,
       "start": 0,
       "traits": [
-        { "id": "armor", "name": {"fr": "Armure", "en": "Armor"} },
-        { "id": "mental-protection", "name": {"fr": "Protection mentale", "en": "Mental protection"} },
+        { "id": "armor", "name": { "fr": "Armure", "en": "Armor" } },
+        { "id": "mental-protection", "name": { "fr": "Protection mentale", "en": "Mental protection" } },
         { "id": "firewall", "name": "Firewall" },
-        { "id": "essence", "name": {"fr": "Essence (arrondie au-dessus)", "en": "Essence (rounded up)"}, "start": 6 }
+        { "id": "essence", "name": { "fr": "Essence (arrondie au-dessus)", "en": "Essence (rounded up)" }, "start": 6 }
       ]
     }
   ],
   "gauges": [
-    { "id": "anarchy", "name": {"fr": "Points d’Anarchy", "en": "Anarchy points"}, "type": "points", "start": 3 },
+    { "id": "anarchy", "name": { "fr": "Points d’Anarchy", "en": "Anarchy points" }, "type": "points", "start": 3 },
     {
       "id": "light",
       "name": { "fr": "Blessures légères", "en": "Light wounds" },
       "type": "boxes",
       "max": 2,
-      "hindersAtFirst": true,
-      "limit": 3
+      "limit": 3,
+      "fresh": { "fr": "Désavantage jusqu’à la fin de ta prochaine narration", "en": "Disadvantage until the end of your next narration" },
+      "overflow": "severe"
     },
     {
       "id": "severe",
       "name": { "fr": "Blessures graves", "en": "Severe wounds" },
       "type": "boxes",
       "max": 1,
-      "hinders": true,
-      "limit": 2
+      "limit": 2,
+      "overflow": "incapacitated"
     },
     {
       "id": "incapacitated",
@@ -96,48 +97,68 @@
   "kinds": {
     "name": { "fr": "Métatype", "en": "Metatype" },
     "options": [
-      { "id": "human", "name": {"fr": "Humain", "en": "Human"}, "start": {"anarchy": 4} },
-      { "id": "elf", "name": {"fr": "Elfe", "en": "Elf"}, "max": {"charisma": 5} },
-      { "id": "dwarf", "name": {"fr": "Nain", "en": "Dwarf"}, "max": {"willpower": 5} },
-      { "id": "ork", "name": "Ork", "max": {"strength": 5} },
-      { "id": "troll", "name": "Troll", "max": {"strength": 6} }
+      { "id": "human", "name": { "fr": "Humain", "en": "Human" }, "start": { "anarchy": 4 } },
+      { "id": "elf", "name": { "fr": "Elfe", "en": "Elf" }, "max": { "charisma": 5 } },
+      { "id": "dwarf", "name": { "fr": "Nain", "en": "Dwarf" }, "max": { "willpower": 5 } },
+      { "id": "ork", "name": "Ork", "max": { "strength": 5 } },
+      { "id": "troll", "name": "Troll", "max": { "strength": 6 } }
     ]
   },
-  "teamGauges": [{"id": "planning", "name": {"fr": "Réserve de planification", "en": "Planning pool"}, "standsFor": "anarchy"}],
+  "teamGauges": [
+    { "id": "planning", "name": { "fr": "Réserve de planification", "en": "Planning pool" }, "standsFor": "anarchy" }
+  ],
   "damage": [
     {
       "id": "physical",
       "name": { "fr": "Physiques", "en": "Physical" },
-      "add": ["strength", "armor"],
-      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+      "resists": "strength + armor",
+      "wounds": [{ "gauge": "light", "over": 0 }, { "gauge": "severe", "over": 3 }, { "gauge": "incapacitated", "over": 6 }]
     },
     {
       "id": "mental",
       "name": { "fr": "Mentaux", "en": "Mental" },
-      "add": ["willpower", "mental-protection"],
-      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+      "resists": "willpower + mental-protection",
+      "wounds": [{ "gauge": "light", "over": 0 }, { "gauge": "severe", "over": 3 }, { "gauge": "incapacitated", "over": 6 }]
     },
     {
       "id": "matrix",
       "name": { "fr": "Matriciels", "en": "Matrix" },
-      "add": ["firewall"],
-      "wounds": [{"gauge": "light", "over": 0}, {"gauge": "severe", "over": 3}, {"gauge": "incapacitated", "over": 6}]
+      "resists": "firewall",
+      "wounds": [{ "gauge": "light", "over": 0 }, { "gauge": "severe", "over": 3 }, { "gauge": "incapacitated", "over": 6 }]
     }
   ],
   "rules": [
     {
+      "name": { "fr": "Blessure légère récente : désavantage d’office", "en": "Recent light wound: disadvantage at first" },
+      "for": ["attributes"],
+      "when": "fresh(light)",
+      "start": { "advantage": -1 }
+    },
+    {
+      "name": { "fr": "Blessure grave : désavantage d’office", "en": "Severe wound: disadvantage at first" },
+      "for": ["attributes"],
+      "when": "severe > 0",
+      "start": { "advantage": -1 }
+    },
+    {
       "name": { "fr": "Drain en cas de complication", "en": "Drain with a complication" },
       "for": ["sorcery", "conjuring"],
-      "complications": [
+      "notes": [
         {
           "name": {
             "fr": "Drain : désavantage en magie jusqu’à la fin de ta prochaine narration",
             "en": "Drain: disadvantage with magic until the end of your next narration"
-          }
+          },
+          "when": "complications = 1"
         },
-        { "name": {"fr": "Drain : blessure légère", "en": "Drain: light wound"}, "gives": {"light": 1} },
+        {
+          "name": { "fr": "Drain : blessure légère", "en": "Drain: light wound" },
+          "when": "complications = 2",
+          "gives": { "light": 1 }
+        },
         {
           "name": { "fr": "Drain : blessure incapacitante", "en": "Drain: incapacitating wound" },
+          "when": "complications >= 3",
           "gives": { "incapacitated": 1 }
         }
       ]
@@ -145,109 +166,231 @@
     {
       "name": { "fr": "Surveillance de la Matrice en cas de complication", "en": "Matrix surveillance with a complication" },
       "for": ["hacking"],
-      "complications": [
-        { "name": {"fr": "Surveillance de la Matrice", "en": "Matrix surveillance"}, "gives": {"matrix-risk": 2} },
-        { "name": {"fr": "Surveillance de la Matrice", "en": "Matrix surveillance"}, "gives": {"matrix-threshold": 1} },
-        { "name": {"fr": "Convergence : cyberdeck hors service", "en": "Convergence: cyberdeck out of order"} }
+      "notes": [
+        {
+          "name": { "fr": "Surveillance de la Matrice", "en": "Matrix surveillance" },
+          "when": "complications = 1",
+          "gives": { "matrix-risk": 2 }
+        },
+        {
+          "name": { "fr": "Surveillance de la Matrice", "en": "Matrix surveillance" },
+          "when": "complications = 2",
+          "gives": { "matrix-threshold": 1 }
+        },
+        {
+          "name": { "fr": "Convergence : cyberdeck hors service", "en": "Convergence: cyberdeck out of order" },
+          "when": "complications >= 3"
+        }
       ]
     },
     {
-      "name": { "fr": "Surveillance de la Matrice", "en": "Matrix surveillance" },
+      "name": {
+        "fr": "Surveillance de la Matrice : au moins {matrix-risk} dés de risque, succès à obtenir en plus : {matrix-threshold}",
+        "en": "Matrix surveillance: at least {matrix-risk} risk dice, extra hits needed: {matrix-threshold}"
+      },
       "for": ["hacking"],
       "except": ["cybercombat"],
-      "minRisk": "matrix-risk",
-      "harder": "matrix-threshold"
+      "when": "matrix-risk > 0 or matrix-threshold > 0",
+      "add": { "least-risk": "matrix-risk", "difficulty": "matrix-threshold" }
     },
     {
       "name": { "fr": "Essence à 5 ou moins : un succès annulé", "en": "Essence 5 or less: one hit cancelled" },
       "for": ["sorcery", "conjuring", "astral-combat"],
-      "when": { "trait": "essence", "atMost": 5 },
-      "hits": -1
+      "when": "essence <= 5",
+      "add": { "more-hits": -1 }
     },
     {
       "name": { "fr": "Essence à 3 ou moins : un autre succès annulé", "en": "Essence 3 or less: another hit cancelled" },
       "for": ["sorcery", "conjuring", "astral-combat"],
-      "when": { "trait": "essence", "atMost": 3 },
-      "hits": -1
+      "when": "essence <= 3",
+      "add": { "more-hits": -1 }
     },
     {
       "name": { "fr": "Essence à 1 ou moins : désavantage social", "en": "Essence 1 or less: social disadvantage" },
       "for": ["influence", "networking"],
-      "when": { "trait": "essence", "atMost": 1 },
-      "advantage": -1
+      "when": "essence <= 1",
+      "start": { "advantage": -1 }
     },
     {
       "name": {
         "fr": "Essence à 4 ou moins : un succès annulé pour qui te soigne",
         "en": "Essence 4 or less: one hit cancelled for whoever heals you"
       },
-      "when": { "trait": "essence", "atMost": 4 }
+      "when": "essence <= 4"
     },
     {
       "name": {
         "fr": "Essence à 2 ou moins : un autre succès annulé pour qui te soigne",
         "en": "Essence 2 or less: another hit cancelled for whoever heals you"
       },
-      "when": { "trait": "essence", "atMost": 2 }
+      "when": "essence <= 2"
     }
   ],
   "dice": {
     "pool": {
       "name": { "fr": "Réserve de dés", "en": "Dice pool" },
-      "method": "pool",
-      "die": 6,
-      "hitOn": 5,
-      "advantage": 1,
-      "rerollWith": "anarchy",
-      "risk": {
-        "hits": 2,
-        "complicationOn": 1,
-        "maxReduction": 3,
-        "reductionFrom": { "list": "assets", "trait": "applies", "value": "reduction", "only": "only" },
-        "start": 1,
-        "levels": [
-          { "name": {"fr": "Faible", "en": "Low"}, "dice": [1, 3, 5, 8] },
-          { "name": "Normal", "dice": [2, 5, 8, 12] },
-          { "name": {"fr": "Fort", "en": "High"}, "dice": [4, 7, 11, 15] },
-          { "name": {"fr": "Extrême", "en": "Extreme"}, "dice": [6, 10, 13] }
-        ],
-        "complications": [
-          { "name": {"fr": "Complication mineure", "en": "Minor complication"} },
-          { "name": {"fr": "Complication critique", "en": "Critical complication"}, "gives": {"anarchy": 1} },
-          { "name": {"fr": "Désastre", "en": "Disaster"}, "fails": true, "gives": {"anarchy": 2} }
-        ]
-      }
+      "score": { "name": { "fr": "Dés à lancer", "en": "Dice to throw" }, "value": "max(0, base + penalty + 2 * specialty)", "usual": 8 },
+      "difficulty": { "name": { "fr": "Succès à obtenir", "en": "Hits needed" }, "start": 2, "told": true },
+      "settings": { "least-risk": 0, "more-hits": 0 },
+      "choices": [
+        {
+          "id": "specialty",
+          "name": { "fr": "Spécialisation (+2)", "en": "Specialization (+2)" },
+          "type": "check",
+          "from": { "list": "specializations", "trait": "skill" },
+          "playersOnly": true
+        },
+        {
+          "id": "advantage",
+          "name": { "fr": "Circonstances", "en": "Circumstances" },
+          "type": "pick",
+          "start": 0,
+          "options": [
+            { "name": { "fr": "Désavantage", "en": "Disadvantage" }, "value": -1 },
+            { "name": { "fr": "Aucun des deux", "en": "Neither" }, "value": 0 },
+            { "name": { "fr": "Avantage", "en": "Advantage" }, "value": 1 }
+          ]
+        },
+        {
+          "id": "reduction",
+          "name": { "fr": "Réduction du risque", "en": "Risk reduction" },
+          "type": "number",
+          "max": 3,
+          "from": { "list": "assets", "trait": "applies", "value": "reduction", "only": "only" }
+        },
+        {
+          "id": "risk",
+          "name": { "fr": "Dés de risque", "en": "Risk dice" },
+          "type": "number",
+          "min": "min(score, least-risk)",
+          "max": "score",
+          "usual": 1,
+          "options": [
+            { "name": { "fr": "Faible", "en": "Low" }, "value": "pick(reduction, 1, 3, 5, 8)" },
+            { "name": "Normal", "value": "pick(reduction, 2, 5, 8, 12)" },
+            { "name": { "fr": "Fort", "en": "High" }, "value": "pick(reduction, 4, 7, 11, 15)" },
+            { "name": { "fr": "Extrême", "en": "Extreme" }, "value": "pick(reduction, 6, 10, 13, score)" }
+          ]
+        }
+      ],
+      "throws": [
+        {
+          "id": "ordinary",
+          "die": 6,
+          "count": "score - risk",
+          "name": { "fr": "Dés ordinaires", "en": "Ordinary dice" },
+          "good": "face >= threshold"
+        },
+        {
+          "id": "risky",
+          "die": 6,
+          "count": "risk",
+          "name": { "fr": "Dés de risque", "en": "Risk dice" },
+          "good": "face >= threshold",
+          "bad": "face = 1 and not rethrown",
+          "accent": true
+        }
+      ],
+      "values": {
+        "threshold": "5 - advantage",
+        "rolled": "count(ordinary >= threshold) + 2 * count(risky >= threshold)",
+        "ones": "count(risky = 1)",
+        "complications": "max(0, ones - reduction)",
+        "hits": "max(0, rolled + more-hits)"
+      },
+      "total": "hits",
+      "outcomes": [
+        {
+          "name": { "fr": "Désastre", "en": "Disaster" },
+          "when": "complications >= 3",
+          "tone": "disaster",
+          "gives": { "anarchy": 2 }
+        },
+        { "name": { "fr": "Un succès", "en": "One hit" }, "when": "not asked and hits = 1", "tone": "good" },
+        { "name": { "fr": "{hits} succès", "en": "{hits} hits" }, "when": "not asked and hits > 1", "tone": "good" },
+        { "name": { "fr": "Aucun succès", "en": "No hits" }, "when": "not asked", "tone": "bad" },
+        {
+          "name": { "fr": "Réussi ({hits} succès)", "en": "Success (hits: {hits})" },
+          "when": "hits >= difficulty",
+          "tone": "good"
+        },
+        { "name": { "fr": "Raté ({hits} succès)", "en": "Failure (hits: {hits})" }, "tone": "bad" }
+      ],
+      "also": [
+        { "name": { "fr": "Complication mineure", "en": "Minor complication" }, "when": "complications = 1" },
+        {
+          "name": { "fr": "Complication critique", "en": "Critical complication" },
+          "when": "complications = 2",
+          "gives": { "anarchy": 1 }
+        }
+      ],
+      "notes": [
+        { "name": { "fr": "Un dé.", "en": "One die." }, "when": "score = 1 and risk = 0" },
+        { "name": { "fr": "{score} dés.", "en": "{score} dice." }, "when": "score != 1 and risk = 0" },
+        {
+          "name": { "fr": "{score} dés, dont {risk} de risque.", "en": "{score} dice, of which risk dice: {risk}." },
+          "when": "risk > 0"
+        },
+        {
+          "name": { "fr": "Avantage : succès à partir de {threshold}.", "en": "Advantage: hits from {threshold} up." },
+          "when": "advantage > 0"
+        },
+        {
+          "name": { "fr": "Désavantage : succès à partir de {threshold}.", "en": "Disadvantage: hits from {threshold} up." },
+          "when": "advantage < 0"
+        },
+        {
+          "name": { "fr": "Succès annulés : {rolled - hits}.", "en": "Hits cancelled: {rolled - hits}." },
+          "when": "hits < rolled"
+        },
+        {
+          "name": {
+            "fr": "Complications tirées : {ones}, ignorées : {min(ones, reduction)}.",
+            "en": "Complications rolled: {ones}, ignored: {min(ones, reduction)}."
+          },
+          "when": "not rethrown and min(ones, reduction) > 0"
+        },
+        {
+          "name": {
+            "fr": "Dés relancés : les complications restent celles du premier jet.",
+            "en": "Dice thrown again: the complications stay those of the first throw."
+          },
+          "when": "rethrown"
+        }
+      ],
+      "expected": { "name": { "fr": "Il fallait {difficulty} succès.", "en": "Hits needed: {difficulty}." }, "when": "asked" },
+      "rethrow": { "with": "anarchy", "keep": ["ones", "complications"] }
     }
   },
   "lists": [
-    { "id": "keywords", "name": {"fr": "Mots-clés", "en": "Keywords"} },
+    { "id": "keywords", "name": { "fr": "Mots-clés", "en": "Keywords" } },
     {
       "id": "specializations",
       "name": { "fr": "Spécialisations", "en": "Specializations" },
-      "fields": [{"id": "skill", "name": {"fr": "Compétence", "en": "Skill"}, "type": "trait", "from": ["skills"]}]
+      "fields": [{ "id": "skill", "name": { "fr": "Compétence", "en": "Skill" }, "type": "trait", "from": ["skills"] }]
     },
     {
       "id": "assets",
       "name": { "fr": "Atouts", "en": "Assets" },
       "fields": [
-        { "id": "effect", "name": {"fr": "Effet", "en": "Effect"} },
-        { "id": "reduction", "name": {"fr": "Réduction du risque", "en": "Risk reduction"}, "type": "number", "max": 3 },
+        { "id": "effect", "name": { "fr": "Effet", "en": "Effect" } },
+        { "id": "reduction", "name": { "fr": "Réduction du risque", "en": "Risk reduction" }, "type": "number", "max": 3 },
         {
           "id": "applies",
           "name": { "fr": "Pour les jets de", "en": "For rolls of" },
           "type": "trait",
           "from": ["skills", "attributes"]
         },
-        { "id": "only", "name": {"fr": "Seulement pour la spécialisation", "en": "Only for the specialization"} },
-        { "id": "level", "name": {"fr": "Niveau", "en": "Level"}, "type": "number", "max": 99 }
+        { "id": "only", "name": { "fr": "Seulement pour la spécialisation", "en": "Only for the specialization" } },
+        { "id": "level", "name": { "fr": "Niveau", "en": "Level" }, "type": "number", "max": 99 }
       ]
     },
     {
       "id": "weapons",
       "name": { "fr": "Armes et sorts", "en": "Weapons and spells" },
       "fields": [
-        { "id": "damage", "name": {"fr": "VD", "en": "DV"} },
-        { "id": "ranges", "name": {"fr": "Portées", "en": "Ranges"} },
+        { "id": "damage", "name": { "fr": "VD", "en": "DV" } },
+        { "id": "ranges", "name": { "fr": "Portées", "en": "Ranges" } },
         { "id": "notes", "name": "Notes" }
       ]
     },
@@ -255,12 +398,12 @@
       "id": "vehicles",
       "name": { "fr": "Véhicules et drones", "en": "Vehicles and drones" },
       "fields": [
-        { "id": "autopilot", "name": {"fr": "Autopilote", "en": "Autopilot"}, "type": "number", "max": 12 },
+        { "id": "autopilot", "name": { "fr": "Autopilote", "en": "Autopilot" }, "type": "number", "max": 12 },
         { "id": "structure", "name": "Structure", "type": "number", "max": 99 },
-        { "id": "plating", "name": {"fr": "Blindage", "en": "Armor"}, "type": "number", "max": 99 },
-        { "id": "handling", "name": {"fr": "Maniabilité", "en": "Handling"}, "type": "number", "max": 99 },
-        { "id": "speed", "name": {"fr": "Vitesse", "en": "Speed"}, "type": "number", "max": 99 },
-        { "id": "fittings", "name": {"fr": "Armes et options", "en": "Weapons and options"} },
+        { "id": "plating", "name": { "fr": "Blindage", "en": "Armor" }, "type": "number", "max": 99 },
+        { "id": "handling", "name": { "fr": "Maniabilité", "en": "Handling" }, "type": "number", "max": 99 },
+        { "id": "speed", "name": { "fr": "Vitesse", "en": "Speed" }, "type": "number", "max": 99 },
+        { "id": "fittings", "name": { "fr": "Armes et options", "en": "Weapons and options" } },
         {
           "id": "light-damage",
           "name": { "fr": "Dommages légers", "en": "Light damage" },
@@ -284,243 +427,93 @@
         }
       ]
     },
-    { "id": "gear", "name": {"fr": "Équipement", "en": "Gear"} },
-    { "id": "knowledge", "name": {"fr": "Connaissances", "en": "Knowledge"} },
-    { "id": "behaviors", "name": {"fr": "Comportements", "en": "Behaviors"} },
-    { "id": "quotes", "name": {"fr": "Répliques", "en": "Quotes"} }
+    { "id": "gear", "name": { "fr": "Équipement", "en": "Gear" } },
+    { "id": "knowledge", "name": { "fr": "Connaissances", "en": "Knowledge" } },
+    { "id": "behaviors", "name": { "fr": "Comportements", "en": "Behaviors" } },
+    { "id": "quotes", "name": { "fr": "Répliques", "en": "Quotes" } }
   ],
   "rolls": [
     {
       "id": "skill",
       "name": { "fr": "Attribut + compétence", "en": "Attribute + skill" },
       "dice": "pool",
-      "add": ["attributes", "skills"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["attributes", "skills"]
     },
     {
       "id": "planning-test",
       "name": { "fr": "Test de planification", "en": "Planning test" },
       "dice": "pool",
       "add": ["attributes", "skills"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      },
-      "gives": "planning"
+      "gives": { "planning": "if(complications >= 3, 0, hits)" }
     },
     {
       "id": "ranged-weapons-test",
       "name": { "fr": "Armes à distance", "en": "Ranged weapons" },
       "dice": "pool",
-      "add": ["agility", "ranged-weapons"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["agility", "ranged-weapons"]
     },
     {
       "id": "ranged-defense",
       "name": { "fr": "Défense à distance", "en": "Ranged defense" },
       "dice": "pool",
-      "add": ["agility", "athletics"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["agility", "athletics"]
     },
     {
       "id": "close-combat-test",
       "name": { "fr": "Combat rapproché", "en": "Close combat" },
       "dice": "pool",
-      "add": ["agility", "close-combat"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["agility", "close-combat"]
     },
     {
       "id": "athletics-test",
       "name": { "fr": "Athlétisme (force)", "en": "Athletics (strength)" },
       "dice": "pool",
-      "add": ["strength", "athletics"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["strength", "athletics"]
     },
-    {
-      "id": "stealth-test",
-      "name": { "fr": "Furtivité", "en": "Stealth" },
-      "dice": "pool",
-      "add": ["agility", "stealth"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "perception-test",
-      "name": "Perception",
-      "dice": "pool",
-      "add": ["logic", "perception"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "piloting-test",
-      "name": { "fr": "Pilotage", "en": "Piloting" },
-      "dice": "pool",
-      "add": ["agility", "piloting"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "influence-test",
-      "name": "Influence",
-      "dice": "pool",
-      "add": ["charisma", "influence"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "networking-test",
-      "name": { "fr": "Réseau", "en": "Networking" },
-      "dice": "pool",
-      "add": ["charisma", "networking"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
+    { "id": "stealth-test", "name": { "fr": "Furtivité", "en": "Stealth" }, "dice": "pool", "add": ["agility", "stealth"] },
+    { "id": "perception-test", "name": "Perception", "dice": "pool", "add": ["logic", "perception"] },
+    { "id": "piloting-test", "name": { "fr": "Pilotage", "en": "Piloting" }, "dice": "pool", "add": ["agility", "piloting"] },
+    { "id": "influence-test", "name": "Influence", "dice": "pool", "add": ["charisma", "influence"] },
+    { "id": "networking-test", "name": { "fr": "Réseau", "en": "Networking" }, "dice": "pool", "add": ["charisma", "networking"] },
     {
       "id": "electronics-test",
       "name": { "fr": "Électronique", "en": "Electronics" },
       "dice": "pool",
-      "add": ["logic", "electronics"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["logic", "electronics"]
     },
-    {
-      "id": "hacking-test",
-      "name": { "fr": "Piratage", "en": "Hacking" },
-      "dice": "pool",
-      "add": ["logic", "hacking"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "cybercombat",
-      "name": "Cybercombat",
-      "dice": "pool",
-      "add": ["willpower", "hacking"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
+    { "id": "hacking-test", "name": { "fr": "Piratage", "en": "Hacking" }, "dice": "pool", "add": ["logic", "hacking"] },
+    { "id": "cybercombat", "name": "Cybercombat", "dice": "pool", "add": ["willpower", "hacking"] },
     {
       "id": "engineering-test",
       "name": { "fr": "Ingénierie", "en": "Engineering" },
       "dice": "pool",
-      "add": ["logic", "engineering"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["logic", "engineering"]
     },
     {
       "id": "survival-test",
       "name": { "fr": "Survie, premiers soins", "en": "Survival, first aid" },
       "dice": "pool",
-      "add": ["logic", "survival"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["logic", "survival"]
     },
-    {
-      "id": "composure",
-      "name": { "fr": "Sang-froid", "en": "Composure" },
-      "dice": "pool",
-      "add": ["willpower", "survival"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
-    {
-      "id": "sorcery-test",
-      "name": { "fr": "Sorcellerie", "en": "Sorcery" },
-      "dice": "pool",
-      "add": ["willpower", "sorcery"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
-    },
+    { "id": "composure", "name": { "fr": "Sang-froid", "en": "Composure" }, "dice": "pool", "add": ["willpower", "survival"] },
+    { "id": "sorcery-test", "name": { "fr": "Sorcellerie", "en": "Sorcery" }, "dice": "pool", "add": ["willpower", "sorcery"] },
     {
       "id": "conjuring-logic",
       "name": { "fr": "Conjuration (Logique)", "en": "Conjuring (Logic)" },
       "dice": "pool",
-      "add": ["logic", "conjuring"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["logic", "conjuring"]
     },
     {
       "id": "conjuring-charisma",
       "name": { "fr": "Conjuration (Charisme)", "en": "Conjuring (Charisma)" },
       "dice": "pool",
-      "add": ["charisma", "conjuring"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["charisma", "conjuring"]
     },
     {
       "id": "astral-combat",
       "name": { "fr": "Combat astral", "en": "Astral combat" },
       "dice": "pool",
-      "add": ["willpower", "close-combat"],
-      "bonus": {
-        "name": { "fr": "Spécialisation", "en": "Specialization" },
-        "value": 2,
-        "from": { "list": "specializations", "trait": "skill" }
-      }
+      "add": ["willpower", "close-combat"]
     }
   ]
 }

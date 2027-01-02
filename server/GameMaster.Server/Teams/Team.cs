@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Table;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Teams;
 

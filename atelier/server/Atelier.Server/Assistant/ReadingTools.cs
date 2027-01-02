@@ -8,6 +8,7 @@ using Atelier.Server.Teams;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using MongoDB.Driver;
+using Viginti.Rules;
 
 namespace Atelier.Server.Assistant;
 

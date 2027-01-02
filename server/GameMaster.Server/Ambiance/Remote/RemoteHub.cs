@@ -16,6 +16,7 @@ using GameMaster.Server.Tarot;
 using GameMaster.Server.Teams;
 using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Ambiance.Remote;
 
@@ -272,8 +273,9 @@ public sealed class RemoteHub(
     public Task AskRoll(string[] characterIds, string rollId, int difficulty, bool hidden) =>
         TellErrors(() => Do(() => characters.Ask(characterIds, rollId, difficulty, hidden)));
     public void CancelAsk(string characterId) => characters.CancelAsk(characterId);
-    public Task RollInSecret(string diceId, int score, RollOptions options) =>
-        TellErrors(() => Do(() => characters.RollInSecret(diceId, score, options)));
+    public Prepared PrepareInSecret(string diceId, int score, Chosen chosen) => characters.PrepareInSecret(diceId, score, chosen);
+    public Task RollInSecret(string diceId, int score, Chosen chosen) =>
+        TellErrors(() => Do(() => characters.RollInSecret(diceId, score, chosen)));
     public Task HandOver(string personId) => TellErrors(() => Do(() => people.HandOver(personId)));
     public Task RemovePerson(string personId) => TellErrors(() => Do(() => people.Remove(personId)));
 

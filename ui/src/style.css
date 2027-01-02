@@ -1575,7 +1575,11 @@ a.vg-button {
   border-color: var(--brand-gold);
 }
 
-.risk-levels .vg-button {
+.sheet-editor .gauge-line small {
+  display: block;
+}
+
+.option-worth .vg-button {
   flex-direction: column;
   gap: 0;
   min-width: 0;

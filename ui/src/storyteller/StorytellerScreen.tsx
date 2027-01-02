@@ -289,6 +289,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               characters={characters}
               system={system}
               send={send}
+              ask={remote.ask}
               me={people.find((person) => person.gameMaster)?.id}
               noting={noting}
               counters={tools.counters}

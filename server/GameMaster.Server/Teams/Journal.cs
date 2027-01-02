@@ -3,6 +3,7 @@ using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Teams;
 

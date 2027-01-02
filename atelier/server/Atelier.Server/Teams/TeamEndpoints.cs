@@ -4,7 +4,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Atelier.Server.Data;
+using Atelier.Server.Systems;
 using MongoDB.Driver;
+using Viginti.Rules;
 
 namespace Atelier.Server.Teams;
 
@@ -39,8 +41,13 @@ public static partial class TeamEndpoints
                 team.Id, team.Name, team.Game, team.UpdatedAt, team.ReceivedAt, team.Characters, team.Campaigns))
             .ToListAsync(cancellation));
 
-        group.MapGet("/{id}", async (string id, AtelierDatabase database, CancellationToken cancellation) =>
-            await FindAsync(database, id, cancellation) is { } team ? Results.Text(team.File, "application/json") : Results.NotFound());
+        group.MapGet("/{id}", async (string id, AtelierDatabase database, SystemCatalog systems, CancellationToken cancellation) =>
+        {
+            if (await FindAsync(database, id, cancellation) is not { } team)
+                return Results.NotFound();
+            SystemPack? pack = await systems.FindAsync(team.Game, cancellation);
+            return Results.Text(pack is null ? team.File : Sheets.Complete(team.File, pack), "application/json");
+        });
 
         // To give it back to a table that has lost it.
         group.MapGet("/{id}/file", async (string id, AtelierDatabase database, CancellationToken cancellation) =>

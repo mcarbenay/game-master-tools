@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GameMaster.Server.Characters;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Extras;
 

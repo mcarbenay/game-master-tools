@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using Atelier.Server.Library;
 using Atelier.Server.Systems;
+using Viginti.Rules;
 
 namespace Atelier.Server.Exchange;
 
@@ -44,11 +45,10 @@ public static class CampaignFile
         // Checked first: the rest of a newer file may not have the expected shape.
         if (json.RootElement.TryGetProperty("format", out JsonElement format) && format.GetInt32() > CampaignContent.CurrentFormat)
             throw new CampaignFileException(Texts.Say($"Ce fichier vient d’une version plus récente de Viginti. Mets cet atelier à jour, puis réessaie."));
-        CampaignContent? content = json.Deserialize<CampaignContent>(options);
+        CampaignContent? content;
         try
         {
-            if (content?.System is { } system)
-                PackFile.Check(system);
+            content = json.Deserialize<CampaignContent>(options);
         }
         catch (PackException problem)
         {

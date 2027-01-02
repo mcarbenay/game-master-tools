@@ -1,6 +1,7 @@
 using Atelier.Server.Data;
 using Atelier.Server.Systems;
 using MongoDB.Driver;
+using Viginti.Rules;
 
 namespace Atelier.Server.Campaigns;
 

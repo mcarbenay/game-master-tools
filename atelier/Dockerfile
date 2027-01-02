@@ -12,10 +12,11 @@ RUN VITE_VERSION="$VERSION" npm run build -- --outDir /wwwroot
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
 WORKDIR /src
-COPY server/Atelier.Server/Atelier.Server.csproj ./
-RUN dotnet restore
-COPY server/Atelier.Server/ ./
-RUN dotnet publish --no-restore -c Release -o /app
+COPY server/Viginti.Rules/Viginti.Rules.csproj Viginti.Rules/
+COPY server/Atelier.Server/Atelier.Server.csproj Atelier.Server/
+RUN dotnet restore Atelier.Server
+COPY server/ ./
+RUN dotnet publish Atelier.Server --no-restore -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

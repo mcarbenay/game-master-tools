@@ -38,6 +38,8 @@ WebApplication app = builder.Build();
 await app.Services.GetRequiredService<AtelierDatabase>().CreateIndexesAsync();
 await app.Services.GetRequiredService<AtelierDatabase>().RenameGamesAsync();
 
+Viginti.Rules.Texts.IsEnglish = () => Texts.IsEnglish;
+
 // The page asks for the language chosen by the person.
 app.UseRequestLocalization(Texts.Languages);
 // A page names its own scripts: kept by the browser, it would bring back the look of an older version.

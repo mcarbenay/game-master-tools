@@ -4,6 +4,7 @@ using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Characters;
 
@@ -15,6 +16,7 @@ public sealed class CharacterTable
     private const int MaxEntries = 100;
     private const int MaxEntryText = 500;
     private const int MaxTeamPoints = 999;
+    private const int MaxPoints = 10_000;
 
     /// <summary>One for each player of a large table, when the game master asks everyone.</summary>
     private const int MaxLastRolls = 8;
@@ -158,8 +160,22 @@ public sealed class CharacterTable
     public void SetTrait(string characterId, string traitId, int value) => Change(characterId, (character, system) =>
     {
         TraitGroup group = system.Traits.FirstOrDefault(group => group.Traits.Any(trait => trait.Id == traitId)) ?? throw Unknown();
-        character.Traits[traitId] = Math.Clamp(value, group.Min, MaxOf(group, traitId, KindOf(system, character)));
+        SheetValues sheet = ValuesOf(system, null, character);
+        int wanted = Math.Clamp(value, group.Min, sheet.MaxOf(group, traitId));
+        // What follows a formula keeps following it: only the difference is the player's.
+        if (group.Traits.Find(trait => trait.Id == traitId) is { IsComputed: true } computed)
+            Adjust(character, traitId, wanted - sheet.ComputedTrait(computed));
+        else
+            character.Traits[traitId] = wanted;
     });
+
+    private static void Adjust(Character character, string id, int change)
+    {
+        if (change == 0)
+            character.Adjustments.Remove(id);
+        else
+            character.Adjustments[id] = change;
+    }
 
     public void SetKind(string characterId, string kindId) => Change(characterId, (character, system) =>
         character.Kind = system.Kinds?.Options.Find(kind => kind.Id == kindId)?.Id ?? throw Unknown());
@@ -170,9 +186,17 @@ public sealed class CharacterTable
         Change(characterId, (character, system) =>
         {
             Gauge gauge = system.Gauges.FirstOrDefault(gauge => gauge.Id == gaugeId) ?? throw Unknown();
-            GaugeState old = StateOf(gauge, character, KindOf(system, character));
+            SheetValues sheet = ValuesOf(system, null, character);
+            GaugeState old = sheet.StateOf(gauge);
             string before = Tell(gauge, old);
-            character.Gauges[gaugeId] = Complete(gauge, state with { Fresh = state.Fresh || state.Value > old.Value });
+            if (gauge.IsComputed && state.Max is { } max && max != old.Max)
+            {
+                Adjust(character, gaugeId, Math.Clamp(max, 1, gauge.Limit ?? MaxPoints) - sheet.ComputedMax(gauge));
+                sheet = ValuesOf(system, null, character);
+            }
+            // The value is the one asked for, even when it was the former maximum.
+            state = state with { Max = gauge.IsComputed ? null : state.Max, Fresh = state.Fresh || state.Value > old.Value };
+            character.Gauges[gaugeId] = sheet.Complete(gauge, state);
             string after = Tell(gauge, character.Gauges[gaugeId]);
             if (before != after && _teams.Read(all => all.GetValueOrDefault(TeamId ?? "")?.Characters.Contains(character)) == true)
                 told = () => _journal.Gauge(character, gauge, before, after);
@@ -180,36 +204,43 @@ public sealed class CharacterTable
         told?.Invoke();
     }
 
-    /// <summary>A blow: ticks the box of the wound that it causes, if it causes any.</summary>
+    /// <summary>A blow: ticks the box of the wound that it causes, if it causes any, or takes points away.</summary>
     public void TakeDamage(string characterId, string damageId, int value)
     {
         (string teamId, SystemPack system) = SystemOf(characterId);
         DamageType damage = system.Damage?.Find(one => one.Id == damageId) ?? throw Unknown();
-        int resists = _teams.Read(all => all.GetValueOrDefault(teamId)?.Characters.Find(one => one.Id == characterId) is { } character
-            ? damage.Add.Sum(TraitsOf(system, character).GetValueOrDefault)
-            : throw TeamStore.NoCharacter());
-        if (damage.Wounds.FindLast(wound => value > resists + wound.Over) is { } wound)
-            Give(characterId, system, wound.Gauge, 1);
+        value = Math.Clamp(value, 0, MaxPoints);
+        Dictionary<string, int> gives = _teams.Read(all =>
+        {
+            Team team = all[teamId];
+            SheetValues sheet = ValuesOf(system, team, team.Characters.Find(one => one.Id == characterId) ?? throw TeamStore.NoCharacter());
+            int resists = damage.Resists?.Read(sheet) ?? 0;
+            if (damage.Wounds is { } wounds)
+                return wounds.FindLast(wound => value > resists + wound.Over) is { } wound ? new Dictionary<string, int> { [wound.Gauge] = 1 } : [];
+            ScopeWith scope = new(sheet, new Dictionary<string, int> { [Names.Blow] = value, [Names.Resists] = resists });
+            return damage.Gives!.ToDictionary(gift => gift.Key, gift => gift.Value.Read(scope));
+        });
+        foreach ((string gauge, int count) in gives)
+            Give(characterId, system, gauge, count);
     }
 
-    /// <summary>Adds points, or ticks boxes. When they are all ticked, the next wound is.</summary>
+    /// <summary>Adds points or ticks boxes, or takes them away. What no longer fits goes to the next gauge, when there is one.</summary>
     private void Give(string characterId, SystemPack system, string gaugeId, int count)
     {
-        for (int i = 0; i < count; i++)
+        HashSet<string> full = [];
+        for (string? id = gaugeId; id is not null && count != 0 && full.Add(id);)
         {
-            List<string> chain = system.Damage?.Select(damage => damage.Wounds.ConvertAll(wound => wound.Gauge)).FirstOrDefault(gauges => gauges.Contains(gaugeId)) ?? [gaugeId];
-            foreach (string id in chain.SkipWhile(id => id != gaugeId))
+            Gauge gauge = system.Gauges.Find(one => one.Id == id)!;
+            GaugeState now = _teams.Read(all =>
             {
-                GaugeState now = _teams.Read(all =>
-                {
-                    Character character = all.Values.SelectMany(team => team.Characters).FirstOrDefault(one => one.Id == characterId) ?? throw TeamStore.NoCharacter();
-                    return StateOf(system.Gauges.Find(gauge => gauge.Id == id)!, character, KindOf(system, character));
-                });
-                if (now.Value >= now.Max)
-                    continue;
-                SetGauge(characterId, id, now with { Value = now.Value + 1 });
-                break;
-            }
+                Character character = all.Values.SelectMany(team => team.Characters).FirstOrDefault(one => one.Id == characterId) ?? throw TeamStore.NoCharacter();
+                return ValuesOf(system, null, character).StateOf(gauge);
+            });
+            int next = (int)Math.Clamp((long)now.Value + count, 0, now.Max ?? MaxPoints);
+            if (next != now.Value)
+                SetGauge(characterId, id, now with { Value = next });
+            count = count > 0 ? count - (next - now.Value) : 0;
+            id = gauge.Overflow;
         }
     }
 
@@ -288,102 +319,113 @@ public sealed class CharacterTable
             CancelAsk(characterId);
     }
 
+    /// <summary>What the player sees before the throw, with the values that go together.</summary>
+    public Prepared Prepare(Person person, RollRequest request)
+    {
+        SystemPack system = Require();
+        (Team team, Character character) = PlayedBy(person);
+        AskedRoll? asked = AskOf(system, character.Id);
+        return _teams.Read(_ => new DiceRoll(
+            system, ValuesOf(system, team, character), InputOf(system, team, character, request, asked?.RollId == request.RollId ? asked.Difficulty : null)).Prepare());
+    }
+
+    /// <summary>The same for the game master, who throws without any sheet.</summary>
+    /// <param name="score">The bonus, the score or the number of dice.</param>
+    public Prepared PrepareInSecret(string diceId, int score, Chosen chosen)
+    {
+        SystemPack system = Require();
+        return new DiceRoll(system, new SheetValues(system, Written.Empty), SecretOf(system, diceId, score, chosen)).Prepare();
+    }
+
     public RollAnswer Roll(Person person, RollRequest request)
     {
         SystemPack system = Require();
-        CharacterSheet sheet = SheetFor(person).Sheet ?? throw Unknown();
+        (Team team, Character character) = PlayedBy(person);
         LastRoll? last = null;
         if (request.Again)
         {
-            last = _last.GetValueOrDefault(sheet.Id) ?? throw Unknown();
+            last = _last.GetValueOrDefault(character.Id) ?? throw Unknown();
             request = last.Request with { Typed = request.Typed, Price = request.Price };
         }
         Roll roll = RollOf(system, request.RollId);
-        if (request.Picks.Count != roll.Add.Count || request.Picks.Where((id, index) => !roll.Add[index].From.Any(from => Offers(system, from, id))).Any())
-            throw Unknown();
-        int? limit = null;
-        if (roll.Limit is { } from && request.Limit is { } chosen)
-            limit = Offers(system, from, chosen) ? sheet.Traits[chosen] : throw Unknown();
-
         DiceMethod dice = system.Dice[roll.Dice];
-        int score = request.Picks.Sum(id => sheet.Traits.TryGetValue(id, out int value) ? value : sheet.Gauges[id].Value);
-        if (dice.Method != ReadingMethod.Under)
-            score += sheet.Penalty;
-        string? price = last is null ? null : dice.RerollWith ?? throw Unknown();
-        TeamGauge? shared = price is not null && request.Price is { } chosenPrice && chosenPrice != price
-            ? system.TeamGauges?.Find(gauge => gauge.Id == chosenPrice && gauge.StandsFor == price) ?? throw Unknown()
-            : null;
-        if (price is not null && (shared is null ? sheet.Gauges[price].Value : SheetFor(person).TeamGauges.GetValueOrDefault(shared.Id)) < 1)
-            throw new CampaignException(Texts.Say($"Il ne reste plus de points pour relancer."));
-        bool wasAsked = _asked.TryGetValue(sheet.Id, out (string RollId, int? Difficulty, bool Hidden) asked) && asked.RollId == roll.Id && last is null;
+        Rethrow? rethrow = last is null ? null : dice.Rethrow ?? throw Unknown();
+        string? price = rethrow is null ? null : request.Price ?? rethrow.With;
+        TeamGauge? shared = price == rethrow?.With ? null
+            : system.TeamGauges?.Find(gauge => gauge.Id == price && gauge.StandsFor == rethrow!.With) ?? throw Unknown();
+
+        bool wasAsked = _asked.TryGetValue(character.Id, out (string RollId, int? Difficulty, bool Hidden) asked) && asked.RollId == roll.Id && last is null;
         int? difficulty = wasAsked ? asked.Difficulty : last?.Difficulty;
         bool hidden = wasAsked ? asked.Hidden : last?.Hidden ?? false;
-        RollRule[] rules = [.. (system.Rules ?? []).Where(rule => Fits(rule, request, sheet))];
-        if (last is null)
+        (RollResult? result, NeededDie? next) = _teams.Read(_ =>
         {
-            difficulty += rules.Sum(rule => rule.Harder is { } harder ? sheet.Gauges[harder].Value : 0);
-            int least = rules.Sum(rule => rule.MinRisk is { } risk ? sheet.Gauges[risk].Value : 0);
-            if (request.Options.Risk < least)
-                request = request with { Options = request.Options with { Risk = least } };
-        }
-        (Reading? reading, NeededDie? next) = Dice.Throw(
-            dice, score, roll.Divide, limit, difficulty, request.Options, request.Typed, last?.Complications,
-            rules.Sum(rule => rule.Hits));
-        if (reading is null)
+            SheetValues sheet = ValuesOf(system, team, character);
+            if (price is not null && sheet.Value(price) < rethrow!.Cost)
+                throw new CampaignException(Texts.Say($"Il ne reste plus de points pour relancer."));
+            return new DiceRoll(system, sheet, InputOf(system, team, character, request, difficulty), last?.Result).Throw(request.Typed);
+        });
+        if (result is null)
             return new RollAnswer(null, next);
 
         if (wasAsked)
-            _asked.TryRemove(sheet.Id, out _);
-        List<Complication> troubles = last is null ? TroublesOf(dice, rules, reading.Complications) : [];
-        if (troubles.Count > 0)
-            reading = reading with { Note = $"{reading.Note} {string.Join(" ", troubles.Select(trouble => Tell(system, trouble)).Where(text => text.Length > 0))}".Trim() };
+            _asked.TryRemove(character.Id, out _);
         if (shared is not null)
-            ChangeTeamGauge(shared.Id, -1);
+            ChangeTeamGauge(shared.Id, -rethrow!.Cost);
         else if (price is not null)
-            SetGauge(sheet.Id, price, sheet.Gauges[price] with { Value = sheet.Gauges[price].Value - 1 });
-        if (dice.RerollWith is not null)
-            _last[sheet.Id] = new LastRoll(request, difficulty, hidden, reading.Complications, reading.Hits);
+            Give(character.Id, system, price, -rethrow!.Cost);
+        if (dice.Rethrow is not null)
+            _last[character.Id] = new LastRoll(request, difficulty, hidden, result);
         // A generic roll is better told by what was picked.
         string[] picked = [.. request.Picks.Where((_, index) => IsChoice(system, roll.Add[index])).Select(id => NameOf(system, id))];
         string name = picked.Length > 0 ? string.Join(", ", picked) : $"{roll.Name}";
-        JournalEntry entry = _journal.Roll(sheet.Name, name, reading with { ExpectedHidden = hidden }, secret: false);
-        foreach ((string gauge, int count) in troubles.SelectMany(trouble => trouble.Gives ?? []))
-            Give(sheet.Id, system, gauge, count);
-        if (roll.Gives is { } gives)
-            ChangeTeamGauge(gives, reading.Hits - (last?.Hits ?? 0));
-        Rolled?.Invoke(sheet.Id, roll.Id, reading);
+        JournalEntry entry = _journal.Roll(character.Name, name, result.Reading with { ExpectedHidden = hidden }, secret: false);
+        foreach ((string gauge, int count) in result.Since(last?.Result))
+        {
+            if (system.TeamGauges?.Exists(one => one.Id == gauge) == true)
+                ChangeTeamGauge(gauge, count);
+            else
+                Give(character.Id, system, gauge, count);
+        }
+        Rolled?.Invoke(character.Id, roll.Id, result.Reading);
         return new RollAnswer(entry with { Reading = entry.Reading.ForPlayers() }, null);
     }
 
-    private static bool Fits(RollRule rule, RollRequest request, CharacterSheet sheet) =>
-        rule.For?.Exists(id => id == request.RollId || request.Picks.Contains(id)) == true
-        && rule.Except?.Contains(request.RollId) != true
-        && (rule.When is not { } when || sheet.Traits[when.Trait] <= when.AtMost);
-
-    /// <summary>What the complications of a roll bring: the usual effect first, which its result already names.</summary>
-    private static List<Complication> TroublesOf(DiceMethod dice, IEnumerable<RollRule> rules, int count) => count <= 0 || dice.Risk is null
-        ? []
-        : [.. rules.Select(rule => rule.Complications).Prepend(dice.Risk.Complications).OfType<List<Complication>>()
-            .Where(all => all.Count > 0).Select(all => all[Math.Min(count, all.Count) - 1])];
-
-    private static string Tell(SystemPack system, Complication trouble)
+    /// <summary>The character that someone plays now, in the team being played.</summary>
+    private (Team Team, Character Character) PlayedBy(Person person)
     {
-        string points = string.Join(", ", (trouble.Gives ?? []).Where(gift => system.Gauges.Exists(gauge => gauge.Id == gift.Key && gauge.Type == GaugeType.Points))
-            .Select(gift => $"{NameOf(system, gift.Key)} +{gift.Value}"));
-        bool usual = system.Dice.Values.Any(dice => dice.Risk?.Complications.Contains(trouble) == true);
-        return string.Join(" ", new[] { usual ? "" : $"{trouble.Name}.", points.Length > 0 ? $"{points}." : "" }.Where(text => text.Length > 0));
+        string id = CharacterOf(person);
+        string teamId = RequireTeam();
+        return _teams.Read(all => all.GetValueOrDefault(teamId) is { } team && team.Characters.Find(one => one.Id == id) is { } character
+            ? (team, character)
+            : throw TeamStore.NoCharacter());
     }
+
+    private static RollInput InputOf(SystemPack system, Team team, Character character, RollRequest request, int? difficulty)
+    {
+        Roll roll = RollOf(system, request.RollId);
+        if (request.Picks.Count != roll.Add.Count || request.Picks.Where((id, index) => !roll.Add[index].From.Any(from => Offers(system, from, id))).Any())
+            throw Unknown();
+        SheetValues sheet = ValuesOf(system, team, character);
+        int? limit = roll.Limit is not { } limited || request.Limit is not { } chosen ? null
+            : Offers(system, limited, chosen) ? sheet.TraitOf(chosen) : throw Unknown();
+        return new RollInput(
+            system.Dice[roll.Dice], roll, request.Picks.Sum(id => (int)sheet.Value(id)), request.Picks, limit, difficulty, request.Chosen, ListsOf(system, character));
+    }
+
+    private static RollInput SecretOf(SystemPack system, string diceId, int score, Chosen chosen) => new(
+        system.Dice.GetValueOrDefault(diceId) ?? throw Unknown(), null, Math.Clamp(score, -1000, 1000), [], null, null, chosen,
+        new Dictionary<string, IReadOnlyList<SheetEntry>>());
 
     /// <summary>A roll of the game master, that nobody else hears about.</summary>
     /// <param name="score">The bonus, the score or the number of dice.</param>
-    public JournalEntry RollInSecret(string diceId, int score, RollOptions? options = null)
-    {
-        DiceMethod dice = Require().Dice.GetValueOrDefault(diceId) ?? throw Unknown();
-        (Reading? reading, _) = Dice.Throw(dice, Math.Clamp(score, -1000, 1000), 1, null, null, options ?? new RollOptions(), null);
-        return _journal.Roll(Texts.Say($"MJ"), Texts.Say($"Jet secret"), reading!, secret: true);
-    }
+    public JournalEntry RollInSecret(string diceId, int score, Chosen? chosen = null) =>
+        _journal.Roll(Texts.Say($"MJ"), Texts.Say($"Jet secret"), ThrowAlone(Require(), diceId, score, chosen), secret: true);
 
-    private sealed record LastRoll(RollRequest Request, int? Difficulty, bool Hidden, int Complications, int Hits);
+    /// <summary>Dice thrown for someone who has no sheet.</summary>
+    public static Reading ThrowAlone(SystemPack system, string diceId, int score, Chosen? chosen = null) =>
+        new DiceRoll(system, new SheetValues(system, Written.Empty), SecretOf(system, diceId, score, chosen ?? new Chosen())).Throw(null).Result!.Reading;
+
+    private sealed record LastRoll(RollRequest Request, int? Difficulty, bool Hidden, RollResult Result);
 
     private IReadOnlyList<OwnMedias> OwnOf(IEnumerable<Team> teams, Person person) =>
         [.. teams.OrderBy(team => team.Name, StringComparer.OrdinalIgnoreCase).SelectMany(team => team.Characters
@@ -411,38 +453,25 @@ public sealed class CharacterTable
     private AskedRoll? AskOf(SystemPack? system, string characterId) =>
         _asked.TryGetValue(characterId, out (string RollId, int? Difficulty, bool Hidden) asked)
             && system?.Rolls.FirstOrDefault(roll => roll.Id == asked.RollId) is { } waiting
-                ? new AskedRoll(waiting.Id, $"{waiting.Name}", asked.Hidden || system.Dice[waiting.Dice].Risk is null ? null : asked.Difficulty)
+                ? new AskedRoll(waiting.Id, $"{waiting.Name}", asked.Hidden || system.Dice[waiting.Dice].Difficulty?.Told != true ? null : asked.Difficulty)
                 : null;
 
     private CharacterSheet SheetOf(SystemPack system, Team team, Character character)
     {
-        Kind? kind = KindOf(system, character);
-        Dictionary<string, int> allTraits = TraitsOf(system, character);
-        Dictionary<string, GaugeState> allGauges = system.Gauges.ToDictionary(gauge => gauge.Id, gauge => StateOf(gauge, character, kind));
+        SheetValues values = ValuesOf(system, team, character);
         return new CharacterSheet(
-            character.Id, character.Name, character.Role, _teams.PlayersOf(character), allTraits, allGauges,
-            system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id),
-            ShownMedia.Of(team, character),
-            (system.Lists ?? []).ToDictionary(list => list.Id, list => (IReadOnlyList<SheetEntry>)[.. character.Lists.GetValueOrDefault(list.Id) ?? []]),
-            TokenStates.Of(team, character), kind?.Id);
+            character.Id, character.Name, character.Role, _teams.PlayersOf(character), values.Traits, values.Gauges, values.Penalty,
+            AskOf(system, character.Id), ShownMedia.Of(team, character), ListsOf(system, character), TokenStates.Of(team, character), values.Kind?.Id,
+            (system.Damage ?? []).ToDictionary(damage => damage.Id, damage => damage.Resists?.Read(values) ?? 0),
+            [.. (system.Rules ?? []).Where(rule => rule.For is null && rule.When?.Holds(values) != false).Select(rule => rule.Name.Fill(formula => formula.Read(values)))]);
     }
 
-    private static Kind? KindOf(SystemPack system, Character character) =>
-        system.Kinds?.Options.Find(kind => kind.Id == character.Kind) ?? system.Kinds?.Options[0];
+    private static Dictionary<string, IReadOnlyList<SheetEntry>> ListsOf(SystemPack system, Character character) =>
+        (system.Lists ?? []).ToDictionary(list => list.Id, list => (IReadOnlyList<SheetEntry>)[.. character.Lists.GetValueOrDefault(list.Id) ?? []]);
 
-    private static int MaxOf(TraitGroup group, string traitId, Kind? kind) => kind?.Max?.TryGetValue(traitId, out int max) == true ? max : group.Max;
-
-    private static Dictionary<string, int> TraitsOf(SystemPack system, Character character)
-    {
-        Kind? kind = KindOf(system, character);
-        return system.Traits.SelectMany(group => group.Traits.Select(trait => (group, trait))).ToDictionary(
-            one => one.trait.Id,
-            one => Math.Clamp(
-                character.Traits.GetValueOrDefault(one.trait.Id, one.trait.Start ?? one.group.Start), one.group.Min, MaxOf(one.group, one.trait.Id, kind)));
-    }
-
-    private static GaugeState StateOf(Gauge gauge, Character character, Kind? kind) => Complete(
-        gauge, character.Gauges.GetValueOrDefault(gauge.Id) ?? new GaugeState(kind?.Start?.TryGetValue(gauge.Id, out int start) == true ? start : gauge.Start));
+    /// <param name="team">Null when its points do not matter.</param>
+    private static SheetValues ValuesOf(SystemPack system, Team? team, Character character) => new(
+        system, new Written(character.Kind, character.Traits, character.Gauges, character.Adjustments, team?.Gauges ?? []));
 
     /// <summary>A state in words, for the journal.</summary>
     private static string Tell(Gauge gauge, GaugeState state) => gauge.Type switch
@@ -452,33 +481,6 @@ public sealed class CharacterTable
             .Where(wound => wound.Count > 0).Select(wound => $"{wound.Count} {wound.Name}")) is { Length: > 0 } wounds ? wounds : "0",
         _ when state.Max is null => $"{state.Value}",
         _ => $"{state.Value} / {state.Max}",
-    };
-
-    /// <summary>Also fits what an older version of the pack left there.</summary>
-    private static GaugeState Complete(Gauge gauge, GaugeState state)
-    {
-        int levels = gauge.Levels?.Count ?? 0;
-        switch (gauge.Type)
-        {
-            case GaugeType.Levels:
-                return new GaugeState(Math.Clamp(state.Value, 0, levels - 1));
-            case GaugeType.Wounds:
-                return new GaugeState(0, null, [.. Enumerable.Range(0, levels).Select(i => Math.Clamp(state.Counts?.ElementAtOrDefault(i) ?? 0, 0, 99))]);
-            default:
-                if (gauge.Max is not { } usual)
-                    return new GaugeState(Math.Clamp(state.Value, 0, 10_000));
-                int max = Math.Clamp(state.Max ?? usual, 1, gauge.Limit ?? 10_000);
-                int value = Math.Clamp(state.Value, 0, max);
-                return new GaugeState(value, max, Fresh: gauge.HindersAtFirst && state.Fresh && value > 0);
-        }
-    }
-
-    private static int PenaltyOf(Gauge gauge, GaugeState state) => gauge.Type switch
-    {
-        GaugeType.Levels => gauge.Levels![state.Value].Penalty,
-        GaugeType.Wounds => gauge.Levels!.Select((level, i) => level.Penalty * state.Counts![i]).Sum(),
-        GaugeType.Boxes when gauge.PenaltyEvery is { } every => -(state.Value / every),
-        _ => 0,
     };
 
     private void Change(string characterId, Action<Character, SystemPack> change)

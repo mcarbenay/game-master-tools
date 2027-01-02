@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/server/">
+    <Project Path="atelier/server/Viginti.Rules/Viginti.Rules.csproj" />
     <Project Path="server/GameMaster.Server/GameMaster.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">

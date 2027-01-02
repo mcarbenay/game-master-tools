@@ -13,10 +13,13 @@ public static class Texts
         SupportedUICultures = [new CultureInfo("fr"), new CultureInfo("en")],
     };
 
+    /// <summary>Whether the request being answered comes from someone who reads English.</summary>
+    public static bool IsEnglish => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+
     /// <summary>In the language of the request being answered.</summary>
     public static string Say(FormattableString text) => string.Format(
         CultureInfo.InvariantCulture,
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en"
+        IsEnglish
             ? InEnglish.GetValueOrDefault(text.Format, text.Format)
             : text.Format,
         text.GetArguments());
@@ -26,21 +29,6 @@ public static class Texts
         ["Un volume ou une puissance est hors limites."] = "A volume or a power is out of range.",
         ["La couleur n’est pas valide."] = "The colour is not valid.",
         ["Trop de sons."] = "Too many sounds.",
-        ["Ce pack vient d’une version plus récente de Viginti. Mets cet atelier à jour, puis réessaie."] = "This pack comes from a newer version of Viginti. Update this workshop, then try again.",
-        ["Ligne {0} : le fichier est mal écrit, ou il manque quelque chose. {1}"] = "Line {0}: the file is badly written, or something is missing. {1}",
-        ["Ligne {0}, « {1} » : cette valeur est inconnue ou mal écrite."] = "Line {0}, “{1}”: this value is unknown or badly written.",
-        ["ne va qu’avec des cases"] = "only goes with boxes",
-        ["« advantage » et « risk » ne vont qu’avec « pool »"] = "“advantage” and “risk” only go with “pool”",
-        ["une liste contient un élément vide"] = "a list contains an empty item",
-        ["la liste est trop longue"] = "the list is too long",
-        ["« {0} » n’est pas un groupe"] = "“{0}” is not a group",
-        ["doit valoir {0} avec « doubleOn » ou « botchOn »"] = "must be {0} with “doubleOn” or “botchOn”",
-        ["« {0} » sert déjà ailleurs"] = "“{0}” is already used elsewhere",
-        ["n’accepte que des lettres minuscules sans accent, des chiffres et des tirets"] = "only takes lower case letters without accents, digits and hyphens",
-        ["est vide ou trop long"] = "is empty or too long",
-        ["« {0} » n’existe pas dans ce pack"] = "“{0}” does not exist in this pack",
-        ["est absent ou hors limites"] = "is missing or out of range",
-        ["« {0} » : {1}."] = "“{0}”: {1}.",
         ["L’identifiant « {0} » est réservé."] = "The id “{0}” is reserved.",
         ["Cet atelier a déjà la version {0} de ce pack, plus récente que la version {1}."] = "This workshop already has version {0} of this pack, newer than version {1}.",
         ["La campagne « {0} » utilise ce pack."] = "The campaign “{0}” uses this pack.",

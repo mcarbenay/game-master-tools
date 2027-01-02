@@ -9,6 +9,7 @@ using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Teams;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Table;
 

@@ -78,6 +78,7 @@ builder.Services.AddSignalR(options => options.AddFilter<LockFilter>()).AddJsonP
 
 WebApplication app = builder.Build();
 app.Logger.LogInformation("Données : {Directory}", app.Services.GetRequiredService<SettingsStore>().DataDirectory);
+Viginti.Rules.Texts.IsEnglish = () => Texts.Language == Texts.English;
 Texts.Language = app.Services.GetRequiredService<SettingsStore>().Read(s => s.Language);
 app.Services.GetRequiredService<SoundLibrary>().Start();
 await app.Services.GetRequiredService<TableService>().StartAsync();

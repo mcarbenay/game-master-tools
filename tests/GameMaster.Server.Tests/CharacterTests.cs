@@ -8,6 +8,7 @@ using GameMaster.Server.Teams;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Viginti.Rules;
 using Xunit;
 
 namespace GameMaster.Server.Tests;
@@ -36,6 +37,7 @@ public sealed class CharacterTests : IAsyncDisposable
     [InlineData("cthulhu")]
     [InlineData("shadowrun")]
     [InlineData("shadowrun-anarchy")]
+    [InlineData("vingt-faces")]
     public async Task Every_roll_of_every_pack_can_be_made(string pack)
     {
         Person bob = await PlayAsync(pack);
@@ -43,7 +45,7 @@ public sealed class CharacterTests : IAsyncDisposable
         foreach (Roll roll in system.Rolls)
         {
             string[] picks = [.. roll.Add.Select(part => system.Traits.FirstOrDefault(group => group.Id == part.From[0])?.Traits[^1].Id ?? part.From[0])];
-            Assert.NotNull(Characters.Roll(bob, new RollRequest(roll.Id, picks, null, new RollOptions(), null)).Entry);
+            Assert.NotNull(Characters.Roll(bob, new RollRequest(roll.Id, picks, null, new Chosen(), null)).Entry);
         }
     }
 
@@ -57,16 +59,16 @@ public sealed class CharacterTests : IAsyncDisposable
         Characters.SetGauge(Characters.CharacterOf(bob), "wounds", new GaugeState(0, null, [2, 0, 1]));
         Assert.Equal(-3 - 2 - 5, Characters.SheetFor(bob).Sheet!.Penalty);
 
-        JournalEntry entry = Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(Bonus: 1), [6])).Entry!;
+        JournalEntry entry = Characters.Roll(bob, new RollRequest("perception", ["per", "awareness"], null, Chosen("bonus", 1), [6])).Entry!;
         Assert.Equal($"{2 + 20 - 10 + 1 + 6}", entry.Reading.Total);
-        Assert.Throws<CampaignException>(() => Characters.Roll(bob, new RollRequest("perception", ["per", "int"], null, new RollOptions(), null)));
+        Assert.Throws<CampaignException>(() => Characters.Roll(bob, new RollRequest("perception", ["per", "int"], null, new Chosen(), null)));
     }
 
     [Fact]
     public async Task What_the_game_master_keeps_secret_does_not_leave()
     {
         Person bob = await PlayAsync("ars-magica");
-        Characters.RollInSecret("stress", 4242);
+        Characters.RollInSecret("stress", 4242, new Chosen());
         Characters.Ask([Characters.CharacterOf(bob)], "perception", 4243, hidden: true);
 
         Assert.Equal("perception", Characters.SheetFor(bob).Sheet!.Ask!.RollId);
@@ -78,7 +80,7 @@ public sealed class CharacterTests : IAsyncDisposable
         Assert.True(Assert.Single(Characters.State.Journal).Secret);
 
         // The answer tells whether the difficulty was reached, and the request is over.
-        RollRequest request = new("perception", ["per", "awareness"], null, new RollOptions(), [6]);
+        RollRequest request = new("perception", ["per", "awareness"], null, new Chosen(), [6]);
         Reading reading = Characters.Roll(bob, request).Entry!.Reading;
         Assert.Equal(("Raté", null), (reading.Verdict, reading.Expected));
         Assert.Null(Characters.SheetFor(bob).Sheet!.Ask);
@@ -101,7 +103,7 @@ public sealed class CharacterTests : IAsyncDisposable
         Characters.SetTrait(id, "agility", 4);
         Characters.SetTrait(id, "stealth", 5);
         Characters.SetGauge(id, "anarchy", new GaugeState(1));
-        RollRequest request = new("stealth-test", ["agility", "stealth"], null, new RollOptions(Risk: 4), [0, 0, 2]);
+        RollRequest request = new("stealth-test", ["agility", "stealth"], null, Chosen("risk", 4), [0, 0, 2]);
         RollRequest again = request with { Typed = [3, 1], Again = true };
         Assert.Throws<CampaignException>(() => Characters.Roll(bob, again)); // nothing was thrown yet
 
@@ -185,7 +187,7 @@ public sealed class CharacterTests : IAsyncDisposable
     {
         Person bob = await PlayAsync("shadowrun-anarchy");
         Characters.SetTrait(Characters.CharacterOf(bob), skill, 8);
-        Reading reading = Characters.Roll(bob, new RollRequest(roll, [attribute, skill], null, new RollOptions(Risk: 4), [3, 0, ones])).Entry!.Reading;
+        Reading reading = Characters.Roll(bob, new RollRequest(roll, [attribute, skill], null, Chosen("risk", 4), [3, 0, ones])).Entry!.Reading;
         Assert.Contains(told, reading.Note);
         Assert.Equal((light, 0, incapacitated), Wounds(bob));
         Assert.Equal(anarchy, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value);
@@ -197,19 +199,19 @@ public sealed class CharacterTests : IAsyncDisposable
         Person bob = await PlayAsync("shadowrun-anarchy");
         string id = Characters.CharacterOf(bob);
         Characters.SetTrait(id, "hacking", 8);
-        RollRequest request = new("hacking-test", ["logic", "hacking"], null, new RollOptions(Risk: 2), [2, 0, 1]);
+        RollRequest request = new("hacking-test", ["logic", "hacking"], null, Chosen("risk", 2), [2, 0, 1]);
         Characters.Roll(bob, request);
         Characters.Roll(bob, request);
-        Characters.Roll(bob, request with { Options = new RollOptions(Risk: 4), Typed = [2, 0, 2] });
+        Characters.Roll(bob, request with { Chosen = Chosen("risk", 4), Typed = [2, 0, 2] });
         IReadOnlyDictionary<string, GaugeState> gauges = Characters.SheetFor(bob).Sheet!.Gauges;
         Assert.Equal((4, 1), (gauges["matrix-risk"].Value, gauges["matrix-threshold"].Value));
 
         Characters.Ask([id], "hacking-test", 2, hidden: false);
-        Reading reading = Characters.Roll(bob, request with { Options = new RollOptions(), Typed = [2, 0, 0] }).Entry!.Reading;
+        Reading reading = Characters.Roll(bob, request with { Chosen = Chosen("risk", 0), Typed = [2, 0, 0] }).Entry!.Reading;
         Assert.Equal("Il fallait 3 succès.", reading.Expected);
         Assert.Contains("9 dés, dont 4 de risque.", reading.Note);
         // Fighting there is not held back.
-        Assert.Contains("9 dés.", Characters.Roll(bob, new RollRequest("cybercombat", ["willpower", "hacking"], null, new RollOptions(), [2])).Entry!.Reading.Note);
+        Assert.Contains("9 dés.", Characters.Roll(bob, new RollRequest("cybercombat", ["willpower", "hacking"], null, Chosen("risk", 0), [2])).Entry!.Reading.Note);
     }
 
     [Theory]
@@ -223,7 +225,7 @@ public sealed class CharacterTests : IAsyncDisposable
         Person bob = await PlayAsync("shadowrun-anarchy");
         Characters.SetTrait(Characters.CharacterOf(bob), "essence", essence);
         Characters.SetTrait(Characters.CharacterOf(bob), skill, 8);
-        Assert.Equal(hits, Characters.Roll(bob, new RollRequest(roll, ["willpower", skill], null, new RollOptions(), [4])).Entry!.Reading.Total);
+        Assert.Equal(hits, Characters.Roll(bob, new RollRequest(roll, ["willpower", skill], null, Chosen("risk", 0), [4])).Entry!.Reading.Total);
     }
 
     [Fact]
@@ -233,13 +235,13 @@ public sealed class CharacterTests : IAsyncDisposable
         string id = Characters.CharacterOf(bob);
         Characters.SetTrait(id, "perception", 8);
         int Shared() => Characters.SheetFor(bob).TeamGauges.GetValueOrDefault("planning");
-        RollRequest plan = new("planning-test", ["logic", "perception"], null, new RollOptions(), [3]);
+        RollRequest plan = new("planning-test", ["logic", "perception"], null, Chosen("risk", 0), [3]);
         Characters.Roll(bob, plan);
         Assert.Equal(3, Shared());
         Characters.Roll(bob, plan with { Typed = [5], Again = true, Price = "planning" });
         Assert.Equal(3 - 1 + 2, Shared());
         Assert.Equal(4, Characters.SheetFor(bob).Sheet!.Gauges["anarchy"].Value); // untouched
-        Characters.Roll(bob, plan with { Options = new RollOptions(Risk: 4), Typed = [5, 0, 3] }); // a disaster
+        Characters.Roll(bob, plan with { Chosen = Chosen("risk", 4), Typed = [5, 0, 3] }); // a disaster
         Assert.Equal(4, Shared());
 
         Characters.ChangeTeamGauge("planning", -9);
@@ -311,6 +313,105 @@ public sealed class CharacterTests : IAsyncDisposable
         Assert.Equal(("Gautier le Roux", 3), (sheet.Name, sheet.Traits["str"]));
     }
 
+    [Fact]
+    public async Task What_is_calculated_follows_the_sheet_and_keeps_what_the_player_adds()
+    {
+        Person bob = await PlayAsync("cthulhu");
+        string id = Characters.CharacterOf(bob);
+        CharacterSheet Sheet() => Characters.SheetFor(bob).Sheet!;
+        Characters.SetTrait(id, "con", 60);
+        Characters.SetTrait(id, "siz", 70);
+        Assert.Equal(new GaugeState(13, 13), Sheet().Gauges["hit-points"]);
+        Characters.SetGauge(id, "hit-points", new GaugeState(13, 15));
+        Assert.Equal(new GaugeState(13, 15), Sheet().Gauges["hit-points"]);
+        Characters.SetTrait(id, "con", 80);
+        Assert.Equal(new GaugeState(13, 17), Sheet().Gauges["hit-points"]);
+
+        await InstallAsync(_application, "vingt-faces");
+        Characters.SetTrait(id, "dex", 17);
+        Characters.SetTrait(id, "stealth-training", 2);
+        Characters.SetTrait(id, "level", 5);
+        Assert.Equal((3, 3, 9, 13), (Sheet().Traits["dex-mod"], Sheet().Traits["proficiency"], Sheet().Traits["stealth"], Sheet().Traits["armor"]));
+        Characters.SetTrait(id, "armor", 15); // a shield
+        Characters.SetTrait(id, "dex", 12);
+        Assert.Equal((13, 7), (Sheet().Traits["armor"], Sheet().Traits["stealth"]));
+    }
+
+    [Fact]
+    public async Task A_game_that_nobody_thought_of_only_needs_a_pack()
+    {
+        Person bob = await PlayAsync("vingt-faces");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "dex", 16);
+        Characters.SetTrait(id, "con", 14);
+        Characters.SetTrait(id, "level", 3);
+        int Hp() => Characters.SheetFor(bob).Sheet!.Gauges["hp"].Value;
+        RollRequest attack = new("attack", ["dex-mod", "proficiency"], null, new Chosen(), [12]);
+        Assert.Equal(("17", ""), Read(attack));
+        Assert.Equal(("25", "Réussite critique"), Read(attack with { Chosen = Chosen("advantage", 1), Typed = [4, 20] }));
+        Assert.Equal(("6", "Échec critique"), Read(attack with { Chosen = Chosen("advantage", -1), Typed = [18, 1] }));
+        Assert.Equal(("8", "Réussite partielle"), Read(new RollRequest("stunt", ["dex-mod"], null, new Chosen(), [1, 4])));
+
+        Assert.Equal(24, Hp());
+        Characters.TakeDamage(id, "hit", 15);
+        Characters.TakeDamage(id, "halved", 7);
+        Assert.Equal(6, Hp());
+        // A quarter of them left: the dice follow.
+        Prepared prepared = Characters.Prepare(bob, attack);
+        Assert.Equal(("Mal en point : désavantage d’office", -1, 5), (Assert.Single(prepared.Rules), prepared.Choices[0].Value, prepared.Score));
+        Assert.NotNull(Characters.Roll(bob, attack).Next);
+        Characters.Roll(bob, new RollRequest("rest", ["con-mod"], null, new Chosen(), [5]));
+        Assert.Equal(13, Hp());
+        Characters.TakeDamage(id, "hit", 99);
+        Assert.Equal(0, Hp());
+
+        (string, string) Read(RollRequest request) => Characters.Roll(bob, request).Entry!.Reading is var reading ? (reading.Total, reading.Verdict) : default;
+    }
+
+    [Fact]
+    public async Task The_phone_learns_what_the_choices_are_worth()
+    {
+        Person bob = await PlayAsync("shadowrun-anarchy");
+        string id = Characters.CharacterOf(bob);
+        Characters.SetTrait(id, "agility", 4);
+        Characters.SetTrait(id, "stealth", 5);
+        Characters.SetEntry(id, "assets", new SheetEntry("", "Cape", new Dictionary<string, string> { ["reduction"] = "1", ["applies"] = "stealth", ["only"] = "la nuit" }));
+        Characters.SetEntry(id, "assets", new SheetEntry("", "Lunettes", new Dictionary<string, string> { ["reduction"] = "1", ["applies"] = "perception" }));
+        Characters.Ask([id], "stealth-test", 3, hidden: false);
+        RollRequest request = new("stealth-test", ["agility", "stealth"], null, new Chosen(), null);
+        Prepared prepared = Characters.Prepare(bob, request);
+        Assert.Equal((9, 3), (prepared.Score, prepared.Difficulty));
+        PreparedLine cape = Assert.Single(prepared.Choices.Single(choice => choice.Id == "reduction").Lines);
+        Assert.Equal(("Cape", 1, "la nuit", false), (cape.Name, cape.Value, cape.Only, cape.Ticked));
+        PreparedChoice risk = prepared.Choices.Single(choice => choice.Id == "risk");
+        Assert.Equal((2, 1, 9), (risk.Value, risk.Option, risk.Max));
+        Assert.Equal([1, 2, 4, 6], risk.Options);
+
+        // What helps makes the same risk worth more dice.
+        Chosen helped = new(Lines: new Dictionary<string, IReadOnlyList<string>> { ["reduction"] = [cape.Id] });
+        prepared = Characters.Prepare(bob, request with { Chosen = helped });
+        Assert.Equal((1, 5), (prepared.Choices.Single(choice => choice.Id == "reduction").Value, prepared.Choices.Single(choice => choice.Id == "risk").Value));
+        Characters.Ask([id], "stealth-test", 3, hidden: true);
+        Assert.Null(Characters.Prepare(bob, request).Difficulty);
+        for (int i = 0; i < 20; i++)
+            Characters.RollInSecret("pool", 30, Chosen("risk", 30));
+        Assert.DoesNotContain(Characters.State.Journal, entry => entry.Reading.Note.Contains("Anarchy")); // no sheet receives it
+        Assert.DoesNotContain(Characters.PrepareInSecret("pool", 8, new Chosen()).Choices, choice => choice.Id == "specialty");
+    }
+
+    [Fact]
+    public async Task A_campaign_with_rules_from_before_the_formulas_keeps_everything_but_its_rules()
+    {
+        Person bob = await PlayAsync("ars-magica");
+        await InstallAsync(_application, "ars-magica", """{"format":3,"id":"ars-magica","version":2,"dice":{"stress":{"method":"sum"}}}""");
+        Assert.Null(Characters.System);
+        await Assert.ThrowsAsync<CampaignException>(() => InstallAsync(_application, "ars-magica", """{"format":99}"""));
+        await InstallAsync(_application, "ars-magica");
+        Assert.Equal("Gautier", Characters.SheetFor(bob).Sheet!.Name);
+    }
+
+    private static Chosen Chosen(string choice, int value) => new(new Dictionary<string, int> { [choice] = value });
+
     private WebApplicationFactory<Program> Start() =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host => host.UseSetting("donnees", _data.Path));
 
@@ -326,10 +427,10 @@ public sealed class CharacterTests : IAsyncDisposable
         return bob;
     }
 
-    private static async Task InstallAsync(WebApplicationFactory<Program> application, string pack)
+    private static async Task InstallAsync(WebApplicationFactory<Program> application, string pack, string? system = null)
     {
-        string system = await File.ReadAllTextAsync(
-            Path.Combine(AppContext.BaseDirectory, "Packs", $"{pack}.json"), Cancellation);
+        system ??= PackFile.Write(PackFile.Read(await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Packs", $"{pack}.json"), Cancellation)));
         using MemoryStream file = new();
         await using (ZipArchive archive = new(file, ZipArchiveMode.Create, leaveOpen: true))
         {

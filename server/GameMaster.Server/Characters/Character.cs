@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Teams;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Characters;
 
@@ -31,6 +32,9 @@ public sealed class Character
     /// <summary>By gauge id.</summary>
     public Dictionary<string, GaugeState> Gauges { get; set; } = [];
 
+    /// <summary>What the player added to the traits and to the maximums that follow a formula, by id of the trait or of the gauge.</summary>
+    public Dictionary<string, int> Adjustments { get; set; } = [];
+
     /// <summary>What was written in each list, by list id.</summary>
     public Dictionary<string, List<SheetEntry>> Lists { get; set; } = [];
 
@@ -58,29 +62,20 @@ public sealed class Character
         ?? Medias.Find(media => media.Kind == MediaKind.Image);
 }
 
-/// <param name="Value">The points, the rank of the level, or the boxes ticked.</param>
-/// <param name="Max">Null for that of the pack, or when there is none.</param>
-/// <param name="Counts">How many wounds of each level.</param>
-/// <param name="Fresh">A box was just ticked, and its player has not said yet that the effect is over.</param>
-public sealed record GaugeState(int Value, int? Max = null, IReadOnlyList<int>? Counts = null, bool Fresh = false);
-
-/// <summary>A line of a list: a weapon, a contact…</summary>
-/// <param name="Id">Empty for a new one.</param>
-/// <param name="Values">By field id. A trait is its id. A field left empty is not there.</param>
-public sealed record SheetEntry(string Id, string Name, IReadOnlyDictionary<string, string> Values);
-
 /// <summary>A sheet with every value filled in, for its player and for the game master.</summary>
 /// <param name="Penalty">What the gauges take away from the rolls.</param>
 /// <param name="Ask">The roll the game master waits for, or null.</param>
 /// <param name="States">What helps or hinders them, until the game master takes it away.</param>
 /// <param name="Kind">Null when the game has none.</param>
+/// <param name="Resists">What resists each kind of damage, by its id.</param>
+/// <param name="Reminders">Rules that touch no roll, but are good to know.</param>
 public sealed record CharacterSheet(
     string Id, string Name, string Role, IReadOnlyList<PlayerRef> Players,
     IReadOnlyDictionary<string, int> Traits, IReadOnlyDictionary<string, GaugeState> Gauges, int Penalty, AskedRoll? Ask,
     IReadOnlyList<ShownMedia> Medias, IReadOnlyDictionary<string, IReadOnlyList<SheetEntry>> Lists,
-    IReadOnlyList<TokenState> States, string? Kind = null);
+    IReadOnlyList<TokenState> States, string? Kind, IReadOnlyDictionary<string, int> Resists, IReadOnlyList<string> Reminders);
 
-/// <param name="Difficulty">Only when the player needs it to choose their risk, and when it is not hidden.
+/// <param name="Difficulty">Only when the player must know it to choose, and when it is not hidden.
 /// In the other games, the players learn it with the result.</param>
 public sealed record AskedRoll(string RollId, string Name, int? Difficulty = null);
 
@@ -130,12 +125,12 @@ public sealed record PublicRoll(string Id, string Who, string Roll, string Total
     IReadOnlyList<ThrownDie>? Thrown = null);
 
 /// <param name="Picks">One trait for each part of the roll, in order.</param>
-/// <param name="Limit">The trait that limits the hits, when the roll leaves the choice.</param>
+/// <param name="Limit">The trait that limits the result, when the roll leaves the choice.</param>
 /// <param name="Typed">What was read on real dice so far, or null for the dice of the application.</param>
-/// <param name="Again">Throws all the dice of the last roll again, against a point of a gauge. Only <paramref name="Typed"/> and <paramref name="Price"/> then count.</param>
+/// <param name="Again">Throws all the dice of the last roll again, against some points of a gauge. Only <paramref name="Typed"/> and <paramref name="Price"/> then count.</param>
 /// <param name="Price">The gauge that pays for it. Null for that of the character.</param>
 public sealed record RollRequest(
-    string RollId, IReadOnlyList<string> Picks, string? Limit, RollOptions Options, IReadOnlyList<int>? Typed, bool Again = false,
+    string RollId, IReadOnlyList<string> Picks, string? Limit, Chosen Chosen, IReadOnlyList<int>? Typed, bool Again = false,
     string? Price = null);
 
 /// <summary>Either the result, or the next real die to throw.</summary>

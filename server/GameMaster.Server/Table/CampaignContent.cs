@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Table;
 
@@ -24,7 +26,7 @@ public sealed partial record CampaignContent(
     IReadOnlyList<CampaignContent.Media> Medias,
     IReadOnlyList<CampaignContent.LoreEntry>? Lore = null,
     IReadOnlyList<CampaignContent.Map>? Maps = null,
-    SystemPack? System = null,
+    [property: JsonConverter(typeof(CampaignPackConverter))] SystemPack? System = null,
     IReadOnlyList<CampaignContent.MapItem>? MapItems = null)
 {
     public const string FileName = "campagne.json";
@@ -142,6 +144,10 @@ public sealed partial record CampaignContent(
                 && (content.Maps ?? []).All(map => map is { Columns: > 0, Rows: > 0 })
                 && (content.MapItems ?? []).All(item => ItemShape.IsValid(item.Shape)))
                 return content;
+        }
+        catch (PackException problem)
+        {
+            throw new CampaignException(Texts.Say($"Le système de jeu de cette campagne ne peut pas être lu. {problem.Message}"));
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
         {

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using Atelier.Server.Systems;
+using Viginti.Rules;
 
 namespace Atelier.Server.Tests;
 
@@ -50,10 +51,15 @@ public sealed class SystemTests(AtelierFixture atelier)
     [Theory]
     [InlineData("\"rolls\"", "\"rols\"", "rols")]
     [InlineData("\"str\"]", "\"force\"]", "« rolls[0].add[0] » : « force » n’existe pas")]
-    [InlineData("\"die\": 20", "\"die\": 1", "« dice.d20.die »")]
-    [InlineData("\"die\": 20", "\"die\": \"vingt\"", "dice.d20.die")]
+    [InlineData("\"die\": 20", "\"die\": 1", "« dice.d20.throws[0].die »")]
+    [InlineData("\"die\": 20", "\"die\": \"vingt\"", "dice.d20.throws[0].die")]
     [InlineData("\"type\": \"points\"", "\"type\": \"vies\"", "gauges[0].type")]
-    [InlineData("\"format\": 1", "\"format\": 4", "version plus récente")]
+    [InlineData("\"format\": 4", "\"format\": 5", "version plus récente")]
+    [InlineData("\"format\": 4", "\"format\": 3", "ancien format")]
+    [InlineData("\"total\": \"", "\"total\": \"2 * (", "« dice.d20.total » : la formule n’est pas finie")]
+    [InlineData("\"start\": 8", "\"start\": \"force\"", "« gauges[0].start » : « force » n’existe pas")]
+    [InlineData("\"start\": 8", "\"start\": \"hp + 1\"", "« hp » dépend de lui-même")]
+    [InlineData("\"die\": 20", "\"die\": 20, \"count\": \"sum(d20)\"", "« d20 » n’est pas encore lancé")]
     [InlineData("\"id\": \"hp\"", "\"id\": \"str\"", "« str » sert déjà")]
     [InlineData("\"gauges\": [", "\"gauges\": [null, ", "élément vide")]
     [InlineData("\"name\": \"Essai\",", "", "name")]
@@ -69,24 +75,27 @@ public sealed class SystemTests(AtelierFixture atelier)
     }
 
     [Theory]
-    [InlineData("\"start\": 1, \"reductionFrom\"", "\"start\": 9, \"reductionFrom\"", "« dice.pool.risk.start »")]
-    [InlineData("\"rerollWith\": \"anarchy\"", "\"rerollWith\": \"light\"", "« dice.pool.rerollWith »")]
-    [InlineData("\"advantage\": 1", "\"advantage\": 2", "« dice.pool.advantage »")]
-    [InlineData("\"dice\": [6, 10, 13]", "\"dice\": [6, 10, 13, 15, 17]", "« dice.pool.risk.levels[3].dice »")]
-    [InlineData("\"trait\": \"applies\"", "\"trait\": \"effect\"", "« dice.pool.risk.reductionFrom.trait »")]
-    [InlineData("\"list\": \"specializations\"", "\"list\": \"weapon\"", "« rolls[0].bonus.from.list »")]
+    [InlineData("\"usual\": 1", "\"usual\": 9", "« dice.pool.choices[3].usual »")]
+    [InlineData("\"with\": \"anarchy\"", "\"with\": \"light\"", "« dice.pool.rethrow.with »")]
+    [InlineData("\"keep\": [\"ones\"", "\"keep\": [\"twos\"", "« dice.pool.rethrow.keep »")]
+    [InlineData("5 - advantage", "5 - avantage", "« dice.pool.values.threshold » : « avantage » n’existe pas")]
+    [InlineData("count(risky = 1)", "count(risqué = 1)", "« dice.pool.values.ones » : « é »")]
+    [InlineData("\"value\": \"reduction\"", "\"value\": \"effect\"", "« dice.pool.choices[2].from.value »")]
+    [InlineData("\"trait\": \"applies\"", "\"trait\": \"effect\"", "« dice.pool.choices[2].from.trait »")]
+    [InlineData("\"list\": \"specializations\"", "\"list\": \"weapon\"", "« dice.pool.choices[0].from.list »")]
     [InlineData("\"from\": [\"skills\"]", "\"from\": [\"talents\"]", "« lists[1].fields[0].from »")]
     [InlineData("\"strength\": 6", "\"stregth\": 6", "« kinds.options[4].max »")]
     [InlineData("\"start\": { \"anarchy\"", "\"start\": { \"strength\"", "« kinds.options[0].start »")]
     [InlineData("\"standsFor\": \"anarchy\"", "\"standsFor\": \"light\"", "« teamGauges[0].standsFor »")]
     [InlineData("\"gauge\": \"severe\", \"over\": 3", "\"gauge\": \"severe\", \"over\": 0", "« damage[0].wounds[1].over »")]
-    [InlineData("\"gives\": { \"light\": 1", "\"gives\": { \"lihgt\": 1", "« rules[0].complications[1].gives »")]
-    [InlineData("\"minRisk\": \"matrix-risk\"", "\"minRisk\": \"light\"", "« rules[2].minRisk »")]
-    [InlineData("\"trait\": \"essence\", \"atMost\": 1", "\"trait\": \"anarchy\", \"atMost\": 1", "« rules[5].when.trait »")]
-    [InlineData("\"gives\": \"planning\"", "\"gives\": \"anarchy\"", "« rolls[1].gives »")]
+    [InlineData("\"resists\": \"firewall\"", "\"resists\": \"firewal\"", "« damage[2].resists »")]
+    [InlineData("\"gives\": { \"light\": 1", "\"gives\": { \"lihgt\": 1", "« rules[2].notes[1].gives »")]
+    [InlineData("\"least-risk\": \"matrix-risk\"", "\"least-riks\": \"matrix-risk\"", "« rules[4].add")]
+    [InlineData("essence <= 1", "essense <= 1", "« rules[7].when »")]
+    [InlineData("\"gives\": { \"planning\"", "\"gives\": { \"stealth\"", "« rolls[1].gives »")]
     [InlineData("\"over\": [\"structure\", \"plating\"]", "\"over\": [\"structure\", \"fittings\"]", "« lists[4].fields[6].over »")]
-    [InlineData("\"only\": \"only\"", "\"only\": \"level\"", "« dice.pool.risk.reductionFrom.only »")]
-    public async Task A_mistake_about_risk_or_lists_is_located(string before, string after, string expected)
+    [InlineData("\"only\": \"only\"", "\"only\": \"level\"", "« dice.pool.choices[2].from.only »")]
+    public async Task A_mistake_in_a_long_pack_is_located(string before, string after, string expected)
     {
         string json = await _client.GetStringAsync("/api/systems/shadowrun-anarchy/file", Cancellation);
         Assert.Equal(json, PackFile.WriteForPeople(PackFile.Read(json)));
@@ -97,8 +106,25 @@ public sealed class SystemTests(AtelierFixture atelier)
     }
 
     [Fact]
-    public void An_ordinary_pack_can_still_be_read_by_an_older_workshop() =>
-        Assert.DoesNotMatch("hinders|advantage|risk|rerollWith|lists|bonus\"|kinds|teamGauges|damage|rules|limit|gives", PackFile.Write(PackFile.Read(Pack())));
+    public void A_pack_cannot_ask_for_endless_calculations()
+    {
+        string Chain(int length) => string.Join(", ", Enumerable.Range(1, length).Select(i => $$"""{ "id": "t{{i}}", "name": "T", "start": "t{{i - 1}} + 1" }"""));
+        string With(int length) => Pack().Replace("\"traits\": [{ \"id\": \"str\"", $$""" "traits": [{ "id": "t0", "name": "T" }, {{Chain(length)}}, { "id": "str" """);
+        Assert.NotNull(PackFile.Read(With(20)));
+        Assert.Contains("trop de calculs", Assert.Throws<PackException>(() => PackFile.Read(With(200))).Message);
+    }
+
+    [Fact]
+    public async Task The_examples_of_the_guide_can_be_imported()
+    {
+        string example = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "vingt-faces.json"), Cancellation);
+        string guide = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "PACKS.md"), Cancellation);
+        foreach (string json in new[] { example, guide.Split("```jsonc")[1].Split("```")[0] })
+        {
+            HttpResponseMessage answer = await ImportAsync(json.Replace("\"vingt-faces\"", $"\"{_id}\"").Replace("\"mon-jeu\"", $"\"{_id}-2\""));
+            Assert.True(answer.IsSuccessStatusCode, await answer.Content.ReadAsStringAsync(Cancellation));
+        }
+    }
 
     [Fact]
     public void A_pack_survives_being_written_and_read()
@@ -115,10 +141,10 @@ public sealed class SystemTests(AtelierFixture atelier)
     private async Task<JsonNode?> FindAsync() => (await ListAsync()).SingleOrDefault(system => (string?)system!["id"] == _id);
 
     private string Pack() => $$"""
-        { "format": 1, "id": "{{_id}}", "version": 1, "name": "Essai",
+        { "format": 4, "id": "{{_id}}", "version": 1, "name": "Essai",
           "traits": [{ "id": "abilities", "name": "Abilities", "max": 20, "traits": [{ "id": "str", "name": { "fr": "Force", "en": "Strength" } }] }],
           "gauges": [{ "id": "hp", "name": "PV", "type": "points", "start": 8, "max": 8 }], // Comments are welcome.
-          "dice": { "d20": { "name": "D20", "method": "sum", "die": 20 } },
+          "dice": { "d20": { "name": "D20", "throws": [{ "id": "d20", "die": 20 }], "total": "sum(d20) + score", "outcomes": [{ "name": "" }] } },
           "rolls": [{ "id": "check", "name": "Test", "dice": "d20", "add": ["str"] }] }
         """;
 }

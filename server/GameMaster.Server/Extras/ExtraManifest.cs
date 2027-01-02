@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Table;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Extras;
 

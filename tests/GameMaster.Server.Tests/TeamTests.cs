@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
+using Viginti.Rules;
 using Xunit;
 
 namespace GameMaster.Server.Tests;
@@ -178,7 +179,7 @@ public sealed class TeamTests : IAsyncDisposable
         string gautier = Characters.CharacterOf(Bob);
         Characters.SetGauge(gautier, "wounds", new GaugeState(0, null, [1, 0, 0]));
         Characters.SetGauge(gautier, "wounds", new GaugeState(0, null, [2, 0, 0]));
-        Characters.Roll(Bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(), [6]));
+        Characters.Roll(Bob, new RollRequest("perception", ["per", "awareness"], null, new Chosen(), [6]));
         Characters.RollInSecret("stress", 3);
         Journal.Note(Ada, "Le curé ment.", secret: true);
         Journal.Note(Bob, " On a trouvé la cloche. ", secret: false);
@@ -219,7 +220,7 @@ public sealed class TeamTests : IAsyncDisposable
     {
         await PlayAsync();
         Characters.Create(Bob, "Gautier");
-        Characters.Roll(Bob, new RollRequest("perception", ["per", "awareness"], null, new RollOptions(), [6]));
+        Characters.Roll(Bob, new RollRequest("perception", ["per", "awareness"], null, new Chosen(), [6]));
         _clock.Forward(TimeSpan.FromSeconds(20));
         Assert.InRange(Assert.Single(Characters.LastRolls).Age, 20, 25); // the clock of the test keeps running
     }

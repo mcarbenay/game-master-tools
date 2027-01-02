@@ -1,7 +1,7 @@
 {
-  "format": 1,
+  "format": 4,
   "id": "ars-magica",
-  "version": 2,
+  "version": 3,
   "name": "Ars Magica 5e",
   "groups": [
     { "id": "magi", "name": { "fr": "Mages", "en": "Magi" } },
@@ -18,12 +18,12 @@
       "traits": [
         { "id": "int", "name": "Intelligence" },
         { "id": "per", "name": "Perception" },
-        { "id": "str", "name": {"fr": "Force", "en": "Strength"} },
-        { "id": "sta", "name": {"fr": "Énergie", "en": "Stamina"} },
-        { "id": "pre", "name": {"fr": "Présence", "en": "Presence"} },
+        { "id": "str", "name": { "fr": "Force", "en": "Strength" } },
+        { "id": "sta", "name": { "fr": "Énergie", "en": "Stamina" } },
+        { "id": "pre", "name": { "fr": "Présence", "en": "Presence" } },
         { "id": "com", "name": "Communication" },
-        { "id": "dex", "name": {"fr": "Dextérité", "en": "Dexterity"} },
-        { "id": "qik", "name": {"fr": "Vivacité", "en": "Quickness"} }
+        { "id": "dex", "name": { "fr": "Dextérité", "en": "Dexterity" } },
+        { "id": "qik", "name": { "fr": "Vivacité", "en": "Quickness" } }
       ]
     },
     {
@@ -33,36 +33,36 @@
       "max": 20,
       "start": 0,
       "traits": [
-        { "id": "area-lore", "name": {"fr": "Connaissance d’une région", "en": "Area Lore"} },
-        { "id": "athletics", "name": {"fr": "Athlétisme", "en": "Athletics"} },
-        { "id": "awareness", "name": {"fr": "Vigilance", "en": "Awareness"} },
-        { "id": "bargain", "name": {"fr": "Marchandage", "en": "Bargain"} },
-        { "id": "bows", "name": {"fr": "Arcs", "en": "Bows"} },
-        { "id": "brawl", "name": {"fr": "Bagarre", "en": "Brawl"} },
-        { "id": "carouse", "name": {"fr": "Festoyer", "en": "Carouse"} },
-        { "id": "charm", "name": {"fr": "Charme", "en": "Charm"} },
-        { "id": "chirurgy", "name": {"fr": "Chirurgie", "en": "Chirurgy"} },
+        { "id": "area-lore", "name": { "fr": "Connaissance d’une région", "en": "Area Lore" } },
+        { "id": "athletics", "name": { "fr": "Athlétisme", "en": "Athletics" } },
+        { "id": "awareness", "name": { "fr": "Vigilance", "en": "Awareness" } },
+        { "id": "bargain", "name": { "fr": "Marchandage", "en": "Bargain" } },
+        { "id": "bows", "name": { "fr": "Arcs", "en": "Bows" } },
+        { "id": "brawl", "name": { "fr": "Bagarre", "en": "Brawl" } },
+        { "id": "carouse", "name": { "fr": "Festoyer", "en": "Carouse" } },
+        { "id": "charm", "name": { "fr": "Charme", "en": "Charm" } },
+        { "id": "chirurgy", "name": { "fr": "Chirurgie", "en": "Chirurgy" } },
         { "id": "concentration", "name": "Concentration" },
-        { "id": "craft", "name": {"fr": "Artisanat", "en": "Craft"} },
-        { "id": "animal-handling", "name": {"fr": "Dressage", "en": "Animal Handling"} },
-        { "id": "etiquette", "name": {"fr": "Étiquette", "en": "Etiquette"} },
-        { "id": "folk-ken", "name": {"fr": "Connaissance des gens", "en": "Folk Ken"} },
-        { "id": "great-weapon", "name": {"fr": "Armes à deux mains", "en": "Great Weapon"} },
-        { "id": "guile", "name": {"fr": "Duperie", "en": "Guile"} },
-        { "id": "hunt", "name": {"fr": "Chasse", "en": "Hunt"} },
+        { "id": "craft", "name": { "fr": "Artisanat", "en": "Craft" } },
+        { "id": "animal-handling", "name": { "fr": "Dressage", "en": "Animal Handling" } },
+        { "id": "etiquette", "name": { "fr": "Étiquette", "en": "Etiquette" } },
+        { "id": "folk-ken", "name": { "fr": "Connaissance des gens", "en": "Folk Ken" } },
+        { "id": "great-weapon", "name": { "fr": "Armes à deux mains", "en": "Great Weapon" } },
+        { "id": "guile", "name": { "fr": "Duperie", "en": "Guile" } },
+        { "id": "hunt", "name": { "fr": "Chasse", "en": "Hunt" } },
         { "id": "intrigue", "name": "Intrigue" },
-        { "id": "language", "name": {"fr": "Langue", "en": "Language"} },
-        { "id": "leadership", "name": {"fr": "Commandement", "en": "Leadership"} },
-        { "id": "legerdemain", "name": {"fr": "Escamotage", "en": "Legerdemain"} },
-        { "id": "music", "name": {"fr": "Musique", "en": "Music"} },
-        { "id": "profession", "name": {"fr": "Métier", "en": "Profession"} },
-        { "id": "ride", "name": {"fr": "Équitation", "en": "Ride"} },
-        { "id": "single-weapon", "name": {"fr": "Armes à une main", "en": "Single Weapon"} },
-        { "id": "stealth", "name": {"fr": "Furtivité", "en": "Stealth"} },
-        { "id": "survival", "name": {"fr": "Survie", "en": "Survival"} },
-        { "id": "swim", "name": {"fr": "Natation", "en": "Swim"} },
-        { "id": "teaching", "name": {"fr": "Enseignement", "en": "Teaching"} },
-        { "id": "thrown-weapon", "name": {"fr": "Armes de jet", "en": "Thrown Weapon"} }
+        { "id": "language", "name": { "fr": "Langue", "en": "Language" } },
+        { "id": "leadership", "name": { "fr": "Commandement", "en": "Leadership" } },
+        { "id": "legerdemain", "name": { "fr": "Escamotage", "en": "Legerdemain" } },
+        { "id": "music", "name": { "fr": "Musique", "en": "Music" } },
+        { "id": "profession", "name": { "fr": "Métier", "en": "Profession" } },
+        { "id": "ride", "name": { "fr": "Équitation", "en": "Ride" } },
+        { "id": "single-weapon", "name": { "fr": "Armes à une main", "en": "Single Weapon" } },
+        { "id": "stealth", "name": { "fr": "Furtivité", "en": "Stealth" } },
+        { "id": "survival", "name": { "fr": "Survie", "en": "Survival" } },
+        { "id": "swim", "name": { "fr": "Natation", "en": "Swim" } },
+        { "id": "teaching", "name": { "fr": "Enseignement", "en": "Teaching" } },
+        { "id": "thrown-weapon", "name": { "fr": "Armes de jet", "en": "Thrown Weapon" } }
       ]
     },
     {
@@ -73,19 +73,19 @@
       "start": 0,
       "traits": [
         { "id": "artes-liberales", "name": "Artes Liberales" },
-        { "id": "law", "name": {"fr": "Droit", "en": "Law"} },
-        { "id": "medicine", "name": {"fr": "Médecine", "en": "Medicine"} },
+        { "id": "law", "name": { "fr": "Droit", "en": "Law" } },
+        { "id": "medicine", "name": { "fr": "Médecine", "en": "Medicine" } },
         { "id": "philosophiae", "name": "Philosophiae" },
-        { "id": "theology", "name": {"fr": "Théologie", "en": "Theology"} },
-        { "id": "code-of-hermes", "name": {"fr": "Code d’Hermès", "en": "Code of Hermes"} },
-        { "id": "dominion-lore", "name": {"fr": "Connaissance du Dominion", "en": "Dominion Lore"} },
-        { "id": "faerie-lore", "name": {"fr": "Connaissance des fées", "en": "Faerie Lore"} },
-        { "id": "infernal-lore", "name": {"fr": "Connaissance de l’infernal", "en": "Infernal Lore"} },
-        { "id": "magic-lore", "name": {"fr": "Connaissance de la magie", "en": "Magic Lore"} },
-        { "id": "magic-theory", "name": {"fr": "Théorie de la magie", "en": "Magic Theory"} },
+        { "id": "theology", "name": { "fr": "Théologie", "en": "Theology" } },
+        { "id": "code-of-hermes", "name": { "fr": "Code d’Hermès", "en": "Code of Hermes" } },
+        { "id": "dominion-lore", "name": { "fr": "Connaissance du Dominion", "en": "Dominion Lore" } },
+        { "id": "faerie-lore", "name": { "fr": "Connaissance des fées", "en": "Faerie Lore" } },
+        { "id": "infernal-lore", "name": { "fr": "Connaissance de l’infernal", "en": "Infernal Lore" } },
+        { "id": "magic-lore", "name": { "fr": "Connaissance de la magie", "en": "Magic Lore" } },
+        { "id": "magic-theory", "name": { "fr": "Théorie de la magie", "en": "Magic Theory" } },
         { "id": "finesse", "name": "Finesse" },
         { "id": "parma-magica", "name": "Parma Magica" },
-        { "id": "penetration", "name": {"fr": "Pénétration", "en": "Penetration"} }
+        { "id": "penetration", "name": { "fr": "Pénétration", "en": "Penetration" } }
       ]
     },
     {
@@ -128,12 +128,12 @@
       "name": "Fatigue",
       "type": "levels",
       "levels": [
-        { "name": {"fr": "Reposé", "en": "Fresh"} },
-        { "name": {"fr": "Essoufflé", "en": "Winded"} },
-        { "name": {"fr": "Las", "en": "Weary"}, "penalty": -1 },
-        { "name": {"fr": "Fatigué", "en": "Tired"}, "penalty": -3 },
-        { "name": {"fr": "Hébété", "en": "Dazed"}, "penalty": -5 },
-        { "name": {"fr": "Inconscient", "en": "Unconscious"} }
+        { "name": { "fr": "Reposé", "en": "Fresh" } },
+        { "name": { "fr": "Essoufflé", "en": "Winded" } },
+        { "name": { "fr": "Las", "en": "Weary" }, "penalty": -1 },
+        { "name": { "fr": "Fatigué", "en": "Tired" }, "penalty": -3 },
+        { "name": { "fr": "Hébété", "en": "Dazed" }, "penalty": -5 },
+        { "name": { "fr": "Inconscient", "en": "Unconscious" } }
       ]
     },
     {
@@ -141,16 +141,118 @@
       "name": { "fr": "Blessures", "en": "Wounds" },
       "type": "wounds",
       "levels": [
-        { "name": {"fr": "Légère", "en": "Light"}, "penalty": -1 },
-        { "name": {"fr": "Moyenne", "en": "Medium"}, "penalty": -3 },
-        { "name": {"fr": "Grave", "en": "Heavy"}, "penalty": -5 }
+        { "name": { "fr": "Légère", "en": "Light" }, "penalty": -1 },
+        { "name": { "fr": "Moyenne", "en": "Medium" }, "penalty": -3 },
+        { "name": { "fr": "Grave", "en": "Heavy" }, "penalty": -5 }
       ]
     },
-    { "id": "confidence", "name": {"fr": "Confiance", "en": "Confidence"}, "type": "points", "start": 3, "max": 9 }
+    { "id": "confidence", "name": { "fr": "Confiance", "en": "Confidence" }, "type": "points", "start": 3, "max": 9 }
   ],
   "dice": {
-    "stress": { "name": {"fr": "Dé de stress", "en": "Stress die"}, "method": "sum", "die": 10, "doubleOn": 1, "botchOn": 10 },
-    "simple": { "name": {"fr": "Dé simple", "en": "Simple die"}, "method": "sum", "die": 10 }
+    "stress": {
+      "name": { "fr": "Dé de stress", "en": "Stress die" },
+      "score": { "name": "Bonus", "value": "base + penalty + bonus", "usual": 5, "signed": true },
+      "difficulty": { "name": { "fr": "Difficulté", "en": "Difficulty" }, "start": 9 },
+      "settings": { "divide": 1 },
+      "choices": [
+        {
+          "id": "bonus",
+          "name": { "fr": "Bonus ou malus", "en": "Bonus or penalty" },
+          "type": "number",
+          "min": -99,
+          "max": 99,
+          "playersOnly": true
+        },
+        {
+          "id": "botch-dice",
+          "name": { "fr": "Dés de désastre", "en": "Botch dice" },
+          "type": "number",
+          "start": 1,
+          "min": 1,
+          "max": 10
+        }
+      ],
+      "throws": [
+        {
+          "id": "stress",
+          "die": 10,
+          "again": "face = 1",
+          "doubles": true,
+          "zero": "face = 10",
+          "good": "face = 1",
+          "bad": "face = 10"
+        },
+        {
+          "id": "botch",
+          "die": 10,
+          "count": "if(sum(stress) = 0, botch-dice, 0)",
+          "name": { "fr": "Désastre", "en": "Botch" },
+          "bad": "face = 10"
+        }
+      ],
+      "values": { "botches": "count(botch = 10)", "total": "floor((score + sum(stress)) / divide)" },
+      "total": "total",
+      "outcomes": [
+        {
+          "name": { "fr": "Désastre, {botches} fois", "en": "Botch, {botches} times" },
+          "when": "botches > 1",
+          "tone": "disaster",
+          "total": { "fr": "Désastre", "en": "Botch" }
+        },
+        {
+          "name": { "fr": "Échec catastrophique", "en": "Catastrophic failure" },
+          "when": "botches = 1",
+          "tone": "disaster",
+          "total": { "fr": "Désastre", "en": "Botch" }
+        },
+        { "name": "", "when": "not asked" },
+        { "name": { "fr": "Réussi", "en": "Success" }, "when": "total >= difficulty", "tone": "good" },
+        { "name": { "fr": "Raté", "en": "Failure" }, "tone": "bad" }
+      ],
+      "notes": [
+        {
+          "name": { "fr": "Dés : {sum(stress)}, score : {score}.", "en": "Dice: {sum(stress)}, score: {score}." },
+          "when": "botches = 0 and divide = 1"
+        },
+        {
+          "name": {
+            "fr": "Dés : {sum(stress)}, score : {score}, le tout divisé par {divide}.",
+            "en": "Dice: {sum(stress)}, score: {score}, all divided by {divide}."
+          },
+          "when": "botches = 0 and divide > 1"
+        },
+        {
+          "name": { "fr": "Le dé compte pour zéro. Pas de désastre.", "en": "The die counts as zero. No botch." },
+          "when": "sum(stress) = 0 and botches = 0"
+        }
+      ],
+      "expected": { "name": { "fr": "Il fallait atteindre {difficulty}.", "en": "{difficulty} was needed." }, "when": "asked" }
+    },
+    "simple": {
+      "name": { "fr": "Dé simple", "en": "Simple die" },
+      "score": { "name": "Bonus", "value": "base + penalty + bonus", "usual": 5, "signed": true },
+      "difficulty": { "name": { "fr": "Difficulté", "en": "Difficulty" }, "start": 9 },
+      "choices": [
+        {
+          "id": "bonus",
+          "name": { "fr": "Bonus ou malus", "en": "Bonus or penalty" },
+          "type": "number",
+          "min": -99,
+          "max": 99,
+          "playersOnly": true
+        }
+      ],
+      "throws": [{ "id": "simple", "die": 10 }],
+      "values": { "total": "score + sum(simple)" },
+      "total": "total",
+      "outcomes": [
+        { "name": "", "when": "not asked" },
+        { "name": { "fr": "Réussi", "en": "Success" }, "when": "total >= difficulty", "tone": "good" },
+        { "name": { "fr": "Raté", "en": "Failure" }, "tone": "bad" }
+      ],
+      "notes": [{ "name": { "fr": "Dé : {sum(simple)}, score : {score}.", "en": "Die: {sum(simple)}, score: {score}." } }],
+      "expected": { "name": { "fr": "Il fallait atteindre {difficulty}.", "en": "{difficulty} was needed." }, "when": "asked" }
+    }
   },
   "rolls": [
     {
@@ -177,7 +279,7 @@
       "name": { "fr": "Sort spontané", "en": "Spontaneous spell" },
       "dice": "stress",
       "add": ["techniques", "forms", "sta"],
-      "divide": 2
+      "set": { "divide": 2 }
     },
     { "id": "initiative", "name": "Initiative", "dice": "stress", "add": ["qik"] }
   ]

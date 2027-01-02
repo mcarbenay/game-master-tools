@@ -1,0 +1,147 @@
+{
+  // Un jeu à vingt faces, pour montrer ce qu'un pack peut dire sans une ligne de code. Expliqué dans PACKS.md.
+  "format": 4,
+  "id": "vingt-faces",
+  "version": 1,
+  "name": { "fr": "Exemple : un jeu à vingt faces", "en": "Example: a twenty-sided game" },
+  "initiative": "initiative",
+  "traits": [
+    {
+      "id": "abilities",
+      "name": { "fr": "Caractéristiques", "en": "Abilities" },
+      "min": 1,
+      "max": 20,
+      "start": 10,
+      "traits": [
+        { "id": "str", "name": { "fr": "Force", "en": "Strength" } },
+        { "id": "dex", "name": { "fr": "Dextérité", "en": "Dexterity" } },
+        { "id": "con", "name": "Constitution" },
+        { "id": "wis", "name": { "fr": "Sagesse", "en": "Wisdom" } }
+      ]
+    },
+    {
+      "id": "modifiers",
+      "name": { "fr": "Modificateurs", "en": "Modifiers" },
+      "min": -5,
+      "max": 10,
+      "traits": [
+        { "id": "str-mod", "name": { "fr": "Mod. de Force", "en": "Strength mod." }, "start": "floor((str - 10) / 2)" },
+        { "id": "dex-mod", "name": { "fr": "Mod. de Dextérité", "en": "Dexterity mod." }, "start": "floor((dex - 10) / 2)" },
+        { "id": "con-mod", "name": { "fr": "Mod. de Constitution", "en": "Constitution mod." }, "start": "floor((con - 10) / 2)" },
+        { "id": "wis-mod", "name": { "fr": "Mod. de Sagesse", "en": "Wisdom mod." }, "start": "floor((wis - 10) / 2)" }
+      ]
+    },
+    {
+      "id": "training",
+      "name": { "fr": "Apprentissage (1 : maîtrisé, 2 : expert)", "en": "Training (1: proficient, 2: expert)" },
+      "max": 2,
+      "traits": [
+        { "id": "athletics-training", "name": { "fr": "Athlétisme", "en": "Athletics" } },
+        { "id": "stealth-training", "name": { "fr": "Discrétion", "en": "Stealth" } },
+        { "id": "perception-training", "name": "Perception" }
+      ]
+    },
+    {
+      "id": "skills",
+      "name": { "fr": "Compétences", "en": "Skills" },
+      "min": -5,
+      "max": 30,
+      "traits": [
+        { "id": "athletics", "name": { "fr": "Athlétisme", "en": "Athletics" }, "start": "str-mod + proficiency * athletics-training" },
+        { "id": "stealth", "name": { "fr": "Discrétion", "en": "Stealth" }, "start": "dex-mod + proficiency * stealth-training" },
+        { "id": "perception", "name": "Perception", "start": "wis-mod + proficiency * perception-training" }
+      ]
+    },
+    {
+      "id": "fighting",
+      "name": { "fr": "Combat", "en": "Fighting" },
+      "max": 40,
+      "traits": [
+        { "id": "level", "name": { "fr": "Niveau", "en": "Level" }, "start": 1 },
+        { "id": "proficiency", "name": { "fr": "Bonus de maîtrise", "en": "Proficiency bonus" }, "start": "2 + floor((level - 1) / 4)" },
+        { "id": "armor", "name": { "fr": "Classe d’armure", "en": "Armor class" }, "start": "10 + dex-mod" }
+      ]
+    }
+  ],
+  "gauges": [
+    { "id": "hp", "name": { "fr": "Points de vie", "en": "Hit points" }, "type": "points", "start": "level * (6 + con-mod)", "max": "level * (6 + con-mod)" },
+    { "id": "inspiration", "name": "Inspiration", "type": "points", "max": 1 }
+  ],
+  "dice": {
+    "d20": {
+      "name": { "fr": "Dé à vingt faces", "en": "Twenty-sided die" },
+      "score": { "name": "Bonus", "value": "base + bonus", "usual": 3, "signed": true },
+      "difficulty": { "name": { "fr": "Difficulté", "en": "Difficulty" }, "start": 15 },
+      "choices": [
+        {
+          "id": "advantage",
+          "name": { "fr": "Circonstances", "en": "Circumstances" },
+          "type": "pick",
+          "start": 0,
+          "options": [
+            { "name": { "fr": "Désavantage", "en": "Disadvantage" }, "value": -1 },
+            { "name": { "fr": "Aucun des deux", "en": "Neither" }, "value": 0 },
+            { "name": { "fr": "Avantage", "en": "Advantage" }, "value": 1 }
+          ]
+        },
+        { "id": "bonus", "name": { "fr": "Bonus ou malus", "en": "Bonus or penalty" }, "type": "number", "min": -20, "max": 20 }
+      ],
+      "throws": [{ "id": "twenty", "die": 20, "count": "if(advantage = 0, 1, 2)", "good": "face = 20", "bad": "face = 1" }],
+      "values": {
+        "kept": "if(advantage < 0, lowest(twenty), highest(twenty))",
+        "total": "kept + score"
+      },
+      "total": "total",
+      "outcomes": [
+        { "name": { "fr": "Réussite critique", "en": "Critical success" }, "when": "kept = 20", "tone": "good" },
+        { "name": { "fr": "Échec critique", "en": "Critical failure" }, "when": "kept = 1", "tone": "disaster" },
+        { "name": "", "when": "not asked" },
+        { "name": { "fr": "Réussi", "en": "Success" }, "when": "total >= difficulty", "tone": "good" },
+        { "name": { "fr": "Raté", "en": "Failure" }, "tone": "bad" }
+      ],
+      "notes": [{ "name": { "fr": "Dé gardé : {kept}, bonus : {score}.", "en": "Die kept: {kept}, bonus: {score}." } }],
+      "expected": { "name": { "fr": "Il fallait atteindre {difficulty}.", "en": "{difficulty} was needed." }, "when": "asked" },
+      "rethrow": { "with": "inspiration" }
+    },
+    "two-six": {
+      "name": { "fr": "Deux dés à six faces", "en": "Two six-sided dice" },
+      "score": { "name": "Bonus", "value": "base", "signed": true },
+      "throws": [{ "id": "six", "die": 6, "count": 2 }],
+      "values": { "total": "sum(six) + score" },
+      "total": "total",
+      "outcomes": [
+        { "name": { "fr": "Réussite totale", "en": "Full success" }, "when": "total >= 10", "tone": "good" },
+        { "name": { "fr": "Réussite partielle", "en": "Partial success" }, "when": "total >= 7" },
+        { "name": { "fr": "Raté", "en": "Failure" }, "tone": "bad" }
+      ]
+    },
+    "healing": {
+      "name": { "fr": "Dé de soin", "en": "Healing die" },
+      "score": { "name": "Bonus", "value": "base", "signed": true },
+      "throws": [{ "id": "eight", "die": 8 }],
+      "total": "max(1, sum(eight) + score)",
+      "outcomes": [{ "name": { "fr": "Points de vie rendus", "en": "Hit points given back" }, "tone": "good" }]
+    }
+  },
+  "rolls": [
+    { "id": "skill", "name": { "fr": "Compétence", "en": "Skill" }, "dice": "d20", "add": ["skills"] },
+    { "id": "ability", "name": { "fr": "Caractéristique", "en": "Ability" }, "dice": "d20", "add": ["modifiers"] },
+    { "id": "attack", "name": { "fr": "Attaque", "en": "Attack" }, "dice": "d20", "add": ["modifiers", "proficiency"] },
+    { "id": "initiative", "name": "Initiative", "dice": "d20", "add": ["dex-mod"] },
+    { "id": "stunt", "name": { "fr": "Coup d’éclat", "en": "Stunt" }, "dice": "two-six", "add": ["modifiers"] },
+    { "id": "rest", "name": { "fr": "Se soigner", "en": "Heal" }, "dice": "healing", "add": ["con-mod"], "gives": { "hp": "max(1, sum(eight) + score)" } }
+  ],
+  "damage": [
+    { "id": "hit", "name": { "fr": "Coup", "en": "Hit" }, "gives": { "hp": "-blow" } },
+    { "id": "halved", "name": { "fr": "Coup réduit de moitié", "en": "Halved hit" }, "gives": { "hp": "-floor(blow / 2)" } }
+  ],
+  "rules": [
+    {
+      "name": { "fr": "Mal en point : désavantage d’office", "en": "Badly hurt: disadvantage at first" },
+      "for": ["skills", "modifiers"],
+      "except": ["stunt", "rest"],
+      "when": "hp <= full(hp) / 4",
+      "start": { "advantage": -1 }
+    }
+  ]
+}

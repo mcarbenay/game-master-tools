@@ -36,6 +36,8 @@ test('tells a gauge, filled in or not', () => {
   expect(gaugeText(gauge('points'), undefined)).toBe('1 / 9');
   expect(gaugeText(gauge('boxes'), { value: 3, max: 12 })).toBe('3 / 12');
   expect(gaugeText({ ...gauge('points'), max: null }, undefined, 4)).toBe('4');
+  expect(gaugeText({ ...gauge('points'), max: '(con + siz) / 10' }, { value: 4, max: 12 })).toBe('4 / 12');
+  expect(gaugeText({ ...gauge('points'), start: 'pow', max: '99 - mythos' }, undefined)).toBe('0');
   expect(gaugeText(gauge('levels'), { value: 0 })).toBe('Reposé');
   expect(gaugeText(gauge('wounds'), { value: 0, counts: [2, 0] })).toBe('2 Reposé');
   expect(gaugeText(gauge('wounds'), undefined)).toBe('0');

@@ -2,6 +2,7 @@ using GameMaster.Server.Characters;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
+using Viginti.Rules;
 
 namespace GameMaster.Server.Maps;
 
@@ -93,7 +94,7 @@ public sealed partial class MapTable
         ChangeFight(mapId, (fight, _) => fight.Fighters = [.. fight.Fighters.Select(fighter =>
             fighter.Initiative is not null || IsPlayer(fighter.Id)
                 ? fighter
-                : fighter with { Initiative = ValueOf(Dice.Throw(system.Dice[roll.Dice], fighter.Bonus, roll.Divide, null, null, new RollOptions(), null).Result!) })]);
+                : fighter with { Initiative = ValueOf(CharacterTable.ThrowAlone(system, roll.Dice, fighter.Bonus)) })]);
     }
 
     /// <summary>The next one acts. At first, whoever has the best initiative.</summary>

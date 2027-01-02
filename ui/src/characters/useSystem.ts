@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { language } from '../i18n';
-import type { CharacterSheet, LocalText, RollRule, SystemPack } from './types';
+import { language, t } from '../i18n';
+import type { CharacterSheet, DiceMethod, LocalText, SystemPack } from './types';
 
 const RETRY_MS = 3000;
 
@@ -48,12 +48,11 @@ export function choicesOf(system: SystemPack, part: string | string[]) {
 export const gaugesOf = (system: SystemPack, sheet: CharacterSheet) =>
   system.gauges.filter((gauge) => !gauge.for || sheet.traits[gauge.for] > 0 || sheet.gauges[gauge.id].value > 0);
 
-export const ruleHolds = (rule: RollRule, sheet: CharacterSheet) => !rule.when || sheet.traits[rule.when.trait] <= rule.when.atMost;
-
-/** What changes a roll, given the traits picked for it. */
-export const rulesOf = (system: SystemPack, sheet: CharacterSheet, rollId: string, picks: string[]) =>
-  (system.rules ?? []).filter(
-    (rule) => rule.for?.some((id) => id === rollId || picks.includes(id)) && !rule.except?.includes(rollId) && ruleHolds(rule, sheet),
-  );
+/** What the game master asks for, such as "Hits needed: 3". */
+export function difficultyText(dice: DiceMethod, value: number) {
+  const { name, levels } = dice.difficulty ?? {};
+  const level = levels?.find((one) => one.value === value);
+  return `${name ? say(name) : t`Difficulté`} : ${level ? say(level.name) : value}`;
+}
 
 export const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0');

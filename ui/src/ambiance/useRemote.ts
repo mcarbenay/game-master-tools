@@ -121,5 +121,5 @@ export function useRemote() {
 }
 
 export type Remote = ReturnType<typeof useRemote>;
-export type Ask = ReturnType<typeof useRemote>['ask'];
 export type Send = ReturnType<typeof useRemote>['send'];
+export type Ask = ReturnType<typeof useRemote>['ask'];

@@ -8,9 +8,11 @@ using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
+using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
 using GameMaster.Server.Updates;
+using GameMaster.Server.Yams;
 
 // The static files sit next to the program, wherever it is launched from.
 WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -48,6 +50,8 @@ builder.Services.AddSingleton<MapPicture>();
 builder.Services.AddSingleton<MapTable>();
 builder.Services.AddSingleton<CharacterTable>();
 builder.Services.AddSingleton<TableTools>();
+builder.Services.AddSingleton<YamsTable>();
+builder.Services.AddSingleton<PokerTable>();
 builder.Services.AddSingleton<Room>();
 builder.Services.AddSingleton<GameMasterConnections>();
 builder.Services.AddSingleton<StateBroadcaster>();

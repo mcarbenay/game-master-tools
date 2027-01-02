@@ -106,7 +106,7 @@ public sealed class TableService(
         }
         audio.LeaveScenes();
         lights.LeaveScenes(playing: true);
-        settings.Update(s => s.Active = new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId));
+        settings.Update(s => s.Play(new ActiveGame(campaignId, sessionId, campaignId is null ? null : teamId)));
         if (campaignId is not null)
         {
             CampaignContent content = Require(campaignId);
@@ -123,11 +123,24 @@ public sealed class TableService(
         ShowActive();
     }
 
+    /// <param name="prepare">Puts the first state of the game in the settings, in the same move.</param>
+    public void LaunchBoardGame(string game, Action<AppSettings> prepare)
+    {
+        audio.LeaveScenes();
+        lights.LeaveScenes(playing: false);
+        settings.Update(s =>
+        {
+            s.Play(new ActiveGame(null, null, BoardGame: game));
+            prepare(s);
+        });
+        ShowActive();
+    }
+
     public void Close()
     {
         audio.LeaveScenes();
         lights.LeaveScenes(playing: false);
-        settings.Update(s => s.Active = null);
+        settings.Update(s => s.Play(null));
         ShowActive();
     }
 

@@ -55,6 +55,17 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
 - **Minuteur et compteurs** : le MJ lance une durée, la suspend ou ajoute une minute, et compte
   ce qu'il veut (une alarme, des jours). Les joueurs ne voient que ce qu'il leur montre, sur
   l'écran partagé et leurs téléphones. Les compteurs sont gardés avec l'équipe.
+- **Yams** : un jeu de société, depuis « Autres jeux » à l'accueil. De 1 à 8 joueurs, MJ compris,
+  chacun sur son téléphone : il lance, touche les dés à garder et choisit sa case. L'écran partagé montre
+  la feuille de scores et les dés qui roulent. On peut aussi saisir de vrais dés, et le MJ peut jouer pour
+  quelqu'un qui n'a pas de téléphone. La partie reprend où elle en était après un redémarrage.
+  Points : brelan et carré valent le total des dés, full 25, petite suite 30, grande suite 40, yams 50,
+  et 35 de bonus à partir de 63 dans la partie haute.
+- **Poker** : Texas Hold'em sans limite, de 2 à 10 joueurs, jusqu'à ce qu'un seul ait tous les jetons (fictifs).
+  Chacun garde ses cartes sur son téléphone, face cachée tant qu'il ne les touche pas ; l'écran partagé
+  montre le tapis, les mises et les cartes communes. La table distribue, compte les pots, même quand
+  plusieurs joueurs sont à tapis, et fait monter les blindes. Le MJ peut passer le tour d'un téléphone
+  qui ne répond pas, sans voir ses cartes.
 - **Cartes** : lancer une scène ouvre sa carte sur l'écran partagé. Le MJ y révèle les
   pièces une par une et déplace les pions. Les joueurs ne reçoivent que ce qui est révélé :
   l'image elle-même est découpée par le serveur. L'état de la carte est gardé d'une séance

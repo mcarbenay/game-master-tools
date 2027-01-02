@@ -5,9 +5,11 @@ using System.Net.Sockets;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
+using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
 using GameMaster.Server.Teams;
 using GameMaster.Server.Updates;
+using GameMaster.Server.Yams;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GameMaster.Server.People;
@@ -23,6 +25,8 @@ public sealed class Room : IDisposable
     private readonly TeamStore _teams;
     private readonly AudioService _audio;
     private readonly TableTools _tools;
+    private readonly YamsTable _yams;
+    private readonly PokerTable _poker;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -35,7 +39,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -46,6 +50,8 @@ public sealed class Room : IDisposable
         _teams = teams;
         _audio = audio;
         _tools = tools;
+        _yams = yams;
+        _poker = poker;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -55,6 +61,8 @@ public sealed class Room : IDisposable
         _characters.Changed += SendSheets;
         _audio.Changed += OnAudioChanged;
         _tools.Changed += Send;
+        _yams.Changed += Send;
+        _poker.Changed += SendCards;
     }
 
     public RoomState State
@@ -78,7 +86,9 @@ public sealed class Room : IDisposable
                 [.. (_tools.Counters ?? []).Where(counter => counter.Shown).Select(counter => new ShownCounter(counter.Id, counter.Name, counter.Value))],
                 JoinAddress,
                 [.. people.Where(p => present.Contains(p.Id)).Select(p => p.Name)],
-                _characters.LastRolls);
+                _characters.LastRolls,
+                _yams.State,
+                _poker.State);
         }
     }
 
@@ -157,6 +167,8 @@ public sealed class Room : IDisposable
         _characters.Changed -= SendSheets;
         _audio.Changed -= OnAudioChanged;
         _tools.Changed -= Send;
+        _yams.Changed -= Send;
+        _poker.Changed -= SendCards;
     }
 
     private void WriteWhoIsThere()
@@ -173,6 +185,15 @@ public sealed class Room : IDisposable
         Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
         foreach ((string connection, string? personId) in _connections)
             _ = _hub.Clients.Client(connection).Sheet(_characters.SheetFor(people.GetValueOrDefault(personId ?? "")));
+    }
+
+    private void SendCards()
+    {
+        // Each one's own first: the new state of the match already counts on them.
+        Dictionary<string, Person> people = _people.All.ToDictionary(person => person.Id);
+        foreach ((string connection, string? personId) in _connections)
+            _ = _hub.Clients.Client(connection).Cards(_poker.CardsOf(people.GetValueOrDefault(personId ?? "")));
+        Send();
     }
 
     private void OnTableChanged()

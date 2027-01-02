@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from 'three';
+import { DOTS } from './dots';
 import type { DieLook } from './kits';
 import { shapeOf, textOf, valueOfRank, type Shape } from './shapes';
 
@@ -120,6 +121,8 @@ export function textureOf(sides: number, look: DieLook): CanvasTexture {
         write(pen, textOf(sides, shape.values[across]), inside * 0.85, false);
         pen.restore();
       });
+    } else if (sides === 6 && look.dots) {
+      drawDots(pen, shape.values[face], inside);
     } else {
       const text = textOf(sides, valueOfRank(sides, shape.values[face]));
       const numbers = shape.faces.length > 8 || sides === 100;
@@ -134,6 +137,15 @@ export function textureOf(sides: number, look: DieLook): CanvasTexture {
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
+}
+
+/** @param half Of the side of the face. */
+function drawDots(pen: CanvasRenderingContext2D, value: number, half: number) {
+  for (const [x, y] of DOTS[value]) {
+    pen.beginPath();
+    pen.arc(x * half * 0.46, y * half * 0.46, half * 0.15, 0, Math.PI * 2);
+    pen.fill();
+  }
 }
 
 /** Centered on what is drawn rather than on the line of text. */

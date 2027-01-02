@@ -1,6 +1,8 @@
 import type { PublicRoll } from '../characters/types';
 import type { TimerState } from '../table/types';
 import type { Language } from '../i18n';
+import type { PokerState } from '../poker/types';
+import type { YamsState } from '../yams/types';
 
 export interface Person {
   id: string;
@@ -66,4 +68,7 @@ export interface RoomState {
   present: string[];
   /** The latest first. */
   rolls: PublicRoll[];
+  /** null when the table plays something else. */
+  yams: YamsState | null;
+  poker: PokerState | null;
 }

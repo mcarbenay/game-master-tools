@@ -3,6 +3,7 @@ import type { PublicRoll } from '../characters/types';
 import { t } from '../i18n';
 import { vigintiKit } from './kits';
 import type { DiceStage } from './stage';
+import { useDiceStage } from './useDiceStage';
 
 /** Later than this, a screen that has just opened shows the result without the throw. */
 const LATE_MS = 4000;
@@ -25,27 +26,7 @@ interface Props {
 
 /** The dice of each thrower roll in their own column, then the result appears under them. */
 export function DiceColumns({ columns, onFailure }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [stage, setStage] = useState<DiceStage | null>(null);
-  const failed = useRef(onFailure);
-
-  useEffect(() => {
-    let left = false;
-    let opened: DiceStage | undefined;
-    // Heavy, and only for this screen.
-    void import('./stage')
-      .then(({ DiceStage }) => DiceStage.open(canvas.current!, () => failed.current()))
-      .then((open) => {
-        if (left) return open.close();
-        opened = open;
-        setStage(open);
-      })
-      .catch(() => !left && failed.current());
-    return () => {
-      left = true;
-      opened?.close();
-    };
-  }, []);
+  const { canvas, stage } = useDiceStage(onFailure);
 
   return (
     <div className="dice-columns">

@@ -6,7 +6,12 @@ namespace GameMaster.Server.Table;
 /// <summary>What the table is doing. The settings hold null when nothing is running.</summary>
 /// <param name="CampaignId">Null to play with the sounds and scenes of the table alone.</param>
 /// <param name="TeamId">Always there with a campaign.</param>
-public sealed record ActiveGame(string? CampaignId, string? SessionId, string? TeamId = null);
+/// <param name="BoardGame">The board game being played instead of a campaign, or null.</param>
+public sealed record ActiveGame(string? CampaignId, string? SessionId, string? TeamId = null, string? BoardGame = null)
+{
+    public const string Yams = "yams";
+    public const string Poker = "poker";
+}
 
 /// <summary>The state of the table, sent to every screen.</summary>
 /// <param name="Workshop">Address of the workshop, or null when it is not known yet.</param>

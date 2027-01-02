@@ -6,7 +6,7 @@ import { t } from '../i18n';
 
 export interface TableStatus {
   /** null: nothing is being played. A null campaign plays the sounds of the table alone. */
-  active: { campaignId: string | null; sessionId: string | null; teamId: string | null } | null;
+  active: { campaignId: string | null; sessionId: string | null; teamId: string | null; boardGame: string | null } | null;
   campaigns: InstalledCampaign[];
   installing: { name: string | null; received: number; unpacking: boolean } | null;
   workshop: string | null;

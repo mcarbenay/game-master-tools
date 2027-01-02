@@ -4,27 +4,36 @@ import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
+import type { RoomState } from '../people/types';
+import { PokerSetup } from '../poker/PokerSetup';
+import { YamsSetup } from '../yams/YamsSetup';
 import type { TableStatus } from './types';
 import { t } from '../i18n';
 
 interface Props {
   table: TableStatus;
-  version: string;
+  room: RoomState;
   remote: Remote;
   updateReady: boolean;
   onSettings: () => void;
 }
 
 /** What every screen shows while nothing is being played. */
-export function HomeScreen({ table, version, remote, updateReady, onSettings }: Props) {
+export function HomeScreen({ table, room, remote, updateReady, onSettings }: Props) {
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
+  const [game, setGame] = useState<'yams' | 'poker' | null>(null);
   const team = table.teams.find((one) => one.id === teamId);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [teamId]);
+  }, [teamId, game]);
 
   if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
+
+  if (game) {
+    const Setup = game === 'yams' ? YamsSetup : PokerSetup;
+    return <Setup room={room} remote={remote} onClose={() => setGame(null)} />;
+  }
 
   return (
     <div className="home vg">
@@ -70,15 +79,19 @@ export function HomeScreen({ table, version, remote, updateReady, onSettings }: 
           <section aria-labelledby="later">
             <h2 id="later">{t`Autres jeux`}</h2>
             <div className="home-later">
-              {[t`Jeux de société`, t`Jeux de plateau`].map((name) => (
-                <button key={name} type="button" className="vg-button" disabled>
-                  {t`${name} : plus tard`}
-                </button>
-              ))}
+              <button type="button" className="vg-button" onClick={() => setGame('yams')}>
+                {t`Yams`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => setGame('poker')}>
+                {t`Poker Texas Hold'em`}
+              </button>
+              <button type="button" className="vg-button" disabled>
+                {t`Jeux de plateau : plus tard`}
+              </button>
             </div>
           </section>
         </div>
-        <p className="vg-quiet version">{t`Version ${version}`}</p>
+        <p className="vg-quiet version">{t`Version ${room.version}`}</p>
       </main>
     </div>
   );

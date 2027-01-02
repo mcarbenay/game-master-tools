@@ -56,6 +56,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
   const missing = output.selected !== null && !output.available.includes(output.selected);
   const system = useSystem(characters.system);
   const { sheets, journal } = characters;
+  const team = remote.table?.teams.find((one) => one.id === characters.teamId);
   const black = room.screen === 'black';
   const beforeBlack = useRef<ScreenMode>('scene');
   if (!black) beforeBlack.current = room.screen;
@@ -217,8 +218,10 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
           {summary(
             'characters',
             t`Personnages`,
-            sheets.map((s) => `${s.name}${s.penalty ? ` ${signed(s.penalty)}` : ''}`).join(', ') || t`Aucun personnage`,
-            !characters.system && t`Pas de système de jeu`,
+            sheets.length === 0 ? t`Aucun en jeu` : t`${sheets.length} en jeu`,
+            !characters.system
+              ? t`Pas de système de jeu`
+              : sheets.filter((s) => s.penalty).map((s) => `${s.name} ${signed(s.penalty)}`).join(', '),
           )}
           {summary(
             'actions',
@@ -278,7 +281,7 @@ export function StorytellerScreen({ remote, state, campaign, updateReady, onSett
               />
             ))}
           {zone === 'characters' && (
-            <CharactersZone characters={characters} system={system} people={people} send={send} ask={remote.ask} state={state} room={room} />
+            <CharactersZone characters={characters} team={team} system={system} people={people} send={send} ask={remote.ask} state={state} room={room} />
           )}
           {zone === 'actions' && (
             <ActionsZone

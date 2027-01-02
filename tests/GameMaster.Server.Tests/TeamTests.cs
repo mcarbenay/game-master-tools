@@ -139,6 +139,13 @@ public sealed class TeamTests : IAsyncDisposable
         Teams.RemovePlayer(team, Bob.Id);
         Assert.Empty(Table.Status.Teams.Single().Players);
         Assert.Empty(Table.Status.Teams.Single().Characters.Single().Players);
+
+        // A newcomer joins the team with one of those that anyone plays, and only that way.
+        Assert.Throws<CampaignException>(() => Characters.Play(Bob, guard));
+        Assert.Empty(Table.Status.Teams.Single().Players);
+        Teams.SetEveryone(guard, true);
+        Characters.Play(Bob, guard);
+        Assert.Equal(guard, Assert.Single(Table.Status.Teams.Single().Players).CharacterId);
     }
 
     [Fact]

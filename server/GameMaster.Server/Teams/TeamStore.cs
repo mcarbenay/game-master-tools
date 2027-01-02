@@ -166,13 +166,16 @@ public sealed partial class TeamStore : IDisposable
         team.Playing.Remove(personId);
     });
 
-    /// <summary>The character that someone plays from now on.</summary>
+    /// <summary>The character that someone plays from now on. A newcomer who takes one of those that anyone plays joins the team.</summary>
     /// <param name="during">Whether the team is playing: the one they leave stays in the game, until the game master takes it out.</param>
     public void SetPlaying(string teamId, string personId, string characterId, bool during) => Change(teamId, team =>
     {
-        PlayerRef player = MembersOf(team).FirstOrDefault(member => member.Id == personId) ?? throw NoPlayer();
+        PlayerRef? member = MembersOf(team).FirstOrDefault(one => one.Id == personId);
+        PlayerRef player = member ?? Players([personId]).FirstOrDefault() ?? throw NoPlayer();
         if (!team.Characters.Exists(one => one.Id == characterId && Plays(player, one)))
             throw NoCharacter();
+        if (member is null)
+            team.Players.Add(player);
         if (during)
             Enter(team, characterId);
         team.Playing[personId] = characterId;

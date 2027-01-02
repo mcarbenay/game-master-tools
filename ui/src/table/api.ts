@@ -26,5 +26,5 @@ export const readTexts = () => call<CampaignTexts>('/story');
 
 export const listWorkshop = () => call<WorkshopCampaign[]>('/workshop');
 
-export const installFromWorkshop = ({ id, name }: WorkshopCampaign) =>
+export const installFromWorkshop = ({ id, name }: { id: string; name: string }) =>
   call<InstallResult>(`/workshop/${id}?name=${encodeURIComponent(name)}`, { method: 'POST' });

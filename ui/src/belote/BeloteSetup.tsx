@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import { t } from '../i18n';
 
 const TARGETS = [500, 1000, 1500, 2000];
 
-interface Props {
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
-}
-
-export function BeloteSetup(props: Props) {
+export function BeloteSetup(props: SetupProps) {
   const [target, setTarget] = useState(1000);
   const [announces, setAnnounces] = useState(false);
   return (
@@ -21,7 +14,8 @@ export function BeloteSetup(props: Props) {
       title={t`Belote`}
       min={4}
       max={4}
-      note={t`Le premier et le troisième de la liste jouent ensemble. Chacun a besoin de son téléphone pour voir ses cartes.`}
+      partners
+      note={t`Ceux qui se font face jouent ensemble. Chacun a besoin de son téléphone pour voir ses cartes.`}
       onStart={(players) => void props.remote.send('StartBelote', players, announces, target)}
     >
       <label className="vg-field">

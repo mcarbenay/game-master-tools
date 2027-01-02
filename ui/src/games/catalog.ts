@@ -9,9 +9,11 @@ import { PokerSetup } from '../poker/PokerSetup';
 import { TarotSetup } from '../tarot/TarotSetup';
 import { YamsSetup } from '../yams/YamsSetup';
 
-interface SetupProps {
+export interface SetupProps {
   room: RoomState;
   remote: Remote;
+  /** The small picture of the game. */
+  picture: string | null;
   onClose: () => void;
 }
 
@@ -73,6 +75,9 @@ export function playersOf({ minPlayers, maxPlayers }: GameSheet) {
   if (minPlayers !== maxPlayers) return t`${minPlayers} à ${maxPlayers} joueurs`;
   return maxPlayers === 1 ? t`1 joueur` : t`${maxPlayers} joueurs`;
 }
+
+export const factsOf = (game: GameSheet) =>
+  [playersOf(game), ...(game.minAge === null ? [] : [t`dès ${game.minAge} ans`])].join(', ');
 
 /** The games of the table, then those of other applications. */
 export const allGames = (extras: ExtrasState): GameSheet[] => [

@@ -6,12 +6,15 @@ télécommande.
 
 ## L'accueil
 
-Quand rien n'est lancé, tous les écrans montrent l'accueil. On y lance une session
-d'une campagne installée, ou l'ambiance seule avec les sons rangés sur la table.
+Quand rien n'est lancé, la tablette du MJ montre l'accueil : une seule liste, avec une recherche,
+pour les campagnes, rangées par jeu de rôle, et les autres jeux, rangés par catégorie. À droite,
+la fiche de ce qui est choisi : l'équipe et la session pour une campagne. « Ambiance seule »
+ouvre les sons rangés sur la table. En haut, « Équipes » et « Réglages » restent à portée,
+pendant une partie aussi.
 
 Une campagne se prépare dans l'[atelier](atelier/README.md). Elle s'installe depuis un
 fichier `.vcampaign`, ou directement depuis l'atelier en indiquant son adresse. La
-réinstaller la met à jour. Elle est rangée dans `~/game-master-tools/campagnes`.
+réinstaller la met à jour ; la table dit lesquelles ont changé dans l'atelier. Elle est rangée dans `~/game-master-tools/campagnes`.
 
 ## Écran partagé, MJ et joueurs
 
@@ -41,21 +44,25 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   la scène, puis se rangent et montrent son résultat pendant 30 secondes. Les vrais dés saisis un par un y roulent aussi.
   Le tirage vient toujours du serveur : l'animation ne fait que le montrer. Les jets secrets n'y
   passent pas, et un écran sans 3D garde les chiffres.
-- **Équipes et journal** : une équipe garde ses personnages, avec leurs joueurs, et sa
+- **Personnages** : une équipe peut en avoir beaucoup, rangés par groupes quand le système de jeu
+  en donne (mages, compagnons et servants dans Ars Magica). Un personnage appartient à un ou
+  plusieurs joueurs, ou peut être joué par tous. En partie, le MJ ne voit que ceux de ce soir, et
+  fait entrer les autres. Les fiches se remplissent aussi entre deux parties.
+- **Équipes et journal** : une équipe garde ses joueurs, ses personnages et sa
   progression dans chaque campagne. Le journal note tout seul les parties, les scènes, les
   jets et les blessures ; le MJ et les joueurs y ajoutent leurs notes. Une équipe s'exporte
   dans un fichier `.vteam`, et l'atelier en reçoit une copie après chaque partie.
 - **Images et sons des personnages** : chaque joueur prépare les siens depuis son téléphone,
   à la création du personnage ou plus tard, même hors partie
   (portrait, cri de guerre, expression favorite), et le MJ ceux de l'équipe
-  dans ses réglages. Un son dure
+  à la page « Équipes ». Un son dure
   10 secondes au plus et sort par les enceintes de la table ; chaque joueur attend ensuite
   30 secondes, durée que le MJ règle. Le MJ coupe les sons d'un joueur ou de tous, et pose
   une image sur l'écran partagé, en carte par-dessus la scène : elles forment une main de cartes en bas, et il en agrandit une au besoin. Tout part avec l'équipe, dans son fichier et dans l'atelier.
 - **Minuteur et compteurs** : le MJ lance une durée, la suspend ou ajoute une minute, et compte
   ce qu'il veut (une alarme, des jours). Les joueurs ne voient que ce qu'il leur montre, sur
   l'écran partagé et leurs téléphones. Les compteurs sont gardés avec l'équipe.
-- **Autres jeux** : les jeux de société s'ouvrent depuis l'accueil, rangés par catégorie, avec une recherche. Chacun a sa fiche :
+- **Autres jeux** : les jeux de société sont dans la liste de l'accueil. Avant la partie, chacun prend place autour de la table. Chaque jeu a sa fiche :
   une image, un texte, le nombre de joueurs et l'âge conseillé. Les jeux ajoutés y déclarent la leur.
 - **Yams** : de 1 à 8 joueurs, MJ compris,
   chacun sur son téléphone : il lance, touche les dés à garder et choisit sa case. L'écran partagé montre

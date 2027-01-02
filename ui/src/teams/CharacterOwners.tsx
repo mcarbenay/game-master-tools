@@ -37,5 +37,3 @@ export function CharacterOwners({ id, name, players, people, send }: Props) {
     </div>
   );
 }
-
-export const playersText = (players: PlayerRef[]) => players.map((player) => player.name).join(', ') || t`Sans joueur`;

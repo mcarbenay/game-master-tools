@@ -1,15 +1,11 @@
 import { useState } from 'react';
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import type { ExtraGame } from './types';
 
-interface Props {
+interface Props extends SetupProps {
   packageId: string;
   game: ExtraGame;
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
 }
 
 export function ExtraSetup({ packageId, game, ...props }: Props) {

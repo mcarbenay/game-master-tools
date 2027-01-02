@@ -77,8 +77,8 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
     </ul>
   );
 
-  const pads = (list: Sound[]) => (
-    <div className="vg-pads vg-sound-effect">
+  const pads = (list: Sound[], size: string) => (
+    <div className={`effect-pads vg-sound-effect ${size}`}>
       {list.map((sound) => (
         <button
           key={sound.id}
@@ -98,20 +98,20 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
       <div className="scene-bar">
         {story.current && (
           <div className="stack-tight">
-            <h3 className="label">{t`Ambiance de la scène`}</h3>
+            <h2 className="label">{t`Scène en cours`}</h2>
             {sceneList([story.current])}
           </div>
         )}
         {story.generic.length > 0 && (
           <div className="stack-tight">
-            <h3 className="label">{t`Ambiances générales`}</h3>
+            <h2 className="label">{t`Ça part en vrille ?`}</h2>
             {sceneList(story.generic)}
           </div>
         )}
         <div className="scene-links">
           {story.current && !editing && (
             <button type="button" className="vg-link" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
-              {unfolded ? t`Masquer les autres scènes` : t`Autres scènes du scénario`}
+              {unfolded ? t`Masquer les autres scènes` : t`Autres scènes`}
             </button>
           )}
           <button type="button" className="vg-link" onClick={onLibrary}>
@@ -139,11 +139,11 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
         )}
       </div>
 
-      <div className="zone-columns is-wide">
-        <div className="stack">
-          <h2>{t`Effets de la scène`}</h2>
+      <div className="mix">
+        <div className="mix-effects">
+          <h2 className="label">{t`Effets de la scène`}</h2>
           {sceneEffects.length > 0 ? (
-            pads(sceneEffects)
+            pads(sceneEffects, 'is-large')
           ) : (
             <p className="vg-quiet">
               {playing?.locked
@@ -153,15 +153,17 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
                   : t`Lance une scène pour voir ses effets.`}
             </p>
           )}
-          <h2>{t`Favoris`}</h2>
+          <h2 className="label">{t`Favoris`}</h2>
           {favorites.length > 0 ? (
-            pads(favorites)
+            pads(favorites, 'is-small')
           ) : (
             <p className="vg-quiet">
               {t`Touche « Modifier », puis « Tous les sons », et marque tes effets favoris : ils resteront ici.`}
             </p>
           )}
-          <h2 id="all-effects">{t`Tous les effets`}</h2>
+          <h2 id="all-effects" className="label">
+            {t`Tous les effets`}
+          </h2>
           <input
             type="search"
             className="vg-input"
@@ -170,15 +172,15 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          {found.length > 0 && pads(found.slice(0, MAX_RESULTS))}
+          {found.length > 0 && pads(found.slice(0, MAX_RESULTS), 'is-small')}
           {search.trim() !== '' && found.length === 0 && <p className="vg-quiet">{t`Aucun effet ne porte ce nom.`}</p>}
           {found.length > MAX_RESULTS && (
             <p className="vg-quiet">{t`Et ${found.length - MAX_RESULTS} autres : précise le nom.`}</p>
           )}
         </div>
 
-        <div className="stack">
-          <h2>{t`En cours`}</h2>
+        <div className="mix-now">
+          <h2 className="label">{t`En cours`}</h2>
           {find(state.music ? [state.music.soundId] : []).map((sound) => (
             <Level key={sound.id} sound={sound} send={send} onStop={() => void send('StopMusic')}>
               <button
@@ -195,18 +197,18 @@ export function AmbianceZone({ state, timer, lights, story, scenes, sounds, edit
           {find(state.ambiences).map((sound) => (
             <Level key={sound.id} sound={sound} send={send} onStop={() => void send('SetAmbience', sound.id, false)} />
           ))}
-          {silent && <p className="vg-quiet">{t`Rien ne joue pour le moment.`}</p>}
-          <label className="master">
-            {t`Volume général`}
+          {silent && <p className="vg-quiet level">{t`Rien ne joue pour le moment.`}</p>}
+          <div className="level is-master">
+            <strong>{t`Volume général`}</strong>
             <Slider
               label={t`Volume général`}
               value={state.volumes.master}
               onChange={(value) => void send('SetVolume', 'master', value)}
             />
-          </label>
+          </div>
           {lights.lamps.some((lamp) => lamp.uses.length > 0) && <LightPanel lights={lights} send={send} />}
-          <h2>{t`Minuteur`}</h2>
-          <TimerPanel timer={timer} send={send} />
+          <h2 className="label">{t`Minuteur`}</h2>
+          <TimerPanel timer={timer} send={send} compact />
         </div>
       </div>
     </section>
@@ -222,14 +224,12 @@ interface LevelProps {
 
 function Level({ sound, send, onStop, children }: LevelProps) {
   return (
-    <div className={`vg-level vg-sound-${sound.category} ${sound.category}`}>
-      <span>{sound.name}</span>
-      <div className="level-buttons">
-        {children}
-        <button type="button" className="vg-button is-icon" aria-label={t`Arrêter ${sound.name}`} onClick={onStop}>
-          <Icon name="stop" />
-        </button>
-      </div>
+    <div className={`level vg-sound-${sound.category}`}>
+      <strong>{sound.name}</strong>
+      {children}
+      <button type="button" className="vg-button is-icon" aria-label={t`Arrêter ${sound.name}`} onClick={onStop}>
+        <Icon name="stop" />
+      </button>
       <Slider
         label={t`Volume : ${sound.name}`}
         value={sound.volume}

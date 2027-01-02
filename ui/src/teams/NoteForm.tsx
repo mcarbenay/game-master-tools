@@ -43,7 +43,7 @@ export function NoteForm({ initial = '', placeholder, withSecret, autoFocus, onS
           {t`Pour le MJ seul`}
         </label>
       )}
-      <div className="campaign-actions">
+      <div className="actions">
         <button type="submit" className="vg-button is-primary" disabled={busy || !text.trim()}>
           {onCancel ? t`Enregistrer` : t`Noter dans le journal`}
         </button>

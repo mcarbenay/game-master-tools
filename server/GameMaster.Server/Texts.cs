@@ -157,5 +157,12 @@ public static class Texts
         ["Réussi ({0} succès)"] = "Success (hits: {0})",
         ["Il fallait atteindre {0}."] = "{0} was needed.",
         ["Il fallait {0} succès."] = "Hits needed: {0}.",
+        ["Trop d'essais. Attends encore {0} s."] = "Too many tries. Wait another {0} s.",
+        ["Ce n'est pas le bon code."] = "This is not the right code.",
+        ["Choisis d'abord un code pour la table."] = "Choose a code for the table first.",
+        ["Choisis d'abord un code pour le contenu privé."] = "Choose a code for the private content first.",
+        ["Choisis un autre code que celui de la table."] = "Choose another code than the one of the table.",
+        ["Un code a entre {0} et {1} chiffres."] = "A code has between {0} and {1} digits.",
+        ["La table est verrouillée."] = "The table is locked.",
     };
 }

@@ -4,6 +4,8 @@ import { CampaignCard } from './CampaignCard';
 import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
+import { Icon } from '../ambiance/Icon';
+import { PrivateDoor } from '../locks/PrivateDoor';
 import type { RoomState } from '../people/types';
 import { ExtraSetup } from '../extras/ExtraSetup';
 import { PokerSetup } from '../poker/PokerSetup';
@@ -46,6 +48,12 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
       <header className="vg-tablebar">
         <img className="vg-emblem" src="/emblem.svg" alt="" />
         <span className="vg-name">Viginti</span>
+        {remote.locks.tableCode && (
+          <button type="button" className="vg-button" onClick={() => void send('LockTable')}>
+            <Icon name="lock" />
+            {t`Verrouiller la table`}
+          </button>
+        )}
         <button type="button" className="vg-button" onClick={onSettings}>
           {updateReady ? t`Réglages : mise à jour disponible` : t`Réglages`}
         </button>
@@ -84,6 +92,7 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
           <TeamsPanel table={table} onOpen={setTeamId} />
           <section aria-labelledby="later">
             <h2 id="later">{t`Autres jeux`}</h2>
+            <PrivateDoor locks={remote.locks} send={send} />
             <div className="home-later">
               <button type="button" className="vg-button" onClick={() => setGame('yams')}>
                 {t`Yams`}

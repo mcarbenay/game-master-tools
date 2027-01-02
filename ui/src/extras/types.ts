@@ -21,6 +21,8 @@ export interface ExtraGame {
   maxPlayers: number;
   note: string | null;
   options: { id: string; name: string; start: string; choices: { value: string; name: string }[] }[];
+  /** Only received once the code of the private content is given. */
+  private: boolean;
 }
 
 /** What every screen may know of the match. What is said of the game itself is only known to its page. */

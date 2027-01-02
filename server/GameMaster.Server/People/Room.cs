@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using GameMaster.Server.Ambiance.Audio;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Extras;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
@@ -29,6 +30,7 @@ public sealed class Room : IDisposable
     private readonly YamsTable _yams;
     private readonly PokerTable _poker;
     private readonly ExtraTable _extra;
+    private readonly TableLocks _locks;
     private readonly IHubContext<RoomHub, IRoomClient> _hub;
     private readonly string _version;
     private readonly ConcurrentDictionary<string, string?> _connections = [];
@@ -41,7 +43,7 @@ public sealed class Room : IDisposable
     private (string? Name, ActiveGame? Game) _lastPlaying;
 
     public Room(
-        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, ExtraTable extra, UpdateService updates,
+        PeopleStore people, TableService table, MapTable maps, CharacterTable characters, Journal journal, TeamStore teams, AudioService audio, TableTools tools, YamsTable yams, PokerTable poker, ExtraTable extra, TableLocks locks, UpdateService updates,
         IHubContext<RoomHub, IRoomClient> hub)
     {
         _people = people;
@@ -55,6 +57,7 @@ public sealed class Room : IDisposable
         _yams = yams;
         _poker = poker;
         _extra = extra;
+        _locks = locks;
         _hub = hub;
         _version = updates.Status.Current;
         _lastPlaying = (Playing(), _table.Status.Active);
@@ -67,12 +70,15 @@ public sealed class Room : IDisposable
         _yams.Changed += Send;
         _poker.Changed += SendCards;
         _extra.Changed += SendViews;
+        _locks.Changed += OnLocksChanged;
     }
 
     public RoomState State
     {
         get
         {
+            if (_locks.Closed)
+                return new RoomState(_version, Texts.Language, false, true, null, ScreenMode.Join, null, null, [], null, [], JoinAddress, [], [], null, null, null);
             IReadOnlyList<Person> people = _people.All;
             HashSet<string?> present = [.. _connections.Values];
             ScreenMode screen = _screen;
@@ -81,6 +87,7 @@ public sealed class Room : IDisposable
                 _version,
                 Texts.Language,
                 _people.NeedsGameMaster,
+                false,
                 Playing(),
                 screen == ScreenMode.Map && map is null ? ScreenMode.Scene : screen,
                 Shown() is { } shown ? new ShownScene(shown.Title, shown.ImagePath is null || map is not null ? null : $"{ImageAddress}?scene={_sceneId}") : null,
@@ -175,12 +182,25 @@ public sealed class Room : IDisposable
         _yams.Changed -= Send;
         _poker.Changed -= SendCards;
         _extra.Changed -= SendViews;
+        _locks.Changed -= OnLocksChanged;
     }
 
     private void WriteWhoIsThere()
     {
         HashSet<string?> present = [.. _connections.Values];
         _journal.Arrive([.. _people.All.Where(person => !person.GameMaster && present.Contains(person.Id)).Select(person => person.Name)]);
+    }
+
+    private void OnLocksChanged()
+    {
+        // Those who arrived before the code know nothing yet.
+        if (!_locks.Closed)
+        {
+            SendSheets();
+            SendCards();
+            SendViews();
+        }
+        Send();
     }
 
     private void Send() => _ = SendAsync();

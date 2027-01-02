@@ -157,7 +157,19 @@ toujours détectés : utiliser « Relire les dossiers de sons » dans les régla
 
 ## Sécurité
 
-Il n'y a pas encore de mot de passe. La table reconnaît chaque appareil, et seul le MJ
+Deux codes de 4 à 8 chiffres, facultatifs, se choisissent dans les réglages :
+
+- **Code de la table** : demandé à chaque démarrage, ou après « Verrouiller la table ». Tant qu'il n'est
+  pas donné, le Pi ne répond à rien d'autre. N'importe quel appareil de la maison peut le donner.
+- **Code du contenu privé** : il montre, sur la tablette du MJ où il est donné et pendant 15 minutes, les jeux
+  ajoutés qui se déclarent privés (`"private": true` dans leur `games.json`). Sans lui, rien ne dit qu'ils
+  existent.
+
+Après cinq erreurs, il faut attendre une minute entre deux essais. Un code oublié s'efface depuis le Pi :
+`touch ~/game-master-tools/reset-codes`, puis redémarrer le service. Les deux codes sont alors retirés.
+Ils protègent des curieux de la maison, pas de quelqu'un qui a accès au Pi.
+
+La table reconnaît chaque appareil, et seul le MJ
 peut lancer une partie, piloter le son ou mettre à jour. Mais tant qu'il n'y a pas de MJ,
 le premier appareil du réseau local peut prendre ce rôle. Ne pas exposer le port 5080
 sur Internet.
@@ -191,6 +203,7 @@ augmente à chaque fusion (`tools/version.sh`).
 - `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.
 - `server/GameMaster.Server/Maps` : la carte ouverte et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
+- `server/GameMaster.Server/Locks` : les codes de la table et du contenu privé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur
   prépare la nouvelle version, le lanceur l'essaie puis la garde ou revient en arrière.
 - `ui/src/storyteller` : l'écran du MJ, avec ses six zones. Ce qui n'existe pas encore

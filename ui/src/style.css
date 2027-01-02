@@ -2881,3 +2881,50 @@ fieldset:disabled :is(.vg-item, .vg-roll, .vg-ask, .vg-gauge, .vg-input),
   gap: 10px;
   margin-top: 10px;
 }
+
+/* The codes of the table */
+
+.pin {
+  letter-spacing: 0.3em;
+}
+
+.private-door {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.private-door > span {
+  align-self: center;
+  margin-right: auto;
+}
+
+.private-door .vg-field {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.private-door .vg-input {
+  min-width: 0;
+}
+
+.code-row .campaign-actions {
+  align-items: center;
+}
+
+.code-row,
+.code-row form {
+  display: grid;
+  gap: 10px;
+}
+
+.code-row form {
+  max-width: 420px;
+}
+
+form.private-door {
+  flex-wrap: nowrap;
+}

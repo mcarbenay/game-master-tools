@@ -1,3 +1,4 @@
+using GameMaster.Server.Locks;
 using GameMaster.Server.Table;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,8 +14,15 @@ public static class ExtraEndpoints
     public static void MapExtras(this WebApplication app)
     {
         // Under this path, only the game master gets an answer. The file is the raw body.
-        app.MapPost(TableEndpoints.Path + "/extras", (HttpRequest request, ExtraLibrary library, CancellationToken cancellation) =>
-            TableEndpoints.ExplainAsync(async () => new { Name = await library.InstallAsync(request.Body, cancellation) }))
+        app.MapPost(TableEndpoints.Path + "/extras", (HttpRequest request, ExtraLibrary library, TableLocks locks, CancellationToken cancellation) =>
+            TableEndpoints.ExplainAsync(async () =>
+            {
+                string name = await library.InstallAsync(request.Body, cancellation);
+                // Otherwise they would seem to have vanished.
+                bool hidden = !locks.IsPrivateOpen(request.HttpContext)
+                    && library.State.Packages.Any(package => package.Name == name && package.Games.Any(game => game.Private));
+                return new { Name = name, Hidden = hidden };
+            }))
             .WithMetadata(new DisableRequestSizeLimitAttribute());
 
         // The pages hold no secret: those of a match come through the live link.

@@ -58,8 +58,9 @@ public sealed partial record ExtraManifest(int Format, string Id, LocalText Name
 
 /// <param name="Page">Under the pages/ of the game server. The same one for the phones and for the common screen.</param>
 /// <param name="Note">A word to whoever prepares the match.</param>
+/// <param name="Private">Hidden until the code of the private content is given.</param>
 public sealed record ExtraGame(
-    string Id, LocalText Name, int MinPlayers, int MaxPlayers, string Page, LocalText? Note = null, List<ExtraOption>? Options = null)
+    string Id, LocalText Name, int MinPlayers, int MaxPlayers, string Page, LocalText? Note = null, List<ExtraOption>? Options = null, bool Private = false)
 {
     /// <summary>One known value for each option, whatever was asked for.</summary>
     public Dictionary<string, string> Complete(IReadOnlyDictionary<string, string> chosen) => (Options ?? []).ToDictionary(

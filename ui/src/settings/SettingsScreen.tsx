@@ -8,6 +8,7 @@ import { TeamScreen } from '../teams/TeamScreen';
 import { UpdatePanel } from '../updates/UpdatePanel';
 import type { Updates } from '../updates/useUpdates';
 import { ExtraSettings } from '../extras/ExtraSettings';
+import { CodeSettings } from '../locks/CodeSettings';
 import { LampSettings } from './LampSettings';
 import { PlayerRow } from './PlayerRow';
 import { LANGUAGES, t } from '../i18n';
@@ -161,6 +162,8 @@ export function SettingsScreen({ remote, state, updates, room, onClose }: Props)
             </div>
           )}
         </section>
+
+        <CodeSettings locks={remote.locks} send={send} />
 
         <section aria-labelledby="language">
           <h2 id="language">{t`Langue`}</h2>

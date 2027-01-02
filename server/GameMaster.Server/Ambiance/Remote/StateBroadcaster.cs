@@ -6,6 +6,7 @@ using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Ambiance.Settings;
 using GameMaster.Server.Characters;
 using GameMaster.Server.Extras;
+using GameMaster.Server.Locks;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Table;
@@ -26,6 +27,7 @@ public sealed class StateBroadcaster(
     TableTools tools,
     ExtraLibrary extras,
     PeopleStore people,
+    TableLocks locks,
     GameMasterConnections connections,
     IHubContext<RemoteHub, IRemoteClient> hub) : BackgroundService
 {
@@ -42,6 +44,7 @@ public sealed class StateBroadcaster(
     private int _toolsChanged;
     private int _lightsChanged;
     private int _extrasChanged;
+    private int _locksChanged;
 
     public IReadOnlyList<LibrarySound> CurrentLibrary() =>
         [.. library.All.Select(s =>
@@ -50,6 +53,9 @@ public sealed class StateBroadcaster(
             return new LibrarySound(
                 s.Id, s.Name, s.Group, s.Category, preferences.Volume ?? 1f, preferences.Favorite, s.Variants.Count);
         })];
+
+    /// <summary>Each device has its own list, with or without the private games.</summary>
+    public ExtrasState ExtrasFor(HttpContext? device) => locks.IsPrivateOpen(device) ? extras.State : extras.State.WithoutPrivate();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -63,6 +69,7 @@ public sealed class StateBroadcaster(
         tools.Changed += SendTools;
         lights.Changed += SendLights;
         extras.Changed += SendExtras;
+        locks.Changed += OnLocksChanged;
         try
         {
             await foreach (bool _ in _wake.Reader.ReadAllAsync(stoppingToken))
@@ -84,7 +91,15 @@ public sealed class StateBroadcaster(
                 if (Interlocked.Exchange(ref _lightsChanged, 0) != 0)
                     await hub.Clients.All.Lights(lights.State);
                 if (Interlocked.Exchange(ref _extrasChanged, 0) != 0)
-                    await hub.Clients.All.Extras(extras.State);
+                {
+                    foreach (HubCallerContext device in connections.All)
+                        await hub.Clients.Client(device.ConnectionId).Extras(ExtrasFor(device.GetHttpContext()));
+                }
+                if (Interlocked.Exchange(ref _locksChanged, 0) != 0)
+                {
+                    foreach (HubCallerContext device in connections.All)
+                        await hub.Clients.Client(device.ConnectionId).Locks(locks.StateFor(device.GetHttpContext()));
+                }
                 await hub.Clients.All.State(audio.State);
                 await Task.Delay(MinimumInterval, stoppingToken);
             }
@@ -105,6 +120,7 @@ public sealed class StateBroadcaster(
             tools.Changed -= SendTools;
             lights.Changed -= SendLights;
             extras.Changed -= SendExtras;
+            locks.Changed -= OnLocksChanged;
         }
     }
 
@@ -122,6 +138,17 @@ public sealed class StateBroadcaster(
         Interlocked.Exchange(ref _peopleChanged, 1);
         SendMaps(); // The players have their tokens and their sheets.
         SendCharacters();
+    }
+
+    private void OnLocksChanged()
+    {
+        if (locks.Closed)
+        {
+            audio.Silence();
+            connections.CloseAll();
+        }
+        Interlocked.Exchange(ref _locksChanged, 1);
+        SendExtras();
     }
 
     private void SendTable()

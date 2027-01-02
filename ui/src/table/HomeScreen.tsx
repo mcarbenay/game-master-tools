@@ -5,6 +5,7 @@ import { InstallPanel } from './InstallPanel';
 import { TeamScreen } from '../teams/TeamScreen';
 import { TeamsPanel } from '../teams/TeamsPanel';
 import type { RoomState } from '../people/types';
+import { PokerSetup } from '../poker/PokerSetup';
 import { YamsSetup } from '../yams/YamsSetup';
 import type { TableStatus } from './types';
 import { t } from '../i18n';
@@ -21,15 +22,18 @@ interface Props {
 export function HomeScreen({ table, room, remote, updateReady, onSettings }: Props) {
   const { send, ask, connected, error } = remote;
   const [teamId, setTeamId] = useState<string | null>(null);
-  const [yams, setYams] = useState(false);
+  const [game, setGame] = useState<'yams' | 'poker' | null>(null);
   const team = table.teams.find((one) => one.id === teamId);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [teamId, yams]);
+  }, [teamId, game]);
 
   if (team) return <TeamScreen key={team.id} team={team} table={table} remote={remote} closeLabel={t`Revenir à l'accueil`} onClose={() => setTeamId(null)} />;
 
-  if (yams) return <YamsSetup room={room} remote={remote} onClose={() => setYams(false)} />;
+  if (game) {
+    const Setup = game === 'yams' ? YamsSetup : PokerSetup;
+    return <Setup room={room} remote={remote} onClose={() => setGame(null)} />;
+  }
 
   return (
     <div className="home vg">
@@ -75,8 +79,11 @@ export function HomeScreen({ table, room, remote, updateReady, onSettings }: Pro
           <section aria-labelledby="later">
             <h2 id="later">{t`Autres jeux`}</h2>
             <div className="home-later">
-              <button type="button" className="vg-button" onClick={() => setYams(true)}>
+              <button type="button" className="vg-button" onClick={() => setGame('yams')}>
                 {t`Yams`}
+              </button>
+              <button type="button" className="vg-button" onClick={() => setGame('poker')}>
+                {t`Poker Texas Hold'em`}
               </button>
               <button type="button" className="vg-button" disabled>
                 {t`Jeux de plateau : plus tard`}

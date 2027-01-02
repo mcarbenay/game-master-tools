@@ -108,7 +108,7 @@ public sealed class YamsTests : IAsyncDisposable
         Person ada = people.All[0], bob = people.All[1], cleo = people.All[2];
         Assert.Throws<CampaignException>(() => Yams.Start(["unknown"]));
         Yams.Start([cleo.Id, bob.Id]);
-        Assert.Equal(["Bob", "Cléo"], State.Players.Select(player => player.Name));
+        Assert.Equal(["Cléo", "Bob"], State.Players.Select(player => player.Name));
 
         Person first = Turn, other = first == bob ? cleo : bob;
         Assert.Throws<CampaignException>(() => Yams.Throw(other, State.Step));

@@ -3,6 +3,7 @@ using GameMaster.Server.Ambiance.Lights;
 using GameMaster.Server.Ambiance.Scenes;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
+using GameMaster.Server.Poker;
 using GameMaster.Server.Table;
 using GameMaster.Server.Yams;
 
@@ -38,6 +39,17 @@ public sealed class AppSettings
 
     /// <summary>The match being played, when <see cref="Active"/> says so.</summary>
     public YamsMatch? Yams { get; set; }
+
+    /// <summary>Like the above. It holds the cards of everyone.</summary>
+    public PokerMatch? Poker { get; set; }
+
+    /// <summary>The table plays this, and nothing else any more.</summary>
+    public void Play(ActiveGame? game)
+    {
+        Active = game;
+        Yams = null;
+        Poker = null;
+    }
 
     /// <summary>The session launched last, by campaign id. Now kept by each team: only read once, to move it there.</summary>
     public Dictionary<string, string> LastSessions { get; set; } = [];

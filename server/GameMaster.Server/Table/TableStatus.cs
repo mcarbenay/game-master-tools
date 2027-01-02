@@ -10,6 +10,7 @@ namespace GameMaster.Server.Table;
 public sealed record ActiveGame(string? CampaignId, string? SessionId, string? TeamId = null, string? BoardGame = null)
 {
     public const string Yams = "yams";
+    public const string Poker = "poker";
 }
 
 /// <summary>The state of the table, sent to every screen.</summary>

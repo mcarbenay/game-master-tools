@@ -13,13 +13,15 @@ public sealed class YamsTable(SettingsStore settings, TableService table, People
     /// <summary>Null unless the table plays this game.</summary>
     public YamsState? State => settings.Read(s => s.Yams) is { } match ? YamsState.Of(match) : null;
 
-    public void Start(IReadOnlyCollection<string> personIds)
+    /// <param name="personIds">In the order of their turns.</param>
+    public void Start(IReadOnlyList<string> personIds)
     {
-        Person[] players = [.. people.All.Where(person => personIds.Contains(person.Id))];
+        Person[] players = [.. people.Among(personIds)];
         if (players.Length is 0 or > YamsMatch.MaxPlayers)
             throw new CampaignException(Texts.Say($"Il faut de 1 à {YamsMatch.MaxPlayers} joueurs."));
-        table.LaunchYams(YamsMatch.Start(
-            [.. players.Select(person => (person.Id, person.Name))], RandomNumberGenerator.GetInt32(players.Length)));
+        YamsMatch match = YamsMatch.Start(
+            [.. players.Select(person => (person.Id, person.Name))], RandomNumberGenerator.GetInt32(players.Length));
+        table.LaunchBoardGame(ActiveGame.Yams, s => s.Yams = match);
     }
 
     public void Throw(Person person, int step) =>

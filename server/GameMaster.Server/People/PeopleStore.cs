@@ -25,6 +25,13 @@ public sealed class PeopleStore(SettingsStore settings, TimeProvider clock)
     public IReadOnlyList<Person> All =>
         settings.Read(s => s.People.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToArray());
 
+    /// <summary>In the order of the ids, without those who are gone.</summary>
+    public IEnumerable<Person> Among(IEnumerable<string> ids)
+    {
+        Dictionary<string, Person> people = All.ToDictionary(person => person.Id);
+        return ids.Distinct().Select(id => people.GetValueOrDefault(id)).OfType<Person>();
+    }
+
     /// <summary>Whether the role is free to take.</summary>
     public bool NeedsGameMaster => !All.Any(person => person.GameMaster) || File.Exists(RecoveryFile);
 

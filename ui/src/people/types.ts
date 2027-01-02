@@ -1,6 +1,7 @@
 import type { PublicRoll } from '../characters/types';
 import type { TimerState } from '../table/types';
 import type { Language } from '../i18n';
+import type { PokerState } from '../poker/types';
 import type { YamsState } from '../yams/types';
 
 export interface Person {
@@ -69,4 +70,5 @@ export interface RoomState {
   rolls: PublicRoll[];
   /** null when the table plays something else. */
   yams: YamsState | null;
+  poker: PokerState | null;
 }

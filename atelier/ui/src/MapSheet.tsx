@@ -9,7 +9,7 @@ import { MapBoard, type MapTool } from './MapBoard';
 import { areaBetween, cellAt, cornerAround, DEFAULT_RATIO, MAX_COLUMNS, newId, pointOf, roomAt, rowsFor, turned, type Cell } from './mapGrid';
 import { SceneLinks } from './SceneLinks';
 import type { CampaignMedias } from './useCampaignMedias';
-import { locale, t } from './i18n';
+import { locale, plural, t } from './i18n';
 
 interface Props {
   entry: Entry<GameMap>;
@@ -213,7 +213,17 @@ export function MapSheet({ entry, store, medias, characters, items, itemStore, s
             </label>
           )}
           {rooms.length === 0 && (
-            <p className="quiet">{t`Sans pièces, les joueurs voient toute la carte d’un coup, sauf les pions et les objets cachés.`}</p>
+            <>
+              <label className="inline">
+                <input type="checkbox" checked={document.covered} onChange={(event) => edit({ covered: event.target.checked })} />
+                {t`Toute la carte est cachée au départ`}
+              </label>
+              <p className="quiet">
+                {document.covered
+                  ? t`Pendant la partie, tu la dévoiles à la main, au pinceau ou en entourant une zone.`
+                  : t`Sans pièces, les joueurs voient toute la carte d’un coup, sauf les pions et les objets cachés.`}
+              </p>
+            </>
           )}
           {edited && (
             <ItemSheet key={`${edited.document.id}:${edited.epoch}`} entry={edited} store={itemStore} medias={medias} onClose={() => setEditedId(null)} />
@@ -244,6 +254,17 @@ export function MapSheet({ entry, store, medias, characters, items, itemStore, s
             {choosingImage && <ImageChoice medias={medias} chosenId={document.imageId} onChoose={(id) => void changeImage(id)} />}
           </fieldset>
           <ColumnsField key={columns} columns={columns} onChange={changeColumns} />
+          <ScaleField map={document} onChange={edit} />
+          {document.walls.length + document.doors.length + document.lights.length > 0 && (
+            <p className="quiet">
+              {t`Gardés du fichier importé, pour plus tard :`}{' '}
+              {[
+                plural(document.walls.length, t`${document.walls.length} mur`, t`${document.walls.length} murs`),
+                plural(document.doors.length, t`${document.doors.length} porte`, t`${document.doors.length} portes`),
+                plural(document.lights.length, t`${document.lights.length} lumière`, t`${document.lights.length} lumières`),
+              ].join(', ')}
+            </p>
+          )}
           {imageFailed && <p role="alert">{t`Impossible de lire cette image. Réessaie.`}</p>}
 
           <fieldset className="tools">
@@ -382,6 +403,38 @@ function ColumnsField({ columns, onChange }: { columns: number; onChange: (colum
       />
       <span className="quiet">{t`Si l’image a déjà un quadrillage, compte ses cases.`}</span>
     </label>
+  );
+}
+
+/** What the ruler of the table counts with. */
+function ScaleField({ map, onChange }: { map: GameMap; onChange: (changes: Partial<GameMap>) => void }) {
+  const [text, setText] = useState(map.cellSize ? map.cellSize.toLocaleString(locale) : '');
+  const apply = () => {
+    const size = Number(text.replace(',', '.'));
+    const cellSize = size > 0 && size <= 100_000 ? size : 0;
+    setText(cellSize ? cellSize.toLocaleString(locale, { useGrouping: false }) : '');
+    if (cellSize !== map.cellSize) onChange({ cellSize, unit: map.unit || 'm' });
+  };
+  return (
+    <fieldset className="tools">
+      <legend>{t`Une case mesure`}</legend>
+      <div className="row">
+        <input
+          inputMode="decimal"
+          value={text}
+          size={5}
+          placeholder="1,5"
+          aria-label={t`Taille d’une case`}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={apply}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') apply();
+          }}
+        />
+        <input value={map.unit} size={5} maxLength={20} placeholder="m" aria-label={t`Unité`} onChange={(event) => onChange({ unit: event.target.value })} />
+      </div>
+      <span className="quiet">{t`Sans taille, la règle compte en cases.`}</span>
+    </fieldset>
   );
 }
 

@@ -5,7 +5,8 @@ import { DiceColumns, type Column } from '../dice/DiceColumns';
 import { OVER_STAYS, TimerDial } from '../table/TimerDial';
 import { PlayersMap } from './PlayersMap';
 import { QrCode } from './QrCode';
-import type { RoomState, ShownPicture } from './types';
+import { TurnOrder } from './TurnOrder';
+import type { MapMarks, RoomState, ShownPicture } from './types';
 import { BeloteCommonScreen } from '../belote/BeloteCommonScreen';
 import { TarotCommonScreen } from '../tarot/TarotCommonScreen';
 import { HorseCommonScreen } from '../horses/HorseCommonScreen';
@@ -20,7 +21,7 @@ const ROLL_STAYS = 30;
 const MAX_COLUMNS = 6;
 
 /** The screen everyone looks at. It never shows what only the game master may know. */
-export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView | null }) {
+export function CommonScreen({ room, view, marks }: { room: RoomState; view: ExtraView | null; marks: MapMarks }) {
   const { playing, screen, scene, map, pictures, timer, counters, joinAddress, present, rolls, needsGameMaster, version } = room;
   // A television that slept may lose what it drew: the dice start over, then give way to plain numbers.
   const [failures, setFailures] = useState(0);
@@ -75,7 +76,7 @@ export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView 
       {title && <h1 className="vg-name">{title}</h1>}
       {map ? (
         <div className="map-frame">
-          <PlayersMap map={map} />
+          <PlayersMap map={map} marks={marks} />
         </div>
       ) : (
         image && <img key={image} className="full-picture" src={image} alt="" />
@@ -83,6 +84,7 @@ export function CommonScreen({ room, view }: { room: RoomState; view: ExtraView 
       <PictureCards pictures={pictures} />
       <aside>
         {timer && <TimerDial timer={timer} hideAfter={OVER_STAYS} />}
+        {map?.fight && <TurnOrder map={map} />}
         {counters.map(({ id, name, value }) => (
           <div key={id} className="vg-counter">
             <span>{name}</span>

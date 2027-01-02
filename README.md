@@ -97,6 +97,11 @@ Les appareils sont reconnus à l'adresse du Pi : lui réserver une adresse fixe 
   refuse un pion, sauf si le MJ insiste. Un pion montre l'image choisie pour lui, sinon le portrait, et peut
   être caché aux joueurs. Ses états se lisent en pastilles sur son bord, les bonus en haut, les malus en
   bas : seize sont fournis, le MJ ajoute les siens. Ceux d'un personnage de joueur le suivent de carte en carte.
+  Il dévoile aussi la carte à la main, au pinceau ou en entourant une zone, mesure une distance, un cercle, un cône ou
+  une ligne, montre un point du doigt et cadre l'écran partagé sur une partie de la carte.
+- **Combats** : l'ordre de tour s'affiche sur l'écran partagé, le pion qui agit est entouré. L'initiative vient du
+  système de jeu : un jet demandé sur les téléphones, ou une valeur de la fiche ; le MJ peut aussi la saisir. Un état
+  peut durer quelques rounds, puis s'enlève seul. Les pions cachés n'apparaissent pas dans la liste.
 - **Lumière** : lancer une scène donne ses couleurs (une à trois) et son mouvement (bougie, flammes, orage,
   respiration, eau) aux lampes [WLED](https://kno.wled.ge) de la table. Elles se cherchent et
   s'ajoutent dans les réglages. Le rôle « Éclairage d'ambiance » se donne à un WLED entier ou à
@@ -227,7 +232,7 @@ augmente à chaque fusion (`tools/version.sh`).
 - `server/GameMaster.Server/Table` : accueil, campagnes installées et partie en cours.
 - `server/GameMaster.Server/Characters` : les fiches et la lecture des dés.
 - `server/GameMaster.Server/Teams` : les équipes, leur journal, leurs images et leurs sons, et l'envoi vers l'atelier.
-- `server/GameMaster.Server/Maps` : la carte ouverte, ses objets, les états des pions et ce que les joueurs en voient.
+- `server/GameMaster.Server/Maps` : la carte ouverte, ses objets, les états des pions, les combats et ce que les joueurs en voient.
 - `server/GameMaster.Server/People` : MJ, joueurs, appareils et écran partagé.
 - `server/GameMaster.Server/Locks` : les codes de la table et du contenu privé.
 - `server/GameMaster.Server/Updates` et `deploy/lancer.sh` : mises à jour. Le serveur

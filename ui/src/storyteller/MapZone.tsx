@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import type { Send } from '../ambiance/useRemote';
 import { ItemDrawing } from '../people/ItemDrawing';
 import { areaStyle, gridStyle, tokenStyle } from '../people/mapPlaces';
@@ -7,6 +7,8 @@ import { PlayersMap } from '../people/PlayersMap';
 import type { RoomState, ScreenMode } from '../people/types';
 import type { MapsState, OpenMap } from '../table/types';
 import { t } from '../i18n';
+import { FightPanel } from './FightPanel';
+import { firstOptions, hints, ToolBar, ToolLayer, type ToolOptions } from './MapTools';
 import { TokenPanel } from './TokenPanel';
 
 const modes: { id: ScreenMode; label: string }[] = [
@@ -32,6 +34,8 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
   /** The cell touched, where an item leaves no room. */
   const [refused, setRefused] = useState<{ x: number; y: number; by: string } | null>(null);
   const [adding, setAdding] = useState(false);
+  const [options, setOptions] = useState<ToolOptions>(firstOptions);
+  const moving = options.tool === 'move';
   const token = held?.kind === 'token' ? open?.tokens.find((one) => one.id === held.id) : undefined;
   const item = held?.kind === 'item' ? open?.items.find((one) => one.id === held.id) : undefined;
   const added = held?.kind === 'new' ? items.find((one) => one.id === held.id) : undefined;
@@ -70,6 +74,7 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
     if (!open) return maps.length > 0 ? t`Choisis une carte pour la poser sur la table.` : t`Aucune carte ici. Elles se dessinent dans l'atelier.`;
     if (added) return t`Touche chaque case où poser ${added.name}.`;
     if (heldName) return t`Touche la case où placer ${heldName}.`;
+    if (!asPlayers && options.tool !== 'move') return hints[options.tool];
     return asPlayers
       ? t`Voilà ce que les joueurs voient quand la carte est à l'écran.`
       : open.rooms.length === 0
@@ -106,6 +111,18 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
           </div>
         )}
       </div>
+      {open && !asPlayers && (
+        <ToolBar
+          key={open.id}
+          map={open}
+          options={options}
+          onChange={(next) => {
+            hold(null);
+            setOptions(next);
+          }}
+          send={send}
+        />
+      )}
       {open && asPlayers && <PlayersMap map={open.players} />}
       {open && !asPlayers && (
         <MasterMap
@@ -114,7 +131,9 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
           onHold={hold}
           onPlace={place}
           onRoom={(id, visible) => void send('ShowRoom', open.id, id, visible)}
-        />
+        >
+          {!moving && <ToolLayer key={open.id} map={open} options={options} send={send} />}
+        </MasterMap>
       )}
       {!open && (
         <div className="vg-map">
@@ -141,7 +160,7 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
           </div>
         </div>
       )}
-      {open && token && <TokenPanel key={token.id} mapId={open.id} token={token} states={states} send={send} onDone={() => hold(null)} />}
+      {open && token && <TokenPanel key={token.id} mapId={open.id} token={token} states={states} fighting={(open.fight?.round ?? 0) > 0} send={send} onDone={() => hold(null)} />}
       {open && item && (
         <section className="card map-panel" aria-label={t`Objet ${item.name}`}>
           <div className="zone-head">
@@ -170,7 +189,18 @@ export function MapZone({ room, maps: { maps, open, items, states }, send }: { r
           </div>
         </section>
       )}
-      {open && !asPlayers && items.length > 0 && !token && !item && (
+      {open && !asPlayers && !token && !item && !added && (
+        <FightPanel
+          key={`fight-${open.id}`}
+          map={open}
+          send={send}
+          onToken={(id) => {
+            setOptions({ ...options, tool: 'move' });
+            hold({ kind: 'token', id });
+          }}
+        />
+      )}
+      {open && !asPlayers && moving && items.length > 0 && !token && !item && (
         <div className="vg-group" role="group" aria-label={t`Objets à poser`}>
           <button
             type="button"
@@ -268,18 +298,21 @@ interface MasterMapProps {
   onHold: (held: Held) => void;
   onPlace: (x: number, y: number) => void;
   onRoom: (id: string, visible: boolean) => void;
+  /** The tool in hand. */
+  children: ReactNode;
 }
 
 /** Everything on the map, hidden or not. */
-function MasterMap({ map, held, onHold, onPlace, onRoom }: MasterMapProps) {
+function MasterMap({ map, held, onHold, onPlace, onRoom, children }: MasterMapProps) {
   const place = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     onPlace((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
   };
 
   return (
-    <div className={map.image ? 'vg-map board pictured' : 'vg-map board'} style={gridStyle(map)}>
+    <div className={`vg-map board${map.image ? ' pictured' : ''}${map.shade ? ' is-shaded' : ''}`} style={gridStyle(map)}>
       {map.image && <img src={map.image} alt="" draggable={false} />}
+      {map.shade && <img src={map.shade} alt="" draggable={false} />}
       {map.rooms.map((room) => (
         <button
           key={room.id}
@@ -319,9 +352,11 @@ function MasterMap({ map, held, onHold, onPlace, onRoom }: MasterMapProps) {
           aria-label={token.visible ? t`Pion ${token.name}` : t`Pion ${token.name}, caché des joueurs`}
           onClick={() => onHold({ kind: 'token', id: token.id })}
         >
-          <Pawn {...token} chosen={token.id === held?.id} />
+          <Pawn {...token} chosen={token.id === held?.id} acting={token.id === map.fight?.activeId} />
         </button>
       ))}
+      {map.players.view && <div className="map-view" style={areaStyle(map.players.view)} />}
+      {children}
       {held && <button type="button" className="board-target" aria-label={t`Choisir la case d'arrivée`} onClick={place} />}
     </div>
   );

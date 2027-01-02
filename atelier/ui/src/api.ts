@@ -160,6 +160,15 @@ export interface GameMap extends Versioned {
   tokens: MapToken[];
   /** The last ones lie above the others. */
   items: PlacedItem[];
+  /** Whether a map without rooms starts hidden, for the game master to reveal by hand. */
+  covered: boolean;
+  /** The length of the side of a cell, or 0 when distances are told in cells. */
+  cellSize: number;
+  unit: string;
+  /** What an imported map came with. The page only counts them. */
+  walls: { points: MapPoint[]; object: boolean }[];
+  doors: { from: MapPoint; to: MapPoint; closed: boolean }[];
+  lights: (MapPoint & { range: number; intensity: number; color: string; shadows: boolean })[];
 }
 
 export interface LibraryStatus {
@@ -255,6 +264,10 @@ export const systems = {
   remove: (id: string) => send('DELETE', `/api/systems/${id}`),
   fileAddress: (id: string) => `/api/systems/${id}/file`,
 };
+
+/** A map exported by Dungeondraft and others, with its picture inside. */
+export const importMap = (campaignId: string, file: File) =>
+  send<GameMap>('POST', `/api/campaigns/${campaignId}/maps/import?${new URLSearchParams({ name: file.name })}`, file);
 
 export const campaignMedias = {
   list: (campaignId: string) => send<Media[]>('GET', `/api/campaigns/${campaignId}/media`),

@@ -8,7 +8,9 @@ namespace GameMaster.Server.Maps;
 /// </summary>
 public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
 {
-    private const int Side = 2048;
+    /// <summary>Enough for the common screen, even when it shows a part of the map.</summary>
+    private const int Side = 3072;
+    private const int PlainSide = 1600;
     private const long MaxPixels = 60_000_000;
 
     /// <summary>The color around the rooms, --map-ground in the design system.</summary>
@@ -33,19 +35,64 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
         }
     }
 
+    /// <summary>The color of a revealed plan without a picture, --map-room in the design system.</summary>
+    private static readonly SKColor Revealed = new(0x3c, 0x3c, 0x64);
+
+    /// <summary>--map-hidden in the design system. The game master still sees through.</summary>
+    private static readonly SKColor Shaded = new(0x1c, 0x1b, 0x30, 199);
+
+    /// <summary>The picture where only some of it is seen.</summary>
+    /// <param name="path">Null for a plain plan.</param>
+    /// <param name="seen">The opacity of each dot, for a drawing of any size.</param>
+    public byte[]? Draw(string? path, int columns, int rows, (int Width, int Height, byte[] Dots) seen)
+    {
+        lock (_lock)
+        {
+            SKImage? whole = path is null ? null : Whole(path);
+            if (whole is null && path is not null)
+                return null;
+            double scale = (double)PlainSide / Math.Max(columns, rows);
+            SKSizeI size = whole is null
+                ? new SKSizeI(Math.Max(1, (int)(columns * scale)), Math.Max(1, (int)(rows * scale)))
+                : new SKSizeI(whole.Width, whole.Height);
+            SKRect area = SKRect.Create(size.Width, size.Height);
+            using SKSurface surface = SKSurface.Create(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+            surface.Canvas.Clear(whole is null ? Revealed : Ground);
+            if (whole is not null)
+                surface.Canvas.DrawImage(whole, 0, 0, SKSamplingOptions.Default);
+            using SKImage mask = MaskOf(seen);
+            using SKPaint keep = new() { BlendMode = SKBlendMode.DstIn };
+            surface.Canvas.DrawImage(mask, area, new SKSamplingOptions(SKFilterMode.Linear), keep);
+            surface.Canvas.DrawColor(Ground, SKBlendMode.DstOver);
+            using SKImage result = surface.Snapshot();
+            using SKData data = result.Encode(SKEncodedImageFormat.Jpeg, 88);
+            return data.ToArray();
+        }
+    }
+
+    /// <summary>A PNG file to lay over the whole picture: it darkens what is not seen.</summary>
+    public static byte[] Shade((int Width, int Height, byte[] Dots) seen)
+    {
+        using SKSurface surface = SKSurface.Create(new SKImageInfo(seen.Width, seen.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        surface.Canvas.Clear(Shaded);
+        using SKImage mask = MaskOf(seen);
+        using SKPaint open = new() { BlendMode = SKBlendMode.DstOut };
+        surface.Canvas.DrawImage(mask, 0, 0, SKSamplingOptions.Default, open);
+        using SKImage result = surface.Snapshot();
+        using SKData data = result.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private static SKImage MaskOf((int Width, int Height, byte[] Dots) seen) =>
+        SKImage.FromPixelCopy(new SKImageInfo(seen.Width, seen.Height, SKColorType.Alpha8, SKAlphaType.Premul), seen.Dots, seen.Width);
+
     /// <param name="rooms">The last ones are above the others.</param>
     /// <returns>A JPEG file, or null when the picture cannot be read.</returns>
     public byte[]? Draw(string path, IReadOnlyList<OpenRoom> rooms)
     {
         lock (_lock)
         {
-            if (path != _path)
-            {
-                _whole?.Dispose();
-                _whole = Load(path, Side);
-                _path = path;
-            }
-            if (_whole is not { } whole)
+            if (Whole(path) is not { } whole)
                 return null;
 
             using SKSurface surface = SKSurface.Create(new SKImageInfo(whole.Width, whole.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
@@ -67,6 +114,18 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
             using SKData data = result.Encode(SKEncodedImageFormat.Jpeg, 88);
             return data.ToArray();
         }
+    }
+
+    /// <summary>The last one is kept: a stroke draws it again.</summary>
+    private SKImage? Whole(string path)
+    {
+        if (path != _path)
+        {
+            _whole?.Dispose();
+            _whole = Load(path, Side);
+            _path = path;
+        }
+        return _whole;
     }
 
     public void Dispose() => _whole?.Dispose();

@@ -233,6 +233,31 @@ public sealed class RemoteHub(
     public Task SetState(string mapId, string tokenId, string stateId, bool on) => TellErrors(() => Do(() => maps.SetState(mapId, tokenId, stateId, on)));
     public Task AddState(string mapId, string tokenId, string name, bool good) => TellErrors(() => Do(() => maps.AddState(mapId, tokenId, name, good)));
     public Task RemoveState(string stateId) => TellErrors(() => Do(() => maps.RemoveState(stateId)));
+    public Task StartFight(string mapId, string[] tokenIds) => TellErrors(() => Do(() => maps.StartFight(mapId, tokenIds)));
+    public Task AddFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.AddFighter(mapId, tokenId)));
+    public Task RemoveFighter(string mapId, string tokenId) => TellErrors(() => Do(() => maps.RemoveFighter(mapId, tokenId)));
+    public Task SetInitiative(string mapId, string tokenId, int? value) => TellErrors(() => Do(() => maps.SetInitiative(mapId, tokenId, value)));
+    public Task SetInitiativeBonus(string mapId, string tokenId, int bonus) => TellErrors(() => Do(() => maps.SetInitiativeBonus(mapId, tokenId, bonus)));
+    public Task AskInitiative(string mapId) => TellErrors(() => Do(() => maps.AskInitiative(mapId)));
+    public Task RollInitiative(string mapId) => TellErrors(() => Do(() => maps.RollInitiative(mapId)));
+    public Task NextTurn(string mapId) => TellErrors(() => Do(() => maps.NextTurn(mapId)));
+    public Task PreviousTurn(string mapId) => TellErrors(() => Do(() => maps.PreviousTurn(mapId)));
+    public Task EndFight(string mapId) => TellErrors(() => Do(() => maps.EndFight(mapId)));
+
+    /// <param name="rounds">Null for as long as the game master wants.</param>
+    public Task LimitState(string mapId, string tokenId, string stateId, int? rounds) => TellErrors(() => Do(() => maps.LimitState(mapId, tokenId, stateId, rounds)));
+
+    /// <param name="points">x, y, x, y… from 0 to 1 across the map.</param>
+    /// <param name="thickness">In cells, or 0 to fill what the points surround.</param>
+    public Task PaintMap(string mapId, double[] points, double thickness, bool visible) =>
+        TellErrors(() => Do(() => maps.Paint(mapId, points, thickness, visible)));
+
+    public Task PaintWholeMap(string mapId, bool visible) => TellErrors(() => Do(() => maps.PaintAll(mapId, visible)));
+    public Task UndoPaint(string mapId) => TellErrors(() => Do(() => maps.UndoPaint(mapId)));
+    public Task FrameMap(string mapId, MapArea? area) => TellErrors(() => Do(() => maps.Frame(mapId, area)));
+
+    /// <summary>Many times a second while a finger moves: it goes to the screens alone, and is not kept.</summary>
+    public Task MarkMap(string mapId, MapMarks marks) => room.MarkAsync(mapId, marks);
     public Task RenameCharacter(string characterId, string name) => TellErrors(() => Do(() => teams.RenameCharacter(characterId, name)));
     public Task SetTrait(string characterId, string traitId, int value) => TellErrors(() => Do(() => characters.SetTrait(characterId, traitId, value)));
     public Task SetGauge(string characterId, string gaugeId, GaugeState state) => TellErrors(() => Do(() => characters.SetGauge(characterId, gaugeId, state)));

@@ -31,6 +31,11 @@ public static class TableEndpoints
             context.Picture(table.PictureOfEntry(id, mediaId)?.ImagePath));
         group.MapGet("/maps/{id}/image", (string id, HttpContext context, MapTable maps) => context.Picture(maps.ImagePath(id)));
         group.MapGet("/map/pictures/{id}", (string id, HttpContext context, MapTable maps) => Small(context, maps.SmallPicture(id, forPlayers: false)));
+        group.MapGet("/map/shade", (HttpContext context, MapTable maps) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return maps.DrawShade() is { } png ? Results.Bytes(png, "image/png") : Results.NotFound();
+        });
         group.MapGet("/map/players", (HttpContext context, MapTable maps) => context.Picture(maps.DrawForPlayers()));
 
         // What was written of every game, and the file to keep or to take to another table.

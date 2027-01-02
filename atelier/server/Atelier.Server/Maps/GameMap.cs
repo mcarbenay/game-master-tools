@@ -19,6 +19,16 @@ public sealed record MapToken(string Id, string Name, double X, double Y, string
 /// <param name="Hidden">As for a token.</param>
 public sealed record PlacedItem(string Id, string ItemId, double X, double Y, int Turns = 0, bool Hidden = false);
 
+/// <summary>A line that stops the eye. Its points may lie outside the map.</summary>
+/// <param name="Object">Whether it goes around a thing, rather than being a wall.</param>
+public sealed record MapWall(List<MapPoint> Points, bool Object = false);
+
+public sealed record MapDoor(MapPoint From, MapPoint To, bool Closed);
+
+/// <param name="Range">In cells.</param>
+/// <param name="Color">As #ffcc88.</param>
+public sealed record MapLight(double X, double Y, double Range, double Intensity, string Color, bool Shadows);
+
 /// <summary>What the common screen shows room by room, with the tokens on it.</summary>
 public sealed class GameMap : CampaignDocument
 {
@@ -38,4 +48,19 @@ public sealed class GameMap : CampaignDocument
 
     /// <summary>The last ones lie above the others.</summary>
     public List<PlacedItem> Items { get; init; } = [];
+
+    /// <summary>Whether a map without rooms starts hidden, for the game master to reveal by hand.</summary>
+    public bool Covered { get; init; }
+
+    /// <summary>The length of the side of a cell, or 0 when distances are told in cells.</summary>
+    public double CellSize { get; init; }
+
+    public string Unit { get; init; } = "";
+
+    /// <summary>With the doors and the lights, what an imported map came with. Nothing uses them yet, but the file will not be needed again.</summary>
+    public List<MapWall> Walls { get; init; } = [];
+
+    public List<MapDoor> Doors { get; init; } = [];
+
+    public List<MapLight> Lights { get; init; } = [];
 }

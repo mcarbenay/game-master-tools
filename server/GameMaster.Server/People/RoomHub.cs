@@ -70,9 +70,29 @@ public sealed record ShownPicture(string Id, string Title, string Image, bool Fo
 
 public sealed record ShownCounter(string Id, string Name, int Value);
 
+/// <summary>Laid on the map for a moment. Measures go from 0 to 1 across it.</summary>
+public sealed record MapMarks(MapMeasure? Measure = null, MapPoint? Pointer = null)
+{
+    public static readonly MapMarks None = new();
+}
+
+public enum MeasureKind
+{
+    Ruler,
+    Circle,
+    Cone,
+    Line,
+}
+
+/// <param name="From">The start of the ruler, of the cone or of the line, or the middle of the circle.</param>
+public sealed record MapMeasure(MeasureKind Kind, MapPoint From, MapPoint To);
+
 public interface IRoomClient
 {
     Task Room(RoomState state);
+
+    /// <summary>What the game master shows on the map with a finger.</summary>
+    Task Marks(MapMarks marks);
 
     /// <summary>To each device, the sheet of whoever holds it.</summary>
     Task Sheet(SheetState sheet);
@@ -97,6 +117,7 @@ public sealed class RoomHub(Room room, CharacterTable characters, TeamStore team
         HttpContext http = Context.GetHttpContext()!;
         room.Enter(Context.ConnectionId, http.Person()?.Id, http.Connection.LocalPort);
         await Clients.Caller.Room(room.State);
+        await Clients.Caller.Marks(room.Marks);
         if (locks.Closed)
             return;
         await Clients.Caller.Sheet(characters.SheetFor(http.Person()));

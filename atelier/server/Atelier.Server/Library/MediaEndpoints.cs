@@ -65,40 +65,15 @@ public static class MediaEndpoints
     }
 
     private static async Task<IResult> ReceiveAsync(
-        string fileName, string? type, HttpRequest request, LibraryFolder folder, MediaCatalog catalog,
-        ILogger<LibraryFolder> logger, CancellationToken cancellation)
+        string fileName, string? type, HttpRequest request, MediaIntake intake, CancellationToken cancellation)
     {
         string name = FileConventions.CleanFileName(fileName);
         bool image = FileConventions.IsImage(name);
         if (!image && !FileConventions.IsSound(name))
             return Results.BadRequest(Texts.Say($"Ce format n’est pas pris en charge."));
         MediaKind kind = image ? MediaKind.Image : ParseKind(type) is { } chosen and not MediaKind.Image ? chosen : MediaKind.Music;
-        string target = FileConventions.FolderFor(kind);
-
-        string? temporary = null;
-        try
-        {
-            // Creating a missing root would fill the server's disk while the NAS is off.
-            if (!Directory.Exists(folder.Root))
-                return Results.Problem(Texts.Say($"Le dossier de la bibliothèque est introuvable."), statusCode: StatusCodes.Status507InsufficientStorage);
-            (temporary, string hash) = await folder.ReceiveAsync(request.Body, target, cancellation);
-            if (new FileInfo(temporary).Length == 0)
-                return Results.BadRequest(Texts.Say($"Ce fichier est vide."));
-            if (await catalog.FindAsync(hash, cancellation) is { Path: { } known } same && File.Exists(folder.FullPath(known)))
-                return Results.Ok(same);
-            FoundFile file = folder.Keep(temporary, target, name);
-            return Results.Ok(await catalog.RegisterAsync(LibraryReader.ToMediaFile(file, hash), kind, cancellation));
-        }
-        catch (Exception error) when (error is (IOException or UnauthorizedAccessException) and not BadHttpRequestException)
-        {
-            logger.LogWarning("Envoi de {Name} refusé : {Reason}", name, error.Message);
-            return Results.Problem(Texts.Say($"Impossible d’écrire dans le dossier de la bibliothèque."), statusCode: StatusCodes.Status507InsufficientStorage);
-        }
-        finally
-        {
-            if (temporary is not null)
-                File.Delete(temporary);
-        }
+        (Media? media, IResult? refusal) = await intake.ReceiveAsync(request.Body, name, kind, cancellation);
+        return refusal ?? Results.Ok(media);
     }
 
     /// <summary>The address contains the hash of the content, so what it returns never changes.</summary>

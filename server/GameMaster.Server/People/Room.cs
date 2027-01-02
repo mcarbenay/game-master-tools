@@ -45,6 +45,7 @@ public sealed class Room : IDisposable
     private volatile ScreenMode _screen;
     private volatile string? _sceneId;
     private volatile Cards _cards = Cards.None;
+    private volatile Marked _marked = new("", MapMarks.None);
     private readonly Lock _cardsLock = new();
     private volatile ScreenMode _inGame;
     private (string? Name, ActiveGame? Game) _lastPlaying;
@@ -73,8 +74,9 @@ public sealed class Room : IDisposable
         _lastPlaying = (Playing(), _table.Status.Active);
         _people.Changed += Send;
         _table.Changed += OnTableChanged;
-        _maps.Changed += Send;
+        _maps.Changed += OnMapsChanged;
         _characters.Changed += SendSheets;
+        _characters.Rolled += _maps.TakeRoll;
         _audio.Changed += OnAudioChanged;
         _tools.Changed += Send;
         _yams.Changed += Send;
@@ -157,7 +159,18 @@ public sealed class Room : IDisposable
             if (InGame)
                 _inGame = value;
             Send();
+            _ = _hub.Clients.All.Marks(Marks);
         }
+    }
+
+    public MapMarks Marks => _screen == ScreenMode.Map && !_locks.Closed ? _marked.Marks : MapMarks.None;
+
+    public Task MarkAsync(string mapId, MapMarks marks)
+    {
+        if (_maps.OpenId != mapId)
+            return Task.CompletedTask;
+        _marked = new Marked(mapId, marks);
+        return _hub.Clients.All.Marks(Marks);
     }
 
     /// <summary>Lays a picture, as a card, on the scene or on the map, after those already there.</summary>
@@ -197,8 +210,9 @@ public sealed class Room : IDisposable
     {
         _people.Changed -= Send;
         _table.Changed -= OnTableChanged;
-        _maps.Changed -= Send;
+        _maps.Changed -= OnMapsChanged;
         _characters.Changed -= SendSheets;
+        _characters.Rolled -= _maps.TakeRoll;
         _audio.Changed -= OnAudioChanged;
         _tools.Changed -= Send;
         _yams.Changed -= Send;
@@ -230,6 +244,17 @@ public sealed class Room : IDisposable
     }
 
     private void Send() => _ = SendAsync();
+
+    private void OnMapsChanged()
+    {
+        // What was shown on a map means nothing on the next one.
+        if (_marked.MapId != _maps.OpenId && _marked.Marks != MapMarks.None)
+        {
+            _marked = new Marked("", MapMarks.None);
+            _ = _hub.Clients.All.Marks(MapMarks.None);
+        }
+        Send();
+    }
 
     private void SendSheets()
     {
@@ -333,6 +358,8 @@ public sealed class Room : IDisposable
                 .FirstOrDefault();
         })
         : null;
+
+    private sealed record Marked(string MapId, MapMarks Marks);
 
     /// <param name="EntryId">Null for a picture of the team or of a character.</param>
     private sealed record Card(string MediaId, string? EntryId);

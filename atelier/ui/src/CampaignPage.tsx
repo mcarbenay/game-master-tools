@@ -66,7 +66,7 @@ export function CampaignPage({ id, section }: { id: string; section: string }) {
     ambiances: () => (
       <AmbianceView root={root} store={ambiances.store} medias={medias} scenes={scenes.documents} />
     ),
-    maps: () => <MapView root={root} content={content} />,
+    maps: () => <MapView campaignId={id} root={root} content={content} />,
     library: () => <LibraryView campaign={medias} />,
     session: () => <SessionView root={root} content={content} />,
     games: () => <GamesView id={id} root={root} content={content} />,

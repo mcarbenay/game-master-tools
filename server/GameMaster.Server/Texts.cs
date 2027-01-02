@@ -199,6 +199,10 @@ public static class Texts
         ["Effrayé"] = "Frightened",
         ["Ensorcelé"] = "Bewitched",
         ["Inconscient"] = "Unconscious",
+        ["Aucun joueur n'a d'initiative à lancer."] = "No player has an initiative to roll.",
+        ["Personne ne combat encore."] = "Nobody is fighting yet.",
+        ["Ce combat est fini."] = "This fight is over.",
+        ["Ce tracé n'est pas valable."] = "This drawing is not valid.",
         ["La table est verrouillée."] = "The table is locked.",
     };
 }

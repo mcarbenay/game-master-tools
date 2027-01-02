@@ -126,6 +126,8 @@ public static partial class PackFile
             if (roll.Limit is { } limit)
                 Require(pack.Traits.Any(group => group.Id == limit || group.Traits.Any(trait => trait.Id == limit)), $"{place}.limit", Unknown(limit));
         }
+        if (pack.Initiative is { } initiative)
+            Require(rolls.Contains(initiative) || pack.Traits.Any(group => group.Traits.Any(trait => trait.Id == initiative)), "initiative", Unknown(initiative));
     }
 
     private static void CheckGauge(Gauge gauge, string place, HashSet<string> ids)

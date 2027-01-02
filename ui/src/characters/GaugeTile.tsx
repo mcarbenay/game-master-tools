@@ -8,19 +8,22 @@ interface Props {
   onChange: (state: GaugeState) => void;
 }
 
+/** Where a gauge stands, in a word. */
+export function gaugeText(gauge: Gauge, { value, max, counts }: GaugeState) {
+  const levels = gauge.levels ?? [];
+  const current = levels[value];
+  if (gauge.type === 'levels') return current ? `${say(current.name)}${current.penalty ? ` ${signed(current.penalty)}` : ''}` : '';
+  if (gauge.type !== 'wounds') return `${value} / ${max}`;
+  const wounded = levels.some((_, index) => counts?.[index]);
+  const penalty = levels.reduce((sum, level, index) => sum + level.penalty * (counts?.[index] ?? 0), 0);
+  return penalty ? signed(penalty) : wounded ? t`Blessé` : t`Aucune`;
+}
+
 /** What goes up and down during the game: health, fatigue, luck… */
 export function GaugeTile({ gauge, state, onChange }: Props) {
   const name = say(gauge.name);
   const { value, max, counts } = state;
   const levels = gauge.levels ?? [];
-  const current = levels[value];
-
-  const now = () => {
-    if (gauge.type === 'levels') return current && `${say(current.name)}${current.penalty ? ` ${signed(current.penalty)}` : ''}`;
-    if (gauge.type !== 'wounds') return `${value} / ${max}`;
-    const penalty = levels.reduce((sum, level, index) => sum + level.penalty * (counts?.[index] ?? 0), 0);
-    return penalty ? signed(penalty) : t`Aucune`;
-  };
 
   const wound = (index: number, change: number) =>
     onChange({ ...state, counts: levels.map((_, i) => Math.max(0, (counts?.[i] ?? 0) + (i === index ? change : 0))) });
@@ -29,7 +32,7 @@ export function GaugeTile({ gauge, state, onChange }: Props) {
     <div className={gauge.type === 'points' ? 'vg-gauge' : 'vg-gauge is-wide'} role="group" aria-label={name}>
       <div className="vg-gauge-head">
         <span>{name}</span>
-        <span>{now()}</span>
+        <span>{gaugeText(gauge, state)}</span>
       </div>
       {gauge.type === 'levels' && (
         <div className="vg-gauge-row">

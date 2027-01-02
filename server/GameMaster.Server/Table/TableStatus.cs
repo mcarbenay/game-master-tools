@@ -27,8 +27,11 @@ public sealed record TableStatus(
 
 /// <param name="Game">Identifier of its game system.</param>
 /// <param name="System">Name of its game system, or null without one.</param>
+/// <param name="SystemVersion">That of its pack, or null without one.</param>
+/// <param name="Cover">Address of its picture, or null.</param>
 public sealed record InstalledCampaign(
-    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, LocalText? System);
+    string Id, string Name, string Game, DateTimeOffset ExportedAt, IReadOnlyList<InstalledSession> Sessions, LocalText? System,
+    int? SystemVersion, string? Cover);
 
 public sealed record InstalledSession(string Id, string Name);
 
@@ -56,4 +59,10 @@ public sealed record Story(
         content.Lore ?? []);
 }
 
-public sealed record WorkshopCampaign(string Id, string Name, string Game);
+/// <summary>What the workshop can send. An older one only gives the first three.</summary>
+/// <param name="System">Name of its game system.</param>
+/// <param name="ChangedAt">Of the last change, whatever it was.</param>
+/// <param name="CoverId">The picture of its cover, or null.</param>
+public sealed record WorkshopCampaign(
+    string Id, string Name, string Game, LocalText? System = null, int? SystemVersion = null,
+    int? Sessions = null, DateTimeOffset? ChangedAt = null, string? CoverId = null);

@@ -112,6 +112,7 @@ public static class Texts
         ["MJ"] = "GM",
         ["Jet secret"] = "Secret roll",
         ["La fiche a changé. Réessaie."] = "The sheet has changed. Try again.",
+        ["Installe une campagne de ce jeu pour ouvrir les fiches."] = "Install a campaign of this game to open the sheets.",
         ["Cette campagne n'a pas de système de jeu. Choisis-en un dans l'atelier, puis installe-la de nouveau."] = "This campaign has no game system. Choose one in the workshop, then install it again.",
         ["Cet appareil n'a pas de fiche."] = "This device has no sheet.",
         ["Cette carte n'existe plus."] = "This map no longer exists.",

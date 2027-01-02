@@ -1,19 +1,31 @@
 import { useState } from 'react';
+import { simplify } from '../ambiance/search';
+import { Slider } from '../ambiance/Slider';
 import type { AppState } from '../ambiance/types';
 import type { Ask, Send } from '../ambiance/useRemote';
-import { GaugeTile } from '../characters/GaugeTile';
+import { GaugeTile, gaugeText } from '../characters/GaugeTile';
 import { SheetEditor } from '../characters/SheetEditor';
+import type { CharacterSheet, CharactersState, GaugeState, SystemPack } from '../characters/types';
+import { say } from '../characters/useSystem';
 import type { Person, RoomState } from '../people/types';
 import { AddCharacter } from '../teams/AddCharacter';
-import { CharacterOwners, playersText } from '../teams/CharacterOwners';
+import { Cast, CastName } from '../teams/Cast';
+import { CharacterOwners } from '../teams/CharacterOwners';
 import { MasterMedias } from '../teams/MasterMedias';
-import { portraitOf } from '../teams/Medias';
-import { MuteButton, PlayersSounds } from '../teams/PlayersSounds';
-import type { CharactersState, SystemPack } from '../characters/types';
+import { PlayerRound } from '../teams/PlayerRound';
+import { MuteButton } from '../teams/PlayersSounds';
+import { Portrait } from '../teams/Portrait';
+import type { PlayerRef, TeamCharacter, TeamSummary } from '../teams/types';
 import { t } from '../i18n';
+
+const SUGGESTIONS = 3;
+const MAX_FOUND = 8;
+/** What fits beside a name. The others are read once the character is open. */
+const SUMMED_UP = 2;
 
 interface Props {
   characters: CharactersState;
+  team: TeamSummary | undefined;
   system: SystemPack | null;
   people: Person[];
   send: Send;
@@ -22,86 +34,249 @@ interface Props {
   room: RoomState;
 }
 
-/** The state of each character, and their sheets when needed. */
-export function CharactersZone({ characters, system, people, send, ask, state, room }: Props) {
+/** The characters of this evening, and the way in for the others of the team. */
+export function CharactersZone({ characters, team, system, people, send, ask, state, room }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const { sheets, teamId, voices, teamMedias } = characters;
+  const { sheets, voices, teamMedias } = characters;
+  const playersOf = ({ id, players }: CharacterSheet) => {
+    const tonight = team?.players.filter((player) => player.characterId === id) ?? [];
+    return tonight.length > 0 ? tonight : players;
+  };
   const medias = { send, voice: state.voice, live: true, shown: room.pictures };
 
   return (
-    <section className="zone-body" aria-labelledby="zone-title">
-      <h2 id="zone-title">{t`Personnages`}</h2>
-      {teamId && <PlayersSounds voices={voices} volume={state.volumes.voices} send={send} />}
+    <section className="zone-body in-play" aria-labelledby="zone-title">
+      <div className="in-play-head">
+        <h2 id="zone-title">{t`En jeu ce soir`}</h2>
+        {team && (
+          <div className="in-play-sounds">
+            <label>
+              {t`Sons des joueurs`}
+              <Slider
+                label={t`Volume des sons des joueurs`}
+                value={state.volumes.voices}
+                onChange={(value) => void send('SetVolume', 'voices', value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="vg-button mute"
+              aria-pressed={voices.muted}
+              onClick={() => void send('MuteSounds', null, !voices.muted)}
+            >
+              {voices.muted ? t`Sons coupés pour tous` : t`Couper pour tous`}
+            </button>
+          </div>
+        )}
+      </div>
       {!characters.system && <NoSystem />}
-      {characters.system && sheets.length === 0 && (
+      {system && team?.characters.length === 0 && (
         <p>{t`L'équipe n'a pas encore de personnage. Chaque joueur crée le sien sur son téléphone, ou tu l'ajoutes ici.`}</p>
       )}
+      {system && sheets.length === 0 && team && team.characters.length > 0 && (
+        <p>{t`Personne n'est encore en jeu. Chaque joueur choisit son personnage sur son téléphone, ou tu le fais entrer ici.`}</p>
+      )}
       {system &&
-        sheets.map((sheet) => {
-          const { id: characterId, players, name } = sheet;
-          const portrait = portraitOf(sheet.medias);
-          const playerIds = players.map((player) => player.id);
-          const muted = playerIds.length > 0 && playerIds.every((id) => voices.mutedPlayers.includes(id));
-          const unfolded = characterId === openId;
-          const actions = {
-            rename: (next: string) => void send('RenameCharacter', characterId, next),
-            setTrait: (id: string, value: number) => void send('SetTrait', characterId, id, value),
-            setGauge: (id: string, state: object) => void send('SetGauge', characterId, id, state),
-          };
-          return (
-            <article key={characterId} className="card">
-              <div className="zone-head">
-                {portrait && <img className="portrait" src={portrait} alt="" />}
-                <h3>{name}</h3>
-                <span className="vg-quiet">{playersText(players)}</span>
-                {playerIds.length > 0 && (
-                  <MuteButton
-                    muted={muted}
-                    label={t`Couper les sons de ${playersText(players)}`}
-                    onMute={(next) => void send('MuteSounds', playerIds, next)}
-                  />
-                )}
-                <button
-                  type="button"
-                  className="vg-button"
-                  aria-expanded={unfolded}
-                  aria-label={unfolded ? t`Fermer la fiche de ${name}` : t`Ouvrir la fiche de ${name}`}
-                  onClick={() => setOpenId(unfolded ? null : characterId)}
-                >
-                  {unfolded ? t`Fermer` : t`Fiche`}
-                </button>
-              </div>
-              <div className="gauges">
-                {system.gauges.map((gauge) => (
-                  <GaugeTile
-                    key={gauge.id}
-                    gauge={gauge}
-                    state={sheet.gauges[gauge.id]}
-                    onChange={(state) => actions.setGauge(gauge.id, state)}
-                  />
-                ))}
-              </div>
-              {unfolded && (
-                <>
-                  <SheetEditor system={system} sheet={sheet} actions={actions} />
-                  {sheet.medias.length > 0 && (
-                    <>
-                      <h4 className="label">{t`Images et sons`}</h4>
-                      <MasterMedias {...medias} teamId={teamId!} characterId={characterId} owner={name} medias={sheet.medias} />
-                    </>
-                  )}
-                  <CharacterOwners id={characterId} name={name} players={players} people={people} send={send} />
-                </>
-              )}
-            </article>
-          );
-        })}
-      {system && teamId && <AddCharacter teamId={teamId} people={people} ask={ask} />}
-      {teamId && teamMedias.length > 0 && (
-        <article className="card">
+        sheets.map((sheet) => (
+          <InPlay
+            key={sheet.id}
+            sheet={sheet}
+            system={system}
+            people={people}
+            players={playersOf(sheet)}
+            mutedPlayers={voices.mutedPlayers}
+            open={sheet.id === openId}
+            onOpen={(open) => setOpenId(open ? sheet.id : null)}
+            send={send}
+          >
+            {team && sheet.medias.length > 0 && (
+              <section>
+                <h3 className="label">{t`Images et sons`}</h3>
+                <MasterMedias {...medias} teamId={team.id} characterId={sheet.id} owner={sheet.name} medias={sheet.medias} />
+              </section>
+            )}
+          </InPlay>
+        ))}
+      {system && team && <Entrance team={team} inPlay={sheets} people={people} send={send} ask={ask} onEntered={setOpenId} />}
+      {team && teamMedias.length > 0 && (
+        <section className="team-medias">
           <h3>{t`Images et sons de l'équipe`}</h3>
-          <MasterMedias {...medias} teamId={teamId} characterId={null} owner={t`l'équipe`} medias={teamMedias} />
-        </article>
+          <MasterMedias {...medias} teamId={team.id} characterId={null} owner={t`l'équipe`} medias={teamMedias} />
+        </section>
+      )}
+    </section>
+  );
+}
+
+interface InPlayProps {
+  sheet: CharacterSheet;
+  system: SystemPack;
+  people: Person[];
+  /** Who plays it tonight, or else whose it is. */
+  players: PlayerRef[];
+  mutedPlayers: string[];
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  send: Send;
+  children: React.ReactNode;
+}
+
+/** One line for a character, and everything about it once open. */
+function InPlay({ sheet, system, people, players, mutedPlayers, open, onOpen, send, children }: InPlayProps) {
+  const [editing, setEditing] = useState(false);
+  const { id, name, role } = sheet;
+  const playerIds = players.map((player) => player.id);
+  const muted = playerIds.length > 0 && playerIds.every((one) => mutedPlayers.includes(one));
+  const names = players.map((player) => player.name).join(', ');
+  const setGauge = (gauge: string, next: GaugeState) => void send('SetGauge', id, gauge, next);
+
+  return (
+    <article className="character" aria-label={name}>
+      <div className="character-line">
+        <Portrait name={name} medias={sheet.medias} />
+        <CastName name={name} role={role} />
+        <span className="character-players">
+          {players.slice(0, 2).map((player) => (
+            <PlayerRound key={player.id} player={player} people={people} />
+          ))}
+          <span>{names || <span className="vg-quiet">{t`Sans joueur`}</span>}</span>
+        </span>
+        <span className="character-gauges-now">
+          {system.gauges.slice(0, SUMMED_UP).map((gauge) => (
+            <span key={gauge.id}>
+              <span className="vg-quiet">{say(gauge.name)}</span>
+              {gaugeText(gauge, sheet.gauges[gauge.id])}
+            </span>
+          ))}
+        </span>
+        <button
+          type="button"
+          className="vg-button"
+          aria-expanded={open}
+          aria-label={open ? t`Replier ${name}` : t`Ouvrir ${name}`}
+          onClick={() => onOpen(!open)}
+        >
+          {open ? t`Replier` : t`Ouvrir`}
+        </button>
+      </div>
+      {open && (
+        <div className="character-body">
+          <div className="gauges">
+            {system.gauges.map((gauge) => (
+              <GaugeTile key={gauge.id} gauge={gauge} state={sheet.gauges[gauge.id]} onChange={(next) => setGauge(gauge.id, next)} />
+            ))}
+          </div>
+          <div className="actions">
+            <button type="button" className="vg-button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+              {editing ? t`Fermer la fiche` : t`Voir la fiche`}
+            </button>
+            {playerIds.length > 0 && (
+              <MuteButton
+                muted={muted}
+                label={t`Couper les sons de ${names}`}
+                onMute={(next) => void send('MuteSounds', playerIds, next)}
+              />
+            )}
+            <button type="button" className="vg-link" onClick={() => void send('SetInPlay', id, false)}>
+              {t`Sortir du jeu`}
+            </button>
+          </div>
+          {editing && (
+            <>
+              <SheetEditor
+                system={system}
+                sheet={sheet}
+                actions={{
+                  rename: (next) => void send('RenameCharacter', id, next),
+                  setTrait: (trait, value) => void send('SetTrait', id, trait, value),
+                  setGauge,
+                }}
+              />
+              <CharacterOwners id={id} name={name} players={sheet.players} people={people} send={send} />
+            </>
+          )}
+          {children}
+        </div>
+      )}
+    </article>
+  );
+}
+
+interface EntranceProps {
+  team: TeamSummary;
+  inPlay: CharacterSheet[];
+  people: Person[];
+  send: Send;
+  ask: Ask;
+  onEntered: (id: string) => void;
+}
+
+/** Everyone else of the team: found by name, or in the whole company. */
+function Entrance({ team, inPlay, people, send, ask, onEntered }: EntranceProps) {
+  const [search, setSearch] = useState('');
+  const [whole, setWhole] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const isIn = (one: TeamCharacter) => inPlay.some((sheet) => sheet.id === one.id);
+  const others = team.characters.filter((one) => !isIn(one));
+  const wanted = simplify(search.trim());
+  // Those anyone may play are the likeliest to join.
+  const shown = wanted
+    ? others.filter((one) => simplify(`${one.name} ${one.role}`).includes(wanted)).slice(0, MAX_FOUND)
+    : [...others].sort((a, b) => Number(b.everyone) - Number(a.everyone)).slice(0, SUGGESTIONS);
+
+  const enter = async (id: string) => {
+    if (!(await send('SetInPlay', id, true))) return;
+    setSearch('');
+    onEntered(id);
+  };
+
+  return (
+    <section className="entrance" aria-labelledby="entrance">
+      <h3 id="entrance" className="label">
+        {t`Faire entrer un personnage`}
+      </h3>
+      <div className="entrance-row">
+        {others.length > SUGGESTIONS && (
+          <input
+            type="search"
+            className="vg-input"
+            aria-labelledby="entrance"
+            placeholder={t`Chercher parmi les ${others.length} autres`}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        )}
+        {shown.map((one) => (
+          <button key={one.id} type="button" className="vg-button" onClick={() => void enter(one.id)}>
+            {one.name}
+          </button>
+        ))}
+        {wanted && shown.length === 0 && <span className="vg-quiet">{t`Aucun personnage ne correspond.`}</span>}
+        {others.length > SUGGESTIONS && (
+          <button type="button" className="vg-link" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+            {whole ? t`Masquer la troupe` : t`Toute la troupe`}
+          </button>
+        )}
+        <button type="button" className="vg-link" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          {t`Nouveau personnage`}
+        </button>
+      </div>
+      <AddCharacter
+        open={adding}
+        team={team}
+        people={people}
+        ask={ask}
+        onClose={() => setAdding(false)}
+        onAdded={(id) => void enter(id)}
+      />
+      {whole && (
+        <Cast
+          team={team}
+          characters={team.characters}
+          people={people}
+          badge={(one) => (isIn(one) ? <span className="vg-ready">{t`en jeu`}</span> : undefined)}
+          onTouch={(one) => (isIn(one) ? onEntered(one.id) : void enter(one.id))}
+        />
       )}
     </section>
   );

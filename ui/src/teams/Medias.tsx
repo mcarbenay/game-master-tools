@@ -132,7 +132,7 @@ function listen(address: string) {
 export function MediaPickers({ sending, onFiles }: { sending: boolean; onFiles: (files: File[]) => void }) {
   return (
     <>
-      <div className="campaign-actions">
+      <div className="actions">
         <Picker label={t`Ajouter une image`} accept={images} disabled={sending} onFiles={onFiles} />
         <Picker label={t`Ajouter un son`} accept={sounds} disabled={sending} onFiles={onFiles} />
       </div>
@@ -192,7 +192,7 @@ function MediaForm({ media, onRename, onRemove, onPortrait }: FormProps) {
         {t`Nom`}
         <input className="vg-input" required maxLength={40} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <div className="campaign-actions">
+      <div className="actions">
         <button type="submit" className="vg-button" disabled={name.trim() === media.name}>
           {t`Renommer`}
         </button>

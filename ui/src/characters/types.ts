@@ -12,6 +12,12 @@ export interface SystemPack {
   rolls: Roll[];
 }
 
+/** A kind of character: the mages, their companions… */
+export interface CharacterGroup {
+  id: string;
+  name: LocalText;
+}
+
 export interface TraitGroup {
   id: string;
   name: LocalText;
@@ -56,6 +62,7 @@ export interface GaugeState {
 export interface CharacterSheet {
   id: string;
   name: string;
+  role: string;
   players: PlayerRef[];
   traits: Record<string, number>;
   gauges: Record<string, GaugeState>;
@@ -119,6 +126,7 @@ export interface JournalEntry {
 /** For the game master alone. */
 export interface CharactersState {
   system: string | null;
+  /** Those in play. The others wait in the team. */
   sheets: CharacterSheet[];
   /** The last rolls. */
   journal: JournalEntry[];

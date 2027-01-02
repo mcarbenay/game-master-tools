@@ -1,20 +1,13 @@
 import { useState } from 'react';
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import { t } from '../i18n';
 
 const STACKS = [500, 1000, 2000, 5000];
 /** In hands. */
 const PACES = [0, 5, 10, 20];
 
-interface Props {
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
-}
-
-export function PokerSetup(props: Props) {
+export function PokerSetup(props: SetupProps) {
   const [stack, setStack] = useState(1000);
   const [pace, setPace] = useState(10);
   return (

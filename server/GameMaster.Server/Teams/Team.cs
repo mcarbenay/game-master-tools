@@ -19,8 +19,14 @@ public sealed class Team
 
     public List<Character> Characters { get; set; } = [];
 
+    /// <summary>People added by the game master. Those who have a character count as well, see <see cref="TeamStore.MembersOf"/>.</summary>
+    public List<PlayerRef> Players { get; set; } = [];
+
     /// <summary>The character that each player is playing, by person id. Otherwise their first one.</summary>
     public Dictionary<string, string> Playing { get; set; } = [];
+
+    /// <summary>Ids of the characters of this evening. Null until the game master chooses: those that the players play.</summary>
+    public List<string>? InPlay { get; set; }
 
     /// <summary>By campaign id. Removing a campaign from the table leaves it there.</summary>
     public Dictionary<string, CampaignRun> Campaigns { get; set; } = [];
@@ -118,11 +124,21 @@ public sealed record TeamFile(int Format, Team Team)
 
 /// <summary>A team as the game master sees it in a list.</summary>
 /// <param name="SentAt">When the workshop last received it as it is now, or null.</param>
+/// <param name="Groups">Those of its game system. Empty when it has none, or when the table does not know it.</param>
+/// <param name="HasSystem">Whether the sheets can be opened: a campaign of this game is on the table.</param>
 public sealed record TeamSummary(
-    string Id, string Name, string Game, IReadOnlyList<CharacterSummary> Characters, IReadOnlyList<RunSummary> Campaigns,
+    string Id, string Name, string Game, IReadOnlyList<CharacterGroup> Groups, bool HasSystem,
+    IReadOnlyList<MemberSummary> Players, IReadOnlyList<CharacterSummary> Characters, IReadOnlyList<RunSummary> Campaigns,
     DateTimeOffset? LastPlayed, DateTimeOffset? SentAt, IReadOnlyList<ShownMedia> Medias);
 
-public sealed record CharacterSummary(string Id, string Name, IReadOnlyList<PlayerRef> Players, IReadOnlyList<ShownMedia> Medias);
+/// <param name="CharacterId">The one they play next, or null.</param>
+/// <param name="SeenAt">Their last game with this team, or null.</param>
+public sealed record MemberSummary(string Id, string Name, string? CharacterId, DateTimeOffset? SeenAt);
+
+/// <param name="Group">One of those of the team, or null.</param>
+/// <param name="Everyone">Whether any player may take it.</param>
+public sealed record CharacterSummary(
+    string Id, string Name, string Role, string? Group, bool Everyone, IReadOnlyList<PlayerRef> Players, IReadOnlyList<ShownMedia> Medias);
 
 public sealed record RunSummary(string Id, string Name, string? SessionId, DateTimeOffset? LastPlayed);
 

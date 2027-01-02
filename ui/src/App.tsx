@@ -7,6 +7,8 @@ import type { Person, RoomState } from './people/types';
 import { useRoom, type AskRoom } from './people/useRoom';
 import { WelcomeScreen } from './people/WelcomeScreen';
 import { HomeScreen } from './table/HomeScreen';
+import { MasterBar, type Place } from './table/MasterBar';
+import { TeamsScreen } from './teams/TeamsScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { StorytellerScreen } from './storyteller/StorytellerScreen';
 import { ExtraScreen } from './extras/ExtraScreen';
@@ -69,28 +71,35 @@ function GameMasterApp({ me, room, cards, hand, view, ask, problem }: GameMaster
   const updates = useUpdates();
   const { state, table } = remote;
 
-  const [settings, setSettings] = useState(false);
+  const [place, setPlace] = useState<Place>('play');
+  const [chosen, setChosen] = useState<string | null>(null);
   const active = table?.active ?? null;
 
   // Leaving a game, from any screen, brings everyone home.
   const playing = active !== null;
-  useEffect(() => setSettings(false), [playing]);
+  useEffect(() => setPlace('play'), [playing]);
   // Each page starts at its top, whatever the scrolling of the one before.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [settings, playing]);
+  }, [place, playing]);
 
   if (!state || !table) return <p className="waiting">{t`Connexion à la table…`}</p>;
-  if (settings) {
-    return (
-      <SettingsScreen remote={remote} state={state} updates={updates} room={room} onClose={() => setSettings(false)} />
-    );
-  }
 
-  const openSettings = () => setSettings(true);
+  const openSettings = () => setPlace('settings');
   const updateReady = Boolean(updates.status?.available);
-  if (!active) {
-    return <HomeScreen table={table} room={room} remote={remote} updateReady={updateReady} onSettings={openSettings} />;
+  if (!active || place !== 'play') {
+    const openCampaign = (id: string) => {
+      setChosen(id);
+      setPlace('play');
+    };
+    return (
+      <div className="master vg">
+        <MasterBar place={place} onPlace={setPlace} playing={playing} updateReady={updateReady} remote={remote} />
+        {place === 'play' && <HomeScreen table={table} room={room} remote={remote} chosen={chosen} onChoose={setChosen} />}
+        {place === 'teams' && <TeamsScreen table={table} room={room} remote={remote} onCampaign={playing ? null : openCampaign} />}
+        {place === 'settings' && <SettingsScreen remote={remote} state={state} table={table} updates={updates} room={room} />}
+      </div>
+    );
   }
 
   if (active.boardGame) {

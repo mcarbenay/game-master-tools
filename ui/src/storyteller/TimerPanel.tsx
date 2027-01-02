@@ -8,13 +8,22 @@ import { t } from '../i18n';
 const presets = [1, 2, 5, 10];
 const MAX_MINUTES = 24 * 60;
 
+interface Props {
+  timer: TimerState | null;
+  send: Send;
+  /** Another length is only asked for when wanted. */
+  compact?: boolean;
+}
+
 /** Starts a timer, then holds it. */
-export function TimerPanel({ timer, send }: { timer: TimerState | null; send: Send }) {
+export function TimerPanel({ timer, send, compact = false }: Props) {
+  const [other, setOther] = useState(false);
   const [shown, setShown] = useState(true);
   const [minutes, setMinutes] = useState('');
   const start = (wanted: number) => {
     void send('StartTimer', Math.round(wanted * 60), shown);
     setMinutes('');
+    setOther(false);
   };
   const typed = Number(minutes.replace(',', '.'));
 
@@ -26,13 +35,26 @@ export function TimerPanel({ timer, send }: { timer: TimerState | null; send: Se
         <>
           <div className="vg-group" role="group" aria-label={t`Durée`}>
             {presets.map((preset) => (
-              <button key={preset} type="button" className="vg-button" onClick={() => start(preset)}>
-                {t`${preset} min`}
+              <button
+                key={preset}
+                type="button"
+                className="vg-button"
+                aria-label={compact ? t`${preset} min` : undefined}
+                onClick={() => start(preset)}
+              >
+                {compact ? preset : t`${preset} min`}
               </button>
             ))}
+            {compact && <span aria-hidden="true">{t`min`}</span>}
+            {compact && (
+              <button type="button" className="vg-link" aria-expanded={other} onClick={() => setOther(!other)}>
+                {t`Autre`}
+              </button>
+            )}
           </div>
           <form
             className="input-row"
+            hidden={compact && !other}
             onSubmit={(event) => {
               event.preventDefault();
               if (typed > 0 && typed <= MAX_MINUTES) start(typed);

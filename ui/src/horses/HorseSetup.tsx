@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import { t } from '../i18n';
 
-interface Props {
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
-}
-
-export function HorseSetup(props: Props) {
+export function HorseSetup(props: SetupProps) {
   const [count, setCount] = useState(2);
   const [quick, setQuick] = useState(true);
   return (

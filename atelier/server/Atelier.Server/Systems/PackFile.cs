@@ -62,7 +62,8 @@ public static partial class PackFile
         bool whole = pack.Traits.All(group => group is not null && group.Traits.All(trait => trait is not null))
             && pack.Gauges.All(gauge => gauge is not null && gauge.Levels?.Contains(null!) != true)
             && pack.Dice.Values.All(dice => dice is not null && dice.Levels?.Contains(null!) != true && dice.Fumble?.Contains(null!) != true)
-            && pack.Rolls.All(roll => roll is not null && roll.Add.All(part => part is not null && !part.From.Contains(null!)));
+            && pack.Rolls.All(roll => roll is not null && roll.Add.All(part => part is not null && !part.From.Contains(null!)))
+            && pack.Groups?.Contains(null!) != true;
         Require(whole, pack.Id, Texts.Say($"une liste contient un élément vide"));
         Require(pack.Format == SystemPack.CurrentFormat, "format", Texts.Say($"doit valoir {SystemPack.CurrentFormat}"));
         Require(pack.Version >= 1, "version", OutOfRange());
@@ -93,6 +94,14 @@ public static partial class PackFile
         {
             CheckId(id, $"dice.{id}");
             CheckDice(dice, $"dice.{id}");
+        }
+
+        Require(pack.Groups is null or { Count: > 0 and <= 20 }, "groups", OutOfRange());
+        HashSet<string> groups = [];
+        foreach ((CharacterGroup group, int index) in (pack.Groups ?? []).Select((group, index) => (group, index)))
+        {
+            CheckNew(groups, group.Id, $"groups[{index}].id");
+            CheckName(group.Name, $"groups[{index}].name");
         }
 
         HashSet<string> rolls = [];

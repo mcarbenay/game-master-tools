@@ -21,6 +21,9 @@ export interface InstalledCampaign {
   sessions: { id: string; name: string }[];
   /** Name of its game system. */
   system: LocalText | null;
+  systemVersion: number | null;
+  /** Address of its picture. */
+  cover: string | null;
 }
 
 /** The maps of the campaign being played, with everything the players must not know. */
@@ -80,10 +83,16 @@ export interface LoreEntry {
   imageIds: string[] | null;
 }
 
+/** An older workshop says nothing more than the name and the game. */
 export interface WorkshopCampaign {
   id: string;
   name: string;
   game: string;
+  system: LocalText | null;
+  systemVersion: number | null;
+  sessions: number | null;
+  changedAt: string | null;
+  coverId: string | null;
 }
 
 export interface InstallResult {
@@ -99,6 +108,12 @@ const games: Record<string, string> = {
 };
 
 export const gameName = (game: string, system?: LocalText | null) => (system ? say(system) : (games[game] ?? t`Autre jeu`));
+
+/** An address, as people write it. */
+export const bare = (address: string) => address.replace(/^http:\/\/|\/$/g, '');
+
+/** The same picture, for a list. */
+export const smallCover = (address: string | null) => address && `${address}&small=true`;
 
 export interface TimerState {
   /** Seconds it was given. */

@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import { t } from '../i18n';
 
 const ROUNDS = [1, 2, 3, 5, 0];
 
-interface Props {
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
-}
-
-export function TarotSetup(props: Props) {
+export function TarotSetup(props: SetupProps) {
   const [rounds, setRounds] = useState(2);
   return (
     <GameSetup

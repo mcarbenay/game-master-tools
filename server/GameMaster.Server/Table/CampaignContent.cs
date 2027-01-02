@@ -36,7 +36,8 @@ public sealed partial record CampaignContent(
         RespectRequiredConstructorParameters = true,
     };
 
-    public sealed record Header(string Id, string Name, string Game);
+    /// <param name="CoverId">The picture of its cover, or null.</param>
+    public sealed record Header(string Id, string Name, string Game, string? CoverId = null);
 
     /// <param name="Truth">What is really going on. Markdown, for the game master alone, like the other texts.</param>
     public sealed record Session(

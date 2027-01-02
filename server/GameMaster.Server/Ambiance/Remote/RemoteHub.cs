@@ -166,7 +166,16 @@ public sealed class RemoteHub(
     public Task RenameTeam(string teamId, string name) => TellErrors(() => Do(() => teams.Rename(teamId, name)));
     public Task DeleteTeam(string teamId) => TellErrors(() => Do(() => table.DeleteTeam(teamId)));
     public Task SendTeam(string teamId) => TellErrors(() => sender.SendAsync(teamId, Context.ConnectionAborted));
-    public Task<string> AddCharacter(string teamId, string name, string[] personIds) => TellErrors(() => Task.FromResult(teams.AddCharacter(teamId, name, personIds)));
+    public Task<string> AddCharacter(string teamId, string name, string role, string? group, string[] personIds) =>
+        TellErrors(() => Task.FromResult(teams.AddCharacter(teamId, name, personIds, role, group)));
+
+    public Task SetRole(string characterId, string role) => TellErrors(() => Do(() => teams.SetRole(characterId, role)));
+    public Task SetGroup(string characterId, string? group) => TellErrors(() => Do(() => teams.SetGroup(characterId, group)));
+    public Task SetEveryone(string characterId, bool everyone) => TellErrors(() => Do(() => teams.SetEveryone(characterId, everyone)));
+    public Task AddPlayer(string teamId, string personId) => TellErrors(() => Do(() => teams.AddPlayer(teamId, personId)));
+    public Task RemovePlayer(string teamId, string personId) => TellErrors(() => Do(() => teams.RemovePlayer(teamId, personId)));
+    public Task SetPlaying(string teamId, string personId, string characterId) => TellErrors(() => Do(() => characters.SetPlaying(teamId, personId, characterId)));
+    public Task SetInPlay(string characterId, bool inPlay) => TellErrors(() => Do(() => characters.SetInPlay(characterId, inPlay)));
     public Task SetPlayers(string characterId, string[] personIds) => TellErrors(() => Do(() => teams.SetPlayers(characterId, personIds)));
     public Task RemoveCharacter(string characterId) => TellErrors(() => Do(() => teams.RemoveCharacter(characterId)));
     public Task RenameMedia(string teamId, string mediaId, string name) => TellErrors(() => Do(() => medias.Rename(teamId, mediaId, name)));

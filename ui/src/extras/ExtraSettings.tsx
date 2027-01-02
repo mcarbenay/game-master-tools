@@ -89,7 +89,7 @@ export function ExtraSettings({ extras, send }: { extras: ExtrasState; send: Sen
               onChange={(event) => setAddress(event.target.value)}
             />
           </label>
-          <div className="campaign-actions">
+          <div className="actions">
             <button type="submit" className="vg-button">
               {t`Se connecter`}
             </button>

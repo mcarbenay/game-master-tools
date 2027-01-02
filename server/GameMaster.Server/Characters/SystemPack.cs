@@ -8,6 +8,7 @@ namespace GameMaster.Server.Characters;
 /// Written in a pack, which the workshop checks and puts in the campaign. Same shape as there.
 /// </summary>
 /// <param name="Dice">The ways to throw dice, by id.</param>
+/// <param name="Groups">The kinds of characters that a team sorts, such as mages and servants. Null for a simple list.</param>
 public sealed record SystemPack(
     int Format,
     string Id,
@@ -16,7 +17,8 @@ public sealed record SystemPack(
     List<TraitGroup> Traits,
     List<Gauge> Gauges,
     Dictionary<string, DiceMethod> Dice,
-    List<Roll> Rolls)
+    List<Roll> Rolls,
+    List<CharacterGroup>? Groups = null)
 {
     public IEnumerable<Trait> AllTraits => Traits.SelectMany(group => group.Traits);
 }
@@ -28,6 +30,8 @@ public sealed record LocalText(string Fr, string En)
     /// <summary>In the language of the table.</summary>
     public override string ToString() => Texts.Language == Texts.English ? En : Fr;
 }
+
+public sealed record CharacterGroup(string Id, LocalText Name);
 
 public sealed record TraitGroup(string Id, LocalText Name, List<Trait> Traits, int Min = 0, int Max = 100, int Start = 0);
 

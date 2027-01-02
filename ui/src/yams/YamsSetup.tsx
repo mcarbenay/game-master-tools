@@ -1,15 +1,8 @@
-import type { Remote } from '../ambiance/useRemote';
+import type { SetupProps } from '../games/catalog';
 import { GameSetup } from '../games/GameSetup';
-import type { RoomState } from '../people/types';
 import { t } from '../i18n';
 
-interface Props {
-  room: RoomState;
-  remote: Remote;
-  onClose: () => void;
-}
-
-export const YamsSetup = (props: Props) => (
+export const YamsSetup = (props: SetupProps) => (
   <GameSetup
     {...props}
     title={t`Yams`}

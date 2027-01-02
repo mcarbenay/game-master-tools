@@ -68,6 +68,18 @@ public sealed class ExchangeTests(AtelierFixture atelier) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_table_learns_what_has_changed_since_it_installed_a_campaign()
+    {
+        JsonNode before = await OfferedAsync();
+        Assert.Equal((_name, 1, "Ars Magica 5e"), ((string)before["name"]!, (int)before["sessions"]!, (string)before["system"]!));
+        await _client.DeleteAsync($"{_campaign}/lore/{_curate}", Cancellation);
+        Assert.True((DateTime)(await OfferedAsync())["changedAt"]! > (DateTime)before["changedAt"]!);
+
+        async Task<JsonNode> OfferedAsync() =>
+            (await _client.GetFromJsonAsync<JsonArray>("/api/campaigns/offered", Cancellation))!.Single(one => Id(one!) == _id)!;
+    }
+
+    [Fact]
     public async Task The_cover_follows_the_campaign()
     {
         JsonNode campaign = (await CampaignsAsync(_name)).Single(one => Id(one) == _id);

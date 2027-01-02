@@ -69,7 +69,7 @@ function CodeRow({ title, about, chosen, onSave }: RowProps) {
     <div className="code-row">
       <h3>{title}</h3>
       <p className="vg-quiet">{about}</p>
-      <div className="campaign-actions">
+      <div className="actions">
         <span>{chosen ? t`Un code est choisi` : t`Aucun code`}</span>
         <button type="button" className="vg-button" aria-expanded={action === 'change'} onClick={() => toggle('change')}>
           {chosen ? t`Changer` : t`Choisir un code`}
@@ -94,7 +94,7 @@ function CodeRow({ title, about, chosen, onSave }: RowProps) {
               <p>{t`Les deux codes ne sont pas les mêmes.`}</p>
             </div>
           )}
-          <div className="campaign-actions">
+          <div className="actions">
             <button type="submit" className="vg-button is-primary">
               {action === 'remove' ? t`Retirer le code` : t`Enregistrer`}
             </button>

@@ -1,8 +1,13 @@
 {
   "format": 1,
   "id": "ars-magica",
-  "version": 1,
+  "version": 2,
   "name": "Ars Magica 5e",
+  "groups": [
+    { "id": "magi", "name": { "fr": "Mages", "en": "Magi" } },
+    { "id": "companions", "name": { "fr": "Compagnons", "en": "Companions" } },
+    { "id": "grogs", "name": { "fr": "Servants", "en": "Grogs" } }
+  ],
   "traits": [
     {
       "id": "characteristics",

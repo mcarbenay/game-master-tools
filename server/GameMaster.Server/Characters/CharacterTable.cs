@@ -50,7 +50,7 @@ public sealed class CharacterTable
     public CharactersState State => new(
         Address,
         System is { } system && TeamId is { } id
-            ? _teams.Read(all => all.GetValueOrDefault(id) is { } team ? team.Characters.Select(character => SheetOf(system, team, character)).ToArray() : [])
+            ? _teams.Read(all => all.GetValueOrDefault(id) is { } team ? _teams.InPlay(team).Select(character => SheetOf(system, team, character)).ToArray() : [])
             : [],
         _journal.Rolls(MaxJournal, withSecrets: true),
         TeamId,
@@ -73,11 +73,11 @@ public sealed class CharacterTable
         {
             if (all.GetValueOrDefault(id) is not { } team)
                 return none;
-            Character? playing = PlayedBy(team, person);
+            Character? playing = _teams.PlayedBy(team, TeamStore.RefOf(person));
             return new SheetState(
                 Address,
                 system is null || playing is null ? null : SheetOf(system, team, playing),
-                [.. team.Characters.Where(one => _teams.Plays(person, one)).Select(one => new OwnCharacter(one.Id, one.Name, AskOf(system, one.Id)))],
+                [.. team.Characters.Where(one => _teams.Plays(person, one)).OrderBy(one => one.Everyone).Select(one => new OwnCharacter(one.Id, one.Name, AskOf(system, one.Id)))],
                 team.Name,
                 _journal.Version,
                 ShownMedia.Of(team),
@@ -88,7 +88,7 @@ public sealed class CharacterTable
 
     /// <summary>The character that this player is playing.</summary>
     public string CharacterOf(Person person) =>
-        TeamId is { } id && _teams.Read(all => all.GetValueOrDefault(id) is { } team ? PlayedBy(team, person)?.Id : null) is { } found
+        TeamId is { } id && _teams.Read(all => all.GetValueOrDefault(id) is { } team ? _teams.PlayedBy(team, TeamStore.RefOf(person))?.Id : null) is { } found
             ? found
             : throw new CampaignException(Texts.Say($"Tu n'as pas de personnage dans cette équipe."));
 
@@ -98,21 +98,39 @@ public sealed class CharacterTable
     {
         string teamId = RequireTeam();
         string id = _teams.AddCharacter(teamId, name, [person.Id]);
-        _teams.Update(teamId, team => team.Playing[person.Id] = id);
-        Changed?.Invoke();
+        _teams.SetPlaying(teamId, person.Id, id, during: true);
         return id;
     }
 
     /// <summary>A player who has several characters takes another one.</summary>
-    public void Play(Person person, string characterId)
+    public void Play(Person person, string characterId) => SetPlaying(RequireTeam(), person.Id, characterId);
+
+    public void SetPlaying(string teamId, string personId, string characterId) =>
+        _teams.SetPlaying(teamId, personId, characterId, during: teamId == TeamId);
+
+    /// <summary>Brings someone of the team in the game of this evening, or takes them out of it.</summary>
+    public void SetInPlay(string characterId, bool inPlay)
     {
         _teams.Update(RequireTeam(), team =>
         {
-            if (!team.Characters.Exists(one => one.Id == characterId && _teams.Plays(person, one)))
-                throw TeamStore.NoCharacter();
-            team.Playing[person.Id] = characterId;
+            if (inPlay)
+                _teams.Enter(team, characterId);
+            else
+                _teams.Leave(team, characterId);
         });
+        if (!inPlay)
+            _asked.TryRemove(characterId, out _);
         Changed?.Invoke();
+    }
+
+    /// <summary>A sheet to fill in, whether its team is playing or not.</summary>
+    /// <param name="systemAddress">Where the pack of a team can be read.</param>
+    public OpenSheet Open(string characterId, Func<string, string> systemAddress)
+    {
+        (string teamId, SystemPack system) = SystemOf(characterId);
+        return _teams.Read(all => all.GetValueOrDefault(teamId) is { } team && team.Characters.Find(one => one.Id == characterId) is { } character
+            ? new OpenSheet($"{systemAddress(teamId)}?v={system.Id}-{system.Version}", SheetOf(system, team, character))
+            : throw TeamStore.NoCharacter());
     }
 
     public void SetTrait(string characterId, string traitId, int value) => Change(characterId, (character, system) =>
@@ -130,7 +148,7 @@ public sealed class CharacterTable
             string before = Tell(gauge, Complete(gauge, character.Gauges.GetValueOrDefault(gaugeId) ?? new GaugeState(gauge.Start)));
             character.Gauges[gaugeId] = Complete(gauge, state);
             string after = Tell(gauge, character.Gauges[gaugeId]);
-            if (before != after)
+            if (before != after && _teams.Read(all => all.GetValueOrDefault(TeamId ?? "")?.Characters.Contains(character)) == true)
                 told = () => _journal.Gauge(character, gauge, before, after);
         });
         told?.Invoke();
@@ -194,14 +212,8 @@ public sealed class CharacterTable
 
     private IReadOnlyList<OwnMedias> OwnOf(IEnumerable<Team> teams, Person person) =>
         [.. teams.OrderBy(team => team.Name, StringComparer.OrdinalIgnoreCase).SelectMany(team => team.Characters
-            .Where(one => _teams.Plays(person, one))
+            .Where(one => _teams.Owns(TeamStore.RefOf(person), one))
             .Select(one => new OwnMedias(one.Id, one.Name, team.Name, ShownMedia.Of(team, one))))];
-
-    private Character? PlayedBy(Team team, Person person)
-    {
-        Character[] own = [.. team.Characters.Where(one => _teams.Plays(person, one))];
-        return own.FirstOrDefault(one => one.Id == team.Playing.GetValueOrDefault(person.Id)) ?? own.FirstOrDefault();
-    }
 
     private string RequireTeam() => TeamId ?? throw new CampaignException(Texts.Say($"Aucune équipe ne joue en ce moment."));
 
@@ -238,7 +250,7 @@ public sealed class CharacterTable
         Dictionary<string, GaugeState> allGauges = system.Gauges.ToDictionary(
             gauge => gauge.Id, gauge => Complete(gauge, character.Gauges.GetValueOrDefault(gauge.Id) ?? new GaugeState(gauge.Start)));
         return new CharacterSheet(
-            character.Id, character.Name, _teams.PlayersOf(character), allTraits, allGauges,
+            character.Id, character.Name, character.Role, _teams.PlayersOf(character), allTraits, allGauges,
             system.Gauges.Sum(gauge => PenaltyOf(gauge, allGauges[gauge.Id])), AskOf(system, character.Id),
             ShownMedia.Of(team, character));
     }
@@ -278,10 +290,21 @@ public sealed class CharacterTable
 
     private void Change(string characterId, Action<Character, SystemPack> change)
     {
-        SystemPack system = Require();
-        _teams.Update(RequireTeam(), team =>
+        (string teamId, SystemPack system) = SystemOf(characterId);
+        _teams.Update(teamId, team =>
             change(team.Characters.Find(one => one.Id == characterId) ?? throw TeamStore.NoCharacter(), system));
         Changed?.Invoke();
+    }
+
+    /// <summary>The rules of the game being played, or else those that the table knows for this team.</summary>
+    private (string TeamId, SystemPack System) SystemOf(string characterId)
+    {
+        (string Id, string Game) team = _teams.Read(all => all.Values
+            .Where(team => team.Characters.Exists(one => one.Id == characterId)).Select(team => (team.Id, team.Game)).FirstOrDefault());
+        if (team.Id is null)
+            throw TeamStore.NoCharacter();
+        return (team.Id, team.Id == TeamId ? Require() : _table.SystemOf(team.Game) ?? throw new CampaignException(
+            Texts.Say($"Installe une campagne de ce jeu pour ouvrir les fiches.")));
     }
 
     /// <summary>What was asked in one game does not follow into the next.</summary>

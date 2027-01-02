@@ -31,7 +31,7 @@ export function PlayerRow({ player, present, send }: { player: Person; present: 
   return (
     <li>
       <span>
-        {player.name} <span className={present ? 'vg-ready' : 'vg-quiet'}>{present ? t`à table` : 'absent'}</span>
+        {player.name} <span className={present ? 'vg-ready' : 'vg-quiet'}>{present ? t`à table` : t`absent`}</span>
       </span>
       <button
         type="button"

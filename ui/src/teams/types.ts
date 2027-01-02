@@ -1,4 +1,4 @@
-import type { JournalEntry } from '../characters/types';
+import type { CharacterGroup, JournalEntry } from '../characters/types';
 
 export interface PlayerRef {
   id: string;
@@ -16,12 +16,38 @@ export interface Media {
   portrait: boolean;
 }
 
+/** Someone who plays with a team. */
+export interface Member extends PlayerRef {
+  /** The character they play next. */
+  characterId: string | null;
+  /** Their last game with this team. */
+  seenAt: string | null;
+}
+
+export interface TeamCharacter {
+  id: string;
+  name: string;
+  /** In a few words: a craft, a house, a rank. */
+  role: string;
+  /** Id of one of the groups of the team. */
+  group: string | null;
+  /** Any player may take it. */
+  everyone: boolean;
+  players: PlayerRef[];
+  medias: Media[];
+}
+
 export interface TeamSummary {
   id: string;
   name: string;
   /** Identifier of its game system. */
   game: string;
-  characters: { id: string; name: string; players: PlayerRef[]; medias: Media[] }[];
+  /** Those of its game system. Most have none. */
+  groups: CharacterGroup[];
+  /** Whether the table knows its game system, which the sheets need. */
+  hasSystem: boolean;
+  players: Member[];
+  characters: TeamCharacter[];
   campaigns: { id: string; name: string; sessionId: string | null; lastPlayed: string | null }[];
   lastPlayed: string | null;
   /** When the workshop received it as it is now, or null. */

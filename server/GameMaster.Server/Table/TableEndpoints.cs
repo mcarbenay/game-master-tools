@@ -1,3 +1,4 @@
+using GameMaster.Server.Characters;
 using GameMaster.Server.Maps;
 using GameMaster.Server.People;
 using GameMaster.Server.Teams;
@@ -20,6 +21,11 @@ public static class TableEndpoints
             .WithMetadata(new DisableRequestSizeLimitAttribute());
 
         // Under this path, only the game master gets an answer.
+        group.MapGet("/campaigns/{id}/cover", (string id, bool? small, HttpContext context, TableService table) => small == true
+            ? Small(context, table.SmallCover(id))
+            : context.Picture(table.CoverPath(id)));
+        group.MapGet("/workshop/covers/{id}", async (string id, HttpContext context, TableService table, CancellationToken cancellation) =>
+            Small(context, await table.WorkshopCoverAsync(id, cancellation)));
         group.MapGet("/story", (TableService table) => table.Story);
         group.MapGet("/entries/{id}/images/{mediaId}", (string id, string mediaId, HttpContext context, TableService table) =>
             context.Picture(table.PictureOfEntry(id, mediaId)?.ImagePath));
@@ -29,6 +35,10 @@ public static class TableEndpoints
         // What was written of every game, and the file to keep or to take to another table.
         group.MapGet("/teams/{id}/journal", (string id, int count, Journal journal) =>
             Explain(() => Results.Ok(journal.Page(id, count, withSecrets: true))));
+        group.MapGet("/characters/{id}", (string id, CharacterTable characters) =>
+            Explain(() => Results.Ok(characters.Open(id, teamId => $"{Path}/teams/{teamId}/system"))));
+        group.MapGet("/teams/{id}/system", (string id, TeamStore teams, TableService table) =>
+            teams.Read(all => all.GetValueOrDefault(id)?.Game) is { } game && table.SystemOf(game) is { } system ? Results.Ok(system) : Results.NotFound());
         group.MapGet("/teams/{id}/file", (string id, TeamStore teams) => Explain(() =>
         {
             (string name, byte[] content) = teams.Export(id, withFiles: true);
@@ -45,6 +55,15 @@ public static class TableEndpoints
         group.MapGet("/workshop", (TableService table) => ExplainAsync(table.ListWorkshopAsync));
         group.MapPost("/workshop/{id}", (string id, string name, TableService table) =>
             ExplainAsync(() => table.InstallFromWorkshopAsync(id, name)));
+    }
+
+    /// <summary>The address changes with the picture.</summary>
+    private static IResult Small(HttpContext context, byte[]? webp)
+    {
+        if (webp is null)
+            return Results.NotFound();
+        context.Response.Headers.CacheControl = "private, max-age=604800";
+        return Results.Bytes(webp, "image/webp");
     }
 
     private static IResult Explain(Func<IResult> action)

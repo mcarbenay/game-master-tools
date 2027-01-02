@@ -22,6 +22,16 @@ public sealed class VersionedCollection<T>(IMongoCollection<T> collection)
     public Task<List<T>> ListAsync(FilterDefinition<T> scope, CancellationToken cancellation) =>
         collection.Find(scope & Live).ToListAsync(cancellation);
 
+    /// <summary>When something last changed there, deletions included. Null when there never was anything.</summary>
+    public async Task<DateTime?> LastChangeAsync(FilterDefinition<T> scope, CancellationToken cancellation) =>
+        await collection.Find(scope)
+            .SortByDescending(document => document.UpdatedAt)
+            .Project(document => (DateTime?)document.UpdatedAt)
+            .FirstOrDefaultAsync(cancellation);
+
+    public Task<long> CountAsync(FilterDefinition<T> scope, CancellationToken cancellation) =>
+        collection.CountDocumentsAsync(scope & Live, cancellationToken: cancellation);
+
     public Task<bool> ExistsAsync(string id, CancellationToken cancellation) =>
         collection.Find(WithId(id) & Live).AnyAsync(cancellation);
 

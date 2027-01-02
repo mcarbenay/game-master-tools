@@ -88,6 +88,85 @@ public sealed class TeamTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Only_the_characters_of_this_evening_are_in_play()
+    {
+        await PlayAsync();
+        string mage = Characters.Create(Bob, "Mage");
+        string guard = Teams.AddCharacter(TeamId, "Garde", [], "garde", "grogs");
+        string cook = Teams.AddCharacter(TeamId, "Cuisinière", []);
+        Table.Close();
+        _clock.Forward(TimeSpan.FromDays(7));
+        Table.Launch(Campaign, Session, null);
+        Assert.Equal(["Mage"], InPlay());
+
+        // Anybody's: a player takes it, without leaving their own.
+        Assert.Throws<CampaignException>(() => Characters.Play(Bob, guard));
+        Teams.SetEveryone(guard, true);
+        Characters.Play(Bob, guard);
+        Assert.Equal("garde", Characters.SheetFor(Bob).Sheet!.Role);
+        Assert.Equal([mage], Characters.SheetFor(Bob).Mine.Select(one => one.Id));
+        Assert.Equal(["Mage", "Garde"], InPlay());
+
+        Characters.SetInPlay(cook, true);
+        Characters.SetInPlay(mage, false);
+        Assert.Equal(["Garde", "Cuisinière"], InPlay());
+        Table.Close();
+        Table.Launch(Campaign, Session, null);
+        Assert.Equal(["Garde", "Cuisinière"], InPlay());
+        _clock.Forward(TimeSpan.FromDays(7));
+        Table.Launch(Campaign, Session, null);
+        Assert.Equal(["Garde"], InPlay());
+
+        string[] InPlay() => [.. Characters.State.Sheets.Select(sheet => sheet.Name)];
+    }
+
+    [Fact]
+    public async Task A_team_knows_its_players_and_its_groups()
+    {
+        await PlayAsync();
+        string team = TeamId;
+        Teams.AddPlayer(team, Bob.Id);
+        Journal.Arrive(["Bob"]);
+        string guard = Teams.AddCharacter(team, "Garde", [Bob.Id], "garde", "grogs");
+        TeamSummary known = Table.Status.Teams.Single();
+        Assert.Equal(["magi", "companions", "grogs"], known.Groups.Select(group => group.Id));
+        MemberSummary bob = Assert.Single(known.Players);
+        Assert.Equal(("Bob", guard), (bob.Name, bob.CharacterId));
+        Assert.NotNull(bob.SeenAt);
+        CharacterSummary character = Assert.Single(known.Characters);
+        Assert.Equal(("garde", "grogs", false), (character.Role, character.Group, character.Everyone));
+
+        Teams.RemovePlayer(team, Bob.Id);
+        Assert.Empty(Table.Status.Teams.Single().Players);
+        Assert.Empty(Table.Status.Teams.Single().Characters.Single().Players);
+
+        // A newcomer joins the team with one of those that anyone plays, and only that way.
+        Assert.Throws<CampaignException>(() => Characters.Play(Bob, guard));
+        Assert.Empty(Table.Status.Teams.Single().Players);
+        Teams.SetEveryone(guard, true);
+        Characters.Play(Bob, guard);
+        Assert.Equal(guard, Assert.Single(Table.Status.Teams.Single().Players).CharacterId);
+    }
+
+    [Fact]
+    public async Task A_sheet_is_filled_in_between_two_games()
+    {
+        await PlayAsync();
+        string guard = Teams.AddCharacter(TeamId, "Garde", []);
+        Table.Close();
+        using HttpClient master = await GameMasterAsync(_application);
+        Characters.SetTrait(guard, "str", 2);
+        Characters.SetGauge(guard, "fatigue", new GaugeState(1));
+        JsonElement open = await master.GetFromJsonAsync<JsonElement>($"/table/characters/{guard}", Cancellation);
+        Assert.Equal(2, open.GetProperty("sheet").GetProperty("traits").GetProperty("str").GetInt32());
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync(open.GetProperty("system").GetString(), Cancellation)).StatusCode);
+        Assert.DoesNotContain(Journal.Page(Table.Status.Teams.Single().Id, 200, true).Lines, line => line.Kind == LineKind.Gauge);
+
+        Table.Delete(Campaign);
+        Assert.Throws<CampaignException>(() => Characters.SetTrait(guard, "str", 1));
+    }
+
+    [Fact]
     public async Task The_journal_tells_what_happened()
     {
         await PlayAsync();

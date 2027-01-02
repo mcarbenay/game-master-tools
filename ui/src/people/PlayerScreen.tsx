@@ -139,6 +139,18 @@ export function PlayerScreen({ me, room, sheet: { system: address, sheet, charac
         {preparing && <MyCharacters characters={mine} ask={ask} onClose={() => setPreparing(false)} />}
         {!preparing && !ready && (
           <>
+            {playing !== null && system && team && !sheet && characters.length > 0 && (
+              <section className="stack-tight" aria-labelledby="free">
+                <h3 id="free">{t`Jouer un personnage de la troupe`}</h3>
+                <div className="vg-group">
+                  {characters.map((one) => (
+                    <button key={one.id} type="button" className="vg-button" onClick={() => void ask('PlayCharacter', one.id)}>
+                      {one.name}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             {playing !== null && system && team && (
               <NewCharacter
                 title={t`Tu n'as pas encore de personnage dans « ${team} ».`}

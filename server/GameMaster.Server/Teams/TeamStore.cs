@@ -12,6 +12,9 @@ public sealed partial class TeamStore : IDisposable
 {
     private const int MaxNameLength = 60;
     private const int MaxCharacters = 100;
+
+    /// <summary>Above that, all of its characters at once would only be in the way.</summary>
+    private const int SmallTeam = 8;
     private const long MaxFileLength = 80_000_000;
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
 
@@ -111,14 +114,15 @@ public sealed partial class TeamStore : IDisposable
         Changed?.Invoke();
     }
 
-    public string AddCharacter(string teamId, string name, IReadOnlyList<string> personIds)
+    /// <param name="group">One of those of the game system, or null.</param>
+    public string AddCharacter(string teamId, string name, IReadOnlyList<string> personIds, string role = "", string? group = null)
     {
         string id = Guid.NewGuid().ToString("N");
         Change(teamId, team =>
         {
             if (team.Characters.Count >= MaxCharacters)
                 throw new CampaignException(Texts.Say($"Cette équipe a déjà {MaxCharacters} personnages."));
-            team.Characters.Add(new Character { Id = id, Name = NameOf(name), Players = Players(personIds) });
+            team.Characters.Add(new Character { Id = id, Name = NameOf(name), Role = Clean(role), Group = group, Players = Players(personIds) });
         });
         return id;
     }
@@ -129,12 +133,93 @@ public sealed partial class TeamStore : IDisposable
     public void SetPlayers(string characterId, IReadOnlyList<string> personIds) =>
         OnCharacter(characterId, (_, character) => character.Players = Players(personIds));
 
-    public void RemoveCharacter(string characterId) =>
-        OnCharacter(characterId, (team, character) => team.Characters.Remove(character));
+    public void SetRole(string characterId, string role) =>
+        OnCharacter(characterId, (_, character) => character.Role = Clean(role));
 
-    /// <summary>Whether this person plays the character. Someone unknown here is recognised by their name.</summary>
-    public bool Plays(Person person, Character character) => character.Players.Any(player => player.Id == person.Id
-        || (string.Equals(player.Name, person.Name, StringComparison.OrdinalIgnoreCase) && _people.All.All(known => known.Id != player.Id)));
+    public void SetGroup(string characterId, string? group) =>
+        OnCharacter(characterId, (_, character) => character.Group = group);
+
+    public void SetEveryone(string characterId, bool everyone) =>
+        OnCharacter(characterId, (_, character) => character.Everyone = everyone);
+
+    public void RemoveCharacter(string characterId) => OnCharacter(characterId, (team, character) =>
+    {
+        team.Characters.Remove(character);
+        team.InPlay?.Remove(characterId);
+    });
+
+    public void AddPlayer(string teamId, string personId)
+    {
+        PlayerRef player = Players([personId]).FirstOrDefault() ?? throw NoPlayer();
+        Change(teamId, team =>
+        {
+            if (MembersOf(team).All(member => member.Id != personId))
+                team.Players.Add(player);
+        });
+    }
+
+    /// <summary>Their characters stay in the team, without them.</summary>
+    public void RemovePlayer(string teamId, string personId) => Change(teamId, team =>
+    {
+        foreach (List<PlayerRef> players in team.Characters.Select(character => character.Players).Append(team.Players))
+            players.RemoveAll(player => Here(player).Id == personId);
+        team.Playing.Remove(personId);
+    });
+
+    /// <summary>The character that someone plays from now on. A newcomer who takes one of those that anyone plays joins the team.</summary>
+    /// <param name="during">Whether the team is playing: the one they leave stays in the game, until the game master takes it out.</param>
+    public void SetPlaying(string teamId, string personId, string characterId, bool during) => Change(teamId, team =>
+    {
+        PlayerRef? member = MembersOf(team).FirstOrDefault(one => one.Id == personId);
+        PlayerRef player = member ?? Players([personId]).FirstOrDefault() ?? throw NoPlayer();
+        if (!team.Characters.Exists(one => one.Id == characterId && Plays(player, one)))
+            throw NoCharacter();
+        if (member is null)
+            team.Players.Add(player);
+        if (during)
+            Enter(team, characterId);
+        team.Playing[personId] = characterId;
+    });
+
+    /// <summary>Everyone who plays with this team: those added to it, then those who have a character.</summary>
+    public IReadOnlyList<PlayerRef> MembersOf(Team team) =>
+        [.. team.Players.Concat(team.Characters.SelectMany(character => character.Players)).Select(Here).DistinctBy(player => player.Id)];
+
+    /// <summary>Whether the character is theirs. Someone unknown here is recognised by their name.</summary>
+    public bool Owns(PlayerRef player, Character character) => character.Players.Any(one => Here(one).Id == player.Id);
+
+    /// <summary>Whether they may play it: it is theirs, or anybody's.</summary>
+    public bool Plays(PlayerRef player, Character character) => character.Everyone || Owns(player, character);
+
+    public bool Plays(Person person, Character character) => Plays(RefOf(person), character);
+
+    public static PlayerRef RefOf(Person person) => new(person.Id, person.Name);
+
+    /// <summary>The character that someone plays: the chosen one, or else the first of theirs.</summary>
+    public Character? PlayedBy(Team team, PlayerRef player) =>
+        team.Characters.Find(one => one.Id == team.Playing.GetValueOrDefault(player.Id) && Plays(player, one))
+            ?? team.Characters.Find(one => Owns(player, one));
+
+    /// <summary>The characters of this evening. Without a player, a small team comes as a whole.</summary>
+    public IReadOnlyList<Character> InPlay(Team team)
+    {
+        if (team.InPlay is { } chosen)
+            return [.. team.Characters.Where(one => chosen.Contains(one.Id))];
+        HashSet<string?> played = [.. MembersOf(team).Select(player => PlayedBy(team, player)?.Id)];
+        Character[] found = [.. team.Characters.Where(one => played.Contains(one.Id))];
+        return found.Length > 0 || team.Characters.Count > SmallTeam ? found : team.Characters;
+    }
+
+    /// <summary>Someone joins the game, on top of those already there.</summary>
+    public void Enter(Team team, string characterId)
+    {
+        if (!team.Characters.Exists(one => one.Id == characterId))
+            throw NoCharacter();
+        team.InPlay = [.. InPlay(team).Select(one => one.Id).Append(characterId).Distinct()];
+    }
+
+    public void Leave(Team team, string characterId) =>
+        team.InPlay = [.. InPlay(team).Select(one => one.Id).Where(id => id != characterId)];
 
     /// <summary>The content of the file to keep, or to take to another table.</summary>
     /// <param name="withFiles">With its pictures and its sounds.</param>
@@ -202,16 +287,10 @@ public sealed partial class TeamStore : IDisposable
     public static CampaignException Gone() => new(Texts.Say($"Cette équipe n'est plus sur la table."));
 
     /// <summary>The players of a character who are still at this table, and the names of the others.</summary>
-    public IReadOnlyList<PlayerRef> PlayersOf(Character character)
-    {
-        IReadOnlyList<Person> people = _people.All;
-        return [.. character.Players.Select(player =>
-        {
-            Person? here = people.FirstOrDefault(person => person.Id == player.Id)
-                ?? people.FirstOrDefault(person => string.Equals(person.Name, player.Name, StringComparison.OrdinalIgnoreCase));
-            return here is null ? player : new PlayerRef(here.Id, here.Name);
-        })];
-    }
+    public IReadOnlyList<PlayerRef> PlayersOf(Character character) => [.. character.Players.Select(Here)];
+
+    /// <summary>The same player at this table: by their id, or else by their name.</summary>
+    private PlayerRef Here(PlayerRef player) => _people.Recognise(player.Id, player.Name) is { } here ? RefOf(here) : player;
 
     /// <summary>Like <see cref="Update(string, Action{Team})"/>, for what the lists show.</summary>
     public void Change(string teamId, Action<Team> update)
@@ -229,8 +308,10 @@ public sealed partial class TeamStore : IDisposable
 
     public static CampaignException NoCharacter() => new(Texts.Say($"Ce personnage n'est plus dans l'équipe."));
 
+    private static CampaignException NoPlayer() => new(Texts.Say($"Cette personne n'est plus sur la table."));
+
     private List<PlayerRef> Players(IReadOnlyList<string> personIds) =>
-        [.. _people.All.Where(person => personIds.Contains(person.Id)).Select(person => new PlayerRef(person.Id, person.Name))];
+        [.. _people.All.Where(person => personIds.Contains(person.Id)).Select(RefOf)];
 
     private static string NameOf(string name) => Clean(name) is { Length: > 0 } given
         ? given

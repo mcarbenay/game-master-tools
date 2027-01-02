@@ -104,6 +104,14 @@ public sealed class MapPicture(ILogger<MapPicture> logger) : IDisposable
         return surface.Snapshot();
     }
 
+    /// <summary>A WebP file of that picture, or null when it cannot be read.</summary>
+    public static byte[]? Shrink(string path, int side)
+    {
+        using SKImage? image = Load(path, side);
+        using SKData? data = image?.Encode(SKEncodedImageFormat.Webp, 82);
+        return data?.ToArray();
+    }
+
     /// <summary>Phones store photos lying down, with a note saying how to turn them.</summary>
     private static SKMatrix Upright(SKEncodedOrigin origin, float w, float h) => origin switch
     {
